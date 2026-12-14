@@ -351,6 +351,39 @@
       },
       "OutputPinColourInfo":[{"PinColour":0,"PinID":2}],
       "InternalData":null
+    },
+    {
+      "Name":"2-Digit Hex Display",
+      "ID":1334389413,
+      "Label":"R1",
+      "Position":{
+        "x":-7.2,
+        "y":4.6
+      },
+      "OutputPinColourInfo":[],
+      "InternalData":null
+    },
+    {
+      "Name":"2-Digit Hex Display",
+      "ID":907097803,
+      "Label":"R2",
+      "Position":{
+        "x":-2.95,
+        "y":4.6
+      },
+      "OutputPinColourInfo":[],
+      "InternalData":null
+    },
+    {
+      "Name":"2-Digit Hex Display",
+      "ID":999764481,
+      "Label":"ROM row",
+      "Position":{
+        "x":-6.6,
+        "y":-6.7
+      },
+      "OutputPinColourInfo":[],
+      "InternalData":null
     }
   ],
   "Wires":[
@@ -2467,6 +2500,48 @@
       "ConnectedWireIndex":-1,
       "ConnectedWireSegmentIndex":-1,
       "Points":[{"x":0.0,"y":0.0},{"x":20.0,"y":-2.475},{"x":20.0,"y":-10.3},{"x":-15.1,"y":-10.3},{"x":-15.1,"y":-4.40365},{"x":0.0,"y":0.0}]
+    },
+    {
+      "SourcePinAddress":{
+        "PinID":8,
+        "PinOwnerID":204188259
+      },
+      "TargetPinAddress":{
+        "PinID":1906494153,
+        "PinOwnerID":1334389413
+      },
+      "ConnectionType":1,
+      "ConnectedWireIndex":133,
+      "ConnectedWireSegmentIndex":0,
+      "Points":[{"x":-9.9,"y":4.6},{"x":0.0,"y":0.0}]
+    },
+    {
+      "SourcePinAddress":{
+        "PinID":8,
+        "PinOwnerID":474078742
+      },
+      "TargetPinAddress":{
+        "PinID":1906494153,
+        "PinOwnerID":907097803
+      },
+      "ConnectionType":1,
+      "ConnectedWireIndex":17,
+      "ConnectedWireSegmentIndex":2,
+      "Points":[{"x":-5.1,"y":7.6019},{"x":-5.1,"y":4.6},{"x":0.0,"y":0.0}]
+    },
+    {
+      "SourcePinAddress":{
+        "PinID":8,
+        "PinOwnerID":449274295
+      },
+      "TargetPinAddress":{
+        "PinID":1906494153,
+        "PinOwnerID":999764481
+      },
+      "ConnectionType":1,
+      "ConnectedWireIndex":124,
+      "ConnectedWireSegmentIndex":0,
+      "Points":[{"x":-8.7,"y":-3.95},{"x":-8.7,"y":-6.7},{"x":0.0,"y":0.0}]
     }
   ],
   "Displays": null

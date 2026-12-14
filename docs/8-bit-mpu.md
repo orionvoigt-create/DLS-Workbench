@@ -9,6 +9,9 @@ A small working processor, made from the example chips. Every instruction takes 
 2. Set the display to **HEX** and type one instruction per row, or use **PASTE ALL**.
 3. With RESET off, turn CLK on and off once. Then turn RESET on, and keep turning CLK on and off.
 
+## Displays
+Three displays show R1, R2 and the current ROM row as two hex digits. For example, `2A` is 42 and ROM row `10` is row 16.
+
 ## Instructions
 `nn` is a number or a ROM row, and `a` is a RAM address from 0 to F. R1 is the top register.
 
@@ -29,7 +32,7 @@ A small working processor, made from the example chips. Every instruction takes 
 The first two digits are the control signals, from the highest bit to the lowest: JUMP, RAM WE, REG WE, REG SEL, ALU, SUB, OP2, OP1. With ALU off, SUB chooses the number from the ROM instead of the RAM. With ALU on, a jump only happens if the ALU's answer is zero.
 
 ## Example: 6 x 7
-Ends with 42 in R1 after about 70 clocks.
+Ends with 42 in R1 after about 70 clocks, so the R1 display shows `2A`.
 
 ```
 2400

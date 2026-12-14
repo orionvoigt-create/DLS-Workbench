@@ -2,6 +2,16 @@
 
 Everything that's different from the original [Digital Logic Sim](https://github.com/SebLague/Digital-Logic-Sim) 2.1.6, newest first.
 
+## 1.0.4 (14 December 2026)
+
+Only the example chips have changed. The game is the same as in 1.0.
+
+### New chip
+- **2-Digit Hex Display** shows an 8-bit number as two hex digits, 00 to FF.
+
+### 8-bit MPU
+- Three displays show R1, R2 and the current ROM row.
+
 ## 1.0.3 (14 December 2026)
 
 Only the example chips have changed. The game is the same as in 1.0.
