@@ -122,52 +122,28 @@ namespace DLS.Game
 		{
 			bool failedToLoad = false;
 			WireInstance loadedWire = null;
-			WireInstance connectedWire = wireDescription.ConnectedWireIndex >= 0 ? allWires[wireDescription.ConnectedWireIndex] : null;
 
 			instance.TryFindPin(wireDescription.SourcePinAddress, out PinInstance sourcePin);
 			instance.TryFindPin(wireDescription.TargetPinAddress, out PinInstance targetPin);
 
 			if (sourcePin != null && targetPin != null)
 			{
-				WireConnectionType connectionType = wireDescription.ConnectionType;
+				WireInstance.ConnectionInfo sourceConnection = new() { pin = sourcePin };
+				WireInstance.ConnectionInfo targetConnection = new() { pin = targetPin };
 
-				if (connectionType is WireConnectionType.ToWireSource or WireConnectionType.ToWireTarget)
+				switch (wireDescription.ConnectionType)
 				{
-					WireInstance wireConnectTarget = connectedWire;
-					bool wireConnectTargetFailedToLoad = wireConnectTarget == null;
-
-					if (!wireConnectTargetFailedToLoad)
-					{
-						// If wire connection target did load, double check that it connects to the same pin that this wire is expecting
-						// (this should always be the case, but a bug in a previous version could cause save files to contain bad connection data)
-						bool addressMismatch = false;
-						addressMismatch |= connectionType is WireConnectionType.ToWireSource && !PinAddress.Equals(wireConnectTarget.SourcePin.Address, wireDescription.SourcePinAddress);
-						addressMismatch |= connectionType is WireConnectionType.ToWireTarget && !PinAddress.Equals(wireConnectTarget.TargetPin_BusCorrected.Address, wireDescription.TargetPinAddress);
-						wireConnectTargetFailedToLoad = addressMismatch;
-					}
-
-					// If wire is connected to another wire, but the other wire failed to load, then fallback to pin connection type 
-					// (Load failure could be due to a pin could being deleted from a subchip, or the whole subchip being deleted from the library for example)
-					if (wireConnectTargetFailedToLoad)
-					{
-						failedToLoad = true;
-						connectionType = WireConnectionType.ToPins;
-					}
+					case WireConnectionType.ToWireSource:
+						ConnectToWire(ref sourceConnection, wireDescription.ConnectedWireIndex, wireDescription.ConnectedWireSegmentIndex);
+						break;
+					case WireConnectionType.ToWireTarget:
+						ConnectToWire(ref targetConnection, wireDescription.ConnectedWireIndex, wireDescription.ConnectedWireSegmentIndex);
+						break;
+					case WireConnectionType.ToWires:
+						ConnectToWire(ref sourceConnection, wireDescription.ConnectedWireIndex, wireDescription.ConnectedWireSegmentIndex);
+						ConnectToWire(ref targetConnection, wireDescription.TargetConnectedWireIndex, wireDescription.TargetConnectedWireSegmentIndex);
+						break;
 				}
-
-				WireInstance.ConnectionInfo sourceConnection = new()
-				{
-					pin = sourcePin,
-					connectedWire = connectionType == WireConnectionType.ToWireSource ? connectedWire : null,
-					wireConnectionSegmentIndex = wireDescription.ConnectedWireSegmentIndex
-				};
-
-				WireInstance.ConnectionInfo targetConnection = new()
-				{
-					pin = targetPin,
-					connectedWire = connectionType == WireConnectionType.ToWireTarget ? connectedWire : null,
-					wireConnectionSegmentIndex = wireDescription.ConnectedWireSegmentIndex
-				};
 
 				loadedWire = new WireInstance(sourceConnection, targetConnection, wireDescription.Points, wireIndex);
 			}
@@ -177,6 +153,26 @@ namespace DLS.Game
 			}
 
 			return (loadedWire, failedToLoad);
+
+			void ConnectToWire(ref WireInstance.ConnectionInfo connection, int connectedWireIndex, int segmentIndex)
+			{
+				WireInstance connectedWire = connectedWireIndex >= 0 ? allWires[connectedWireIndex] : null;
+
+				// If the other wire did load, double check that it connects to the same pin that this wire is expecting
+				// (this should always be the case, but a bug in a previous version could cause save files to contain bad connection data)
+				bool isValid = connectedWire != null && (PinAddress.Equals(connectedWire.SourcePin.Address, connection.pin.Address) || PinAddress.Equals(connectedWire.TargetPin_BusCorrected.Address, connection.pin.Address));
+
+				// If the other wire failed to load, then fallback to connecting directly to the pin
+				// (Load failure could be due to a pin could being deleted from a subchip, or the whole subchip being deleted from the library for example)
+				if (!isValid)
+				{
+					failedToLoad = true;
+					return;
+				}
+
+				connection.connectedWire = connectedWire;
+				connection.wireConnectionSegmentIndex = segmentIndex;
+			}
 		}
 
 		// Check if subchip can be added
@@ -345,13 +341,29 @@ namespace DLS.Game
 			{
 				foreach (WireInstance other in Wires)
 				{
-					if (other.ConnectedWire == wireToDelete)
+					if (other.IsConnectedToWire(wireToDelete))
 					{
-						other.RemoveConnectionDependency();
+						other.RemoveConnectionDependency(wireToDelete);
 					}
 				}
 			}
 		}
+
+		// Get all the wires that disappear when the given wire is deleted (for a bus line this includes everything connected to the bus, see DeleteWire)
+		public HashSet<WireInstance> GetWiresDeletedWith(WireInstance wireToDelete)
+		{
+			HashSet<WireInstance> deletedWires = new() { wireToDelete };
+
+			if (wireToDelete.IsBusWire)
+			{
+				SubChipInstance busSource = (SubChipInstance)wireToDelete.SourcePin.parent;
+				deletedWires.UnionWith(Wires.Where(w => IsAttachedToPin(w, busSource.InputPins[0]) || IsAttachedToPin(w, busSource.OutputPins[0])));
+			}
+
+			return deletedWires;
+		}
+
+		static bool IsAttachedToPin(WireInstance wire, PinInstance pin) => PinAddress.Equals(wire.SourcePin.Address, pin.Address) || PinAddress.Equals(wire.TargetPin.Address, pin.Address);
 
 
 		void DeleteWiresAttachedToPin(PinInstance pin)
@@ -360,7 +372,7 @@ namespace DLS.Game
 			{
 				WireInstance wire = Wires[i];
 				// Check if wire is connected to the deleted pin
-				if (PinAddress.Equals(wire.SourcePin.Address, pin.Address) || PinAddress.Equals(wire.TargetPin.Address, pin.Address))
+				if (IsAttachedToPin(wire, pin))
 				{
 					DeleteWire(wire);
 				}
@@ -599,10 +611,7 @@ namespace DLS.Game
 		{
 			foreach (WireInstance other in Wires)
 			{
-				if (other.ConnectedWire == wire)
-				{
-					other.NotifyParentWirePointsInserted(insertIndex, insertPointT, numPoints);
-				}
+				other.NotifyParentWirePointsInserted(wire, insertIndex, insertPointT, numPoints);
 			}
 		}
 

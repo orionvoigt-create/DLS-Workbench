@@ -55,7 +55,7 @@ namespace DLS.Game
 			WireDescription wireDesc = DescriptionCreator.CreateWireDescription(wire);
 
 			FullWireState stateBeforeDelete = null;
-			if (delete) stateBeforeDelete = CreateFullWireState(devChip, new HashSet<WireInstance>(new[] { wire }));
+			if (delete) stateBeforeDelete = CreateFullWireState(devChip, devChip.GetWiresDeletedWith(wire));
 
 			WireExistenceAction action = new()
 			{

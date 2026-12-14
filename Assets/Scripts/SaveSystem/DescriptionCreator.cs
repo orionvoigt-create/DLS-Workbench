@@ -139,37 +139,40 @@ namespace DLS.SaveSystem
 				wirePoints[i] = wire.GetWirePoint(i);
 			}
 
-			WireConnectionType connectionType = WireConnectionType.ToPins;
-
-			int connectedWireIndex = -1;
-			int connectedWireSegmentIndex = -1;
-
-			if (wire.ConnectedWire != null)
-			{
-				if (wire.SourceConnectionInfo.IsConnectedAtWire)
-				{
-					connectionType = WireConnectionType.ToWireSource;
-					connectedWireSegmentIndex = wire.SourceConnectionInfo.wireConnectionSegmentIndex;
-				}
-				else if (wire.TargetConnectionInfo.IsConnectedAtWire)
-				{
-					connectionType = WireConnectionType.ToWireTarget;
-					connectedWireSegmentIndex = wire.TargetConnectionInfo.wireConnectionSegmentIndex;
-				}
-
-				connectedWireIndex = wire.ConnectedWire.descriptionCreator_wireIndex;
-			}
-
-
-			return new WireDescription
+			WireDescription description = new()
 			{
 				SourcePinAddress = wire.SourcePin.Address,
 				TargetPinAddress = wire.TargetPin.Address,
-				ConnectionType = connectionType,
-				ConnectedWireIndex = connectedWireIndex,
-				ConnectedWireSegmentIndex = connectedWireSegmentIndex,
+				ConnectionType = WireConnectionType.ToPins,
+				ConnectedWireIndex = -1,
+				ConnectedWireSegmentIndex = -1,
 				Points = wirePoints
 			};
+
+			WireInstance.ConnectionInfo source = wire.SourceConnectionInfo;
+			WireInstance.ConnectionInfo target = wire.TargetConnectionInfo;
+
+			if (source.IsConnectedAtWire)
+			{
+				description.ConnectionType = WireConnectionType.ToWireSource;
+				description.ConnectedWireIndex = source.connectedWire.descriptionCreator_wireIndex;
+				description.ConnectedWireSegmentIndex = source.wireConnectionSegmentIndex;
+
+				if (target.IsConnectedAtWire)
+				{
+					description.ConnectionType = WireConnectionType.ToWires;
+					description.TargetConnectedWireIndex = target.connectedWire.descriptionCreator_wireIndex;
+					description.TargetConnectedWireSegmentIndex = target.wireConnectionSegmentIndex;
+				}
+			}
+			else if (target.IsConnectedAtWire)
+			{
+				description.ConnectionType = WireConnectionType.ToWireTarget;
+				description.ConnectedWireIndex = target.connectedWire.descriptionCreator_wireIndex;
+				description.ConnectedWireSegmentIndex = target.wireConnectionSegmentIndex;
+			}
+
+			return description;
 		}
 
 		public static PinDescription CreatePinDescription(DevPinInstance devPin) =>

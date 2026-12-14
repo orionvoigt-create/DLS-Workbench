@@ -891,14 +891,10 @@ namespace DLS.Graphics
 			Color col = wire.GetColour(0);
 			float interactSqrDst = WireDrawer.DrawWireStraight(wire.BitWires[0].Points, thickness, col, mousePos);
 
-			// Draw connection point (if connects to wire)
-			if (wire.ConnectedWire != null)
-			{
-				Vector2 connectionPoint = wire.SourceConnectionInfo.IsConnectedAtWire ? wire.BitWires[0].Points[0] : wire.BitWires[0].Points[^1];
-
-				float radius = highlightWire ? 0.07f : 0.06f;
-				Draw.Point(connectionPoint, radius, col);
-			}
+			// Draw connection points (if connects to wire)
+			float radius = highlightWire ? 0.07f : 0.06f;
+			if (wire.SourceConnectionInfo.IsConnectedAtWire) Draw.Point(wire.BitWires[0].Points[0], radius, col);
+			if (wire.TargetConnectionInfo.IsConnectedAtWire) Draw.Point(wire.BitWires[0].Points[^1], radius, col);
 
 			if (canInteract && interactSqrDst < sqrDstThreshold)
 			{

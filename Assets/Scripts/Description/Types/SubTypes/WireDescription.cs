@@ -1,3 +1,4 @@
+using Newtonsoft.Json;
 using UnityEngine;
 
 namespace DLS.Description
@@ -6,7 +7,8 @@ namespace DLS.Description
 	{
 		ToPins, // both ends of wire connect directly to a pin
 		ToWireSource, // source end of wire connects to another wire (target connects to pin)
-		ToWireTarget // target end of wire connects to another wire (source connects to pin)
+		ToWireTarget, // target end of wire connects to another wire (source connects to pin)
+		ToWires // both ends of wire connect to another wire
 	}
 
 	public struct WireDescription
@@ -16,6 +18,13 @@ namespace DLS.Description
 		public WireConnectionType ConnectionType;
 		public int ConnectedWireIndex;
 		public int ConnectedWireSegmentIndex;
+
+		// Only used if both ends connect to another wire (in which case the values above are for the source end)
+		[JsonProperty(DefaultValueHandling = DefaultValueHandling.Ignore)]
+		public int TargetConnectedWireIndex;
+		[JsonProperty(DefaultValueHandling = DefaultValueHandling.Ignore)]
+		public int TargetConnectedWireSegmentIndex;
+
 		public Vector2[] Points;
 	}
 }

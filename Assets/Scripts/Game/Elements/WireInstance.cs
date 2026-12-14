@@ -30,10 +30,6 @@ namespace DLS.Game
 		// An offset to be applied to all wire points (this is used when a wire is being moved, but the move has not yet been confirmed)
 		public Vector2 MoveOffset;
 
-		// For wires that connect to/from another wire, this is the original connection point (plus move offsets)
-		// This allows the wire to keep its connection as close to this original point as possible when things are moved around.
-		public Vector2 originalWireConnectionPoint;
-
 		public ConnectionInfo SourceConnectionInfo;
 		public ConnectionInfo TargetConnectionInfo;
 
@@ -45,9 +41,10 @@ namespace DLS.Game
 			TargetConnectionInfo = targetConnection;
 
 			WirePoints = new List<Vector2>(points);
-			originalWireConnectionPoint = sourceConnection.IsConnectedAtWire ? points[0] : points[^1];
+			SourceConnectionInfo.connectionPoint = points[0];
+			TargetConnectionInfo.connectionPoint = points[^1];
 			BitWires = new BitWire[(int)bitCount];
-			ConnectedWireRecursionDepth = CalculateConnectedWireRecursionDepth(this);
+			ConnectedWireRecursionDepth = CalculateConnectedWireRecursionDepth();
 			this.spawnOrder = spawnOrder;
 			InitCommon();
 		}
@@ -62,8 +59,7 @@ namespace DLS.Game
 			else TargetConnectionInfo = firstConnectionInfo;
 
 			bitCount = firstPin.bitCount;
-			originalWireConnectionPoint = firstConnectionInfo.connectionPoint;
-			WirePoints.Add(GetAttachmentPoint(firstConnectionInfo));
+			WirePoints.Add(GetWirePoint(0));
 			WirePoints.Add(WirePoints[0]); // end point to be controlled by mouse during placement mode
 
 			BitWires = new BitWire[(int)bitCount];
@@ -97,8 +93,8 @@ namespace DLS.Game
 
 		public ConnectionInfo FirstConnectionInfo => SourcePin == null ? TargetConnectionInfo : SourceConnectionInfo;
 
-		// If this wire was connect to/from another wire, then that wire can be accessed here (otherwise is null)
-		public WireInstance ConnectedWire => SourceConnectionInfo.connectedWire ?? TargetConnectionInfo.connectedWire;
+		// Does either end of this wire connect to the given wire?
+		public bool IsConnectedToWire(WireInstance wire) => SourceConnectionInfo.connectedWire == wire || TargetConnectionInfo.connectedWire == wire;
 
 		// For regular wires, the "bus corrected target" is just the normal target pin, but for bus wires it is overriden to point to the input pin of the bus origin.
 		// This is because the bus wire connects from the bus origin to the bus terminus, but this is for graphical purposes only...
@@ -117,15 +113,20 @@ namespace DLS.Game
 			return SourcePin;
 		}
 
+		// Get the pin that should be used when connecting another wire to this wire. Everything attached to either of the wires should then share
+		// the same signal, so the sources are joined together (if only one of the wires has a source, then that can simply connect to a target of the other).
+		public PinInstance GetPinForConnectionFrom(WireInstance otherWire) => !SourcePin.IsSourcePin && otherWire.SourcePin.IsSourcePin ? TargetPin : SourcePin;
+
 		void InitCommon()
 		{
 			InitBitWires();
 		}
 
-		int CalculateConnectedWireRecursionDepth(WireInstance wire, int depth = 0)
+		int CalculateConnectedWireRecursionDepth()
 		{
-			if (wire.ConnectedWire == null) return depth;
-			return CalculateConnectedWireRecursionDepth(wire.ConnectedWire, depth + 1);
+			int sourceDepth = SourceConnectionInfo.IsConnectedAtWire ? SourceConnectionInfo.connectedWire.ConnectedWireRecursionDepth + 1 : 0;
+			int targetDepth = TargetConnectionInfo.IsConnectedAtWire ? TargetConnectionInfo.connectedWire.ConnectedWireRecursionDepth + 1 : 0;
+			return Mathf.Max(sourceDepth, targetDepth);
 		}
 
 		void InitBitWires()
@@ -146,11 +147,15 @@ namespace DLS.Game
 			// If wire connection started out at another wire, it is not known (until now when we have the end pin) which pin of that wire
 			// the initial connection should be to (so correct if needed)
 			ConnectionInfo correctedFirstConnection = FirstConnectionInfo;
-			if (correctedFirstConnection.IsConnectedAtWire) correctedFirstConnection.pin = correctedFirstConnection.connectedWire.GetPinForConnectionFrom(endPin);
+			if (correctedFirstConnection.IsConnectedAtWire)
+			{
+				WireInstance firstWire = correctedFirstConnection.connectedWire;
+				correctedFirstConnection.pin = connection.IsConnectedAtWire ? firstWire.GetPinForConnectionFrom(connection.connectedWire) : firstWire.GetPinForConnectionFrom(endPin);
+			}
 
-			// When joining two pins of the same type the direction doesn't matter, except that if the wire connects to another wire, that should be at the source end
+			// When joining two pins of the same type the direction doesn't matter, except that if only one end connects to another wire, that should be the source end
 			bool isSameType = correctedFirstConnection.pin.IsSourcePin == endPin.IsSourcePin;
-			bool endIsSource = isSameType ? connection.IsConnectedAtWire : endPin.IsSourcePin;
+			bool endIsSource = isSameType ? connection.IsConnectedAtWire && !correctedFirstConnection.IsConnectedAtWire : endPin.IsSourcePin;
 
 			if (endIsSource)
 			{
@@ -165,37 +170,43 @@ namespace DLS.Game
 				TargetConnectionInfo = connection;
 			}
 
-			originalWireConnectionPoint = SourceConnectionInfo.IsConnectedAtWire ? SourceConnectionInfo.connectionPoint : TargetConnectionInfo.connectionPoint;
-			ConnectedWireRecursionDepth = CalculateConnectedWireRecursionDepth(this);
+			ConnectedWireRecursionDepth = CalculateConnectedWireRecursionDepth();
 		}
 
-		Vector2 GetAttachmentPoint(ConnectionInfo connection)
+		Vector2 GetAttachmentPoint(ConnectionInfo connection, ref (long queryID, Vector2 point) calculated, long queryID)
 		{
-			if (connection.IsConnectedAtWire)
+			if (!connection.IsConnectedAtWire) return connection.pin.GetWorldPos();
+
+			if (calculated.queryID != queryID)
 			{
-				Vector2 posA = connection.connectedWire.GetWirePoint(connection.wireConnectionSegmentIndex);
-				Vector2 posB = connection.connectedWire.GetWirePoint(connection.wireConnectionSegmentIndex + 1);
-				Vector2 connectPos = ClosestPointOnLineSegment(originalWireConnectionPoint + MoveOffset, posA, posB);
-				return connectPos;
+				Vector2 posA = connection.connectedWire.GetWirePoint(connection.wireConnectionSegmentIndex, queryID);
+				Vector2 posB = connection.connectedWire.GetWirePoint(connection.wireConnectionSegmentIndex + 1, queryID);
+				calculated = (queryID, ClosestPointOnLineSegment(connection.connectionPoint + MoveOffset, posA, posB));
 			}
 
-			return connection.pin.GetWorldPos();
+			return calculated.point;
 		}
 
+		// The position of an attached wire depends on the wires at both of its ends, which can be attached to further wires in turn (possibly leading to the same wire
+		// in many different ways). So, remember the points that were already calculated for the current query, to avoid calculating them over and over again.
+		static long lastPointQueryID;
+		(long queryID, Vector2 point) calculatedSourcePoint;
+		(long queryID, Vector2 point) calculatedTargetPoint;
 
-		public Vector2 GetWirePoint(int i)
+		public Vector2 GetWirePoint(int i) => GetWirePoint(i, ++lastPointQueryID);
+
+		Vector2 GetWirePoint(int i, long queryID)
 		{
 			if (IsFullyConnected)
 			{
 				// Get start/end point specially, since these can change if another chip is moved for example
-				if (i == 0) return GetAttachmentPoint(SourceConnectionInfo);
-				if (i == WirePointCount - 1) return GetAttachmentPoint(TargetConnectionInfo);
+				if (i == 0) return GetAttachmentPoint(SourceConnectionInfo, ref calculatedSourcePoint, queryID);
+				if (i == WirePointCount - 1) return GetAttachmentPoint(TargetConnectionInfo, ref calculatedTargetPoint, queryID);
 			}
 			else
 			{
 				// If not fully connected then end point is controlled by mouse, so we don't want to override
-				ConnectionInfo firstConnectionInfo = SourcePin == null ? TargetConnectionInfo : SourceConnectionInfo;
-				if (i == 0) return GetAttachmentPoint(firstConnectionInfo);
+				if (i == 0) return GetAttachmentPoint(FirstConnectionInfo, ref calculatedSourcePoint, queryID);
 			}
 
 			// Other points
@@ -209,24 +220,27 @@ namespace DLS.Game
 				WirePoints[i] += MoveOffset;
 			}
 
-			originalWireConnectionPoint += MoveOffset;
+			SourceConnectionInfo.connectionPoint += MoveOffset;
+			TargetConnectionInfo.connectionPoint += MoveOffset;
 			MoveOffset = Vector2.zero;
 		}
 
 		public void SetWirePoint(Vector2 p, int i)
 		{
-			bool isConnectedToWireAtThisPoint = (i == 0 && SourceConnectionInfo.IsConnectedAtWire) || (i == WirePointCount - 1 && TargetConnectionInfo.IsConnectedAtWire);
-			if (isConnectedToWireAtThisPoint)
+			// If end of the wire is connected to another wire, then move the connection (note: while the wire is still being placed, its end just follows the mouse)
+			if (IsFullyConnected)
 			{
-				(Vector2 bestPoint, int bestSegmentIndex) = WireLayoutHelper.GetClosestPointOnWire(ConnectedWire, p);
-
-				ref ConnectionInfo connectionInfo = ref GetWireConnectionInfo();
-				connectionInfo.wireConnectionSegmentIndex = bestSegmentIndex;
-				connectionInfo.connectionPoint = bestPoint;
-				originalWireConnectionPoint = bestPoint;
+				if (i == 0) MoveConnection(ref SourceConnectionInfo);
+				if (i == WirePointCount - 1) MoveConnection(ref TargetConnectionInfo);
 			}
 
 			WirePoints[i] = p;
+			return;
+
+			void MoveConnection(ref ConnectionInfo connection)
+			{
+				if (connection.IsConnectedAtWire) (connection.connectionPoint, connection.wireConnectionSegmentIndex) = WireLayoutHelper.GetClosestPointOnWire(connection.connectedWire, p);
+			}
 		}
 
 		public void SetWirePointWithSnapping(Vector2 p, int i, Vector2 straightLineRefPoint)
@@ -267,28 +281,26 @@ namespace DLS.Game
 			return false;
 		}
 
-		// Connection info for the end of this wire that connects to another wire
-		public ref ConnectionInfo GetWireConnectionInfo()
+		public void NotifyParentWirePointsInserted(WireInstance parentWire, int insertIndex, float insertPointT, int num)
 		{
-			Debug.Assert(ConnectedWire != null, "No connected wire?");
-			return ref SourceConnectionInfo.IsConnectedAtWire ? ref SourceConnectionInfo : ref TargetConnectionInfo;
-		}
+			if (SourceConnectionInfo.connectedWire == parentWire) UpdateConnection(ref SourceConnectionInfo, 0);
+			if (TargetConnectionInfo.connectedWire == parentWire) UpdateConnection(ref TargetConnectionInfo, WirePointCount - 1);
+			return;
 
-		public void NotifyParentWirePointsInserted(int insertIndex, float insertPointT, int num)
-		{
-			ref ConnectionInfo connectionInfo = ref GetWireConnectionInfo();
-			if (connectionInfo.wireConnectionSegmentIndex < insertIndex) return; // connected point is before insertion point, so is unaffected
-
-			if (connectionInfo.wireConnectionSegmentIndex == insertIndex)
+			void UpdateConnection(ref ConnectionInfo connectionInfo, int pointIndex)
 			{
-				Vector2 connectionSegA = ConnectedWire.GetWirePoint(connectionInfo.wireConnectionSegmentIndex);
-				Vector2 connectionSegB = ConnectedWire.GetWirePoint(connectionInfo.wireConnectionSegmentIndex + 1);
-				Vector2 p = GetAttachmentPoint(connectionInfo);
-				float selfT = PointOnSegmentT(connectionSegA, connectionSegB, p);
-				if (selfT < insertPointT) return; // connected point is on same segment as inserted point, but is before it, and so is unaffected
-			}
+				if (connectionInfo.wireConnectionSegmentIndex < insertIndex) return; // connected point is before insertion point, so is unaffected
 
-			connectionInfo.wireConnectionSegmentIndex += num;
+				if (connectionInfo.wireConnectionSegmentIndex == insertIndex)
+				{
+					Vector2 connectionSegA = parentWire.GetWirePoint(connectionInfo.wireConnectionSegmentIndex);
+					Vector2 connectionSegB = parentWire.GetWirePoint(connectionInfo.wireConnectionSegmentIndex + 1);
+					float selfT = PointOnSegmentT(connectionSegA, connectionSegB, GetWirePoint(pointIndex));
+					if (selfT < insertPointT) return; // connected point is on same segment as inserted point, but is before it, and so is unaffected
+				}
+
+				connectionInfo.wireConnectionSegmentIndex += num;
+			}
 		}
 
 		static float PointOnSegmentT(Vector2 a, Vector2 b, Vector2 p)
@@ -296,51 +308,62 @@ namespace DLS.Game
 			return (p - a).magnitude / (b - a).magnitude;
 		}
 
-		public void NotifyParentWirePointWillBeDeleted(int deletedPointIndex)
+		public void NotifyParentWirePointWillBeDeleted(WireInstance parentWire, int deletedPointIndex)
 		{
-			ref ConnectionInfo connectionInfo = ref GetWireConnectionInfo();
+			UpdateConnection(ref SourceConnectionInfo);
+			UpdateConnection(ref TargetConnectionInfo);
+			return;
 
-			if (connectionInfo.wireConnectionSegmentIndex >= deletedPointIndex) connectionInfo.wireConnectionSegmentIndex -= 1;
+			void UpdateConnection(ref ConnectionInfo connectionInfo)
+			{
+				if (connectionInfo.connectedWire == parentWire && connectionInfo.wireConnectionSegmentIndex >= deletedPointIndex) connectionInfo.wireConnectionSegmentIndex -= 1;
+			}
 		}
 
 		// If this wire connects to another wire that is about to be deleted, we want to remove that dependency by 
 		// copying over the deleted wire's points and connection info to this wire so it can continue to exist without the deleted wire.
-		public void RemoveConnectionDependency()
+		public void RemoveConnectionDependency(WireInstance dependency)
 		{
-			WireInstance dependency = ConnectedWire;
-			bool connectToSource = SourceConnectionInfo.IsConnectedAtWire;
+			// If a bus wire is being deleted, we don't need to bother removing the dependency because all connected wires will be deleted along with it.
+			if (dependency.IsBusWire) return;
 
-			if (connectToSource)
+			if (SourceConnectionInfo.connectedWire == dependency)
 			{
-				List<Vector2> pointsToCopy = new();
-				for (int i = 0; i <= SourceConnectionInfo.wireConnectionSegmentIndex; i++)
-				{
-					Vector2 copyPoint = dependency.GetWirePoint(i);
-					pointsToCopy.Add(copyPoint);
-				}
+				(List<Vector2> pointsToCopy, ConnectionInfo newConnection) = GetPathToPin(SourceConnectionInfo);
+				pointsToCopy.Reverse();
 
 				WirePoints[0] = GetWirePoint(0);
 				WirePoints.InsertRange(0, pointsToCopy);
 
 				// if some other wire connects to this wire, it needs to know how many points have been inserted here so that it can still connect in the correct place
 				Project.ActiveProject.ViewedChip.NotifyConnectedWiresPointsInserted(this, -1, 0, pointsToCopy.Count);
-				originalWireConnectionPoint = dependency.originalWireConnectionPoint;
-				SourceConnectionInfo = dependency.SourceConnectionInfo;
+				SourceConnectionInfo = newConnection;
 			}
-			else
-			{
-				// If a bus wire is being deleted, we don't need to bother removing the dependency because all connected wires will be deleted along with it.
-				if (dependency.IsBusWire) return;
 
-				// Otherwise the other wire only connects target pins, so continue along it to the target pin
+			if (TargetConnectionInfo.connectedWire == dependency)
+			{
+				(List<Vector2> pointsToCopy, ConnectionInfo newConnection) = GetPathToPin(TargetConnectionInfo);
+
 				WirePoints[^1] = GetWirePoint(WirePointCount - 1);
-				for (int i = TargetConnectionInfo.wireConnectionSegmentIndex + 1; i < dependency.WirePointCount; i++)
+				WirePoints.AddRange(pointsToCopy);
+				TargetConnectionInfo = newConnection;
+			}
+
+			return;
+
+			// Follow the other wire from where this wire is attached, to whichever end of it has the pin that this wire is connected to
+			(List<Vector2> points, ConnectionInfo newConnection) GetPathToPin(ConnectionInfo connection)
+			{
+				List<Vector2> points = new();
+
+				if (PinAddress.Equals(connection.pin.Address, dependency.SourcePin.Address))
 				{
-					WirePoints.Add(dependency.GetWirePoint(i));
+					for (int i = connection.wireConnectionSegmentIndex; i >= 0; i--) points.Add(dependency.GetWirePoint(i));
+					return (points, dependency.SourceConnectionInfo);
 				}
 
-				originalWireConnectionPoint = dependency.originalWireConnectionPoint;
-				TargetConnectionInfo = dependency.TargetConnectionInfo;
+				for (int i = connection.wireConnectionSegmentIndex + 1; i < dependency.WirePointCount; i++) points.Add(dependency.GetWirePoint(i));
+				return (points, dependency.TargetConnectionInfo);
 			}
 		}
 
@@ -386,6 +409,8 @@ namespace DLS.Game
 			// ---- Properties for a connection to another wire, rather than directly to a pin ----
 			public WireInstance connectedWire;
 			public int wireConnectionSegmentIndex; // Index of first point on segment where this connection is made
+
+			// The original connection point (plus move offsets). This allows the wire to keep its connection as close to this point as possible when things are moved around.
 			public Vector2 connectionPoint;
 
 			public bool IsConnectedAtWire => connectedWire != null;

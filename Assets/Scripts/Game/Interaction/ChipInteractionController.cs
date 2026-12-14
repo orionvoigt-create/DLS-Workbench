@@ -73,7 +73,8 @@ namespace DLS.Game
 		public bool CanCompleteWireConnection(WireInstance wireToConnectTo, out PinInstance endPin)
 		{
 			// If we're joining this wire to an existing wire, choose the appropriate source/target pin from that wire to connect to
-			endPin = wireToConnectTo.GetPinForConnectionFrom(WireToPlace.FirstPin);
+			WireInstance wireToConnectFrom = WireToPlace.FirstConnectionInfo.connectedWire;
+			endPin = wireToConnectFrom != null ? wireToConnectTo.GetPinForConnectionFrom(wireToConnectFrom) : wireToConnectTo.GetPinForConnectionFrom(WireToPlace.FirstPin);
 			return CanCompleteWireConnection(endPin, wireToConnectTo);
 		}
 
@@ -82,15 +83,17 @@ namespace DLS.Game
 			if (!IsCreatingWire) return false;
 
 			WireInstance wireToConnectFrom = WireToPlace.FirstConnectionInfo.connectedWire;
+			bool isWireToWire = wireToConnectFrom != null && wireToConnectTo != null;
 
-			// Don't allow wire-to-wire connections (each wire can currently only be attached to one other wire)
-			if (wireToConnectFrom != null && wireToConnectTo != null) return false;
+			PinInstance startPin = WireToPlace.FirstPin;
+			if (isWireToWire) startPin = wireToConnectFrom.GetPinForConnectionFrom(wireToConnectTo);
+			else if (wireToConnectFrom != null) startPin = wireToConnectFrom.GetPinForConnectionFrom(endPin);
 
-			PinInstance startPin = wireToConnectFrom?.GetPinForConnectionFrom(endPin) ?? WireToPlace.FirstPin;
 			if (endPin.bitCount != startPin.bitCount) return false;
 
 			// Any two pins can be connected, as long as they aren't connected already by the wire that we're connecting to (or are just the same pin)
 			if (startPin == endPin) return false;
+			if (isWireToWire) return true;
 			WireInstance wireConnection = wireToConnectTo ?? wireToConnectFrom;
 			if (wireConnection != null && wireConnection.IsJoiningWire)
 			{
@@ -144,10 +147,7 @@ namespace DLS.Game
 				{
 					foreach (WireInstance other in ActiveDevChip.Wires)
 					{
-						if (other.ConnectedWire == wireToEdit)
-						{
-							other.NotifyParentWirePointWillBeDeleted(wireEditPointIndex);
-						}
+						other.NotifyParentWirePointWillBeDeleted(wireToEdit, wireEditPointIndex);
 					}
 
 					wireToEdit.DeleteWirePoint(wireEditPointIndex);
