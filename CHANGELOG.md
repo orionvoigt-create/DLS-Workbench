@@ -2,6 +2,14 @@
 
 Everything that's different from the original [Digital Logic Sim](https://github.com/SebLague/Digital-Logic-Sim) 2.1.6, newest first.
 
+## 1.0.2 (13 December 2026)
+
+Only the example chips have changed. The game is the same as in 1.0.
+
+### New example chips
+- **8-Bit ALU**: adds, subtracts, or does AND, OR or XOR on two 8-bit numbers, with carry, overflow, negative and zero outputs.
+- **1-Bit ALU**: one bit of the 8-Bit ALU. Its carry pins are on the bottom and top, so the bits stack in a straight line.
+
 ## 1.0.1 (13 December 2026)
 
 Only the example chips have changed. The game is the same as in 1.0.
