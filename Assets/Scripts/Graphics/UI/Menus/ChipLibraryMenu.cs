@@ -177,7 +177,9 @@ namespace DLS.Graphics
 			}
 			else
 			{
-				CreateRows();
+				// When choosing where to move something, display all folders and no chips
+				if (mode == Mode.Move) CreateRows(rows, folder => true, false);
+				else CreateRows(rows, folder => folder.IsToggledOpen, true);
 
 				ScrollBarState scrollState = UI.GetScrollbarState(ID_FoldersScrollbar);
 				isScrolling = scrollState.isDragging;
@@ -185,33 +187,29 @@ namespace DLS.Graphics
 				if (scrollToSelection)
 				{
 					scrollToSelection = false;
-					int rowIndex = rows.FindIndex(r => r.Folder == selectedFolder && r.ChipIndex == selectedChipIndex);
-					scrollState.scrollY = rowIndex * (RowHeight + UILayoutHelper.DefaultSpacing) - listBounds.Height / 2; // (gets clamped to a valid value when drawn)
+					ScrollToRow(scrollState, rows.FindIndex(r => r.Folder == selectedFolder && r.ChipIndex == selectedChipIndex), listBounds.Height);
 				}
 
 				UI.DrawScrollView(ID_FoldersScrollbar, listBounds.TopLeft, listBounds.Size, UILayoutHelper.DefaultSpacing, Anchor.TopLeft, ActiveUITheme.ScrollTheme, drawFolderRow, rows.Count);
 			}
 		}
 
-		// Create list of everything that should currently be visible in the folders tab
-		static void CreateRows()
+		// Create list of everything that should currently be visible in the folder tree
+		public static void CreateRows(List<Row> rows, Func<ChipCollection, bool> isOpen, bool includeChips)
 		{
 			rows.Clear();
 			AddRows(null, 0);
 
-			static void AddRows(ChipCollection parent, int depth)
+			void AddRows(ChipCollection parent, int depth)
 			{
 				foreach (ChipCollection folder in CollectionHelper.GetChildren(folders, parent))
 				{
 					rows.Add(new Row(folder, -1, depth));
-
-					// When choosing where to move something, display all folders and no chips
-					bool choosingFolder = mode == Mode.Move;
-					if (!folder.IsToggledOpen && !choosingFolder) continue;
+					if (!isOpen(folder)) continue;
 
 					AddRows(folder, depth + 1);
 
-					for (int i = 0; i < folder.Chips.Count && !choosingFolder; i++)
+					for (int i = 0; i < folder.Chips.Count && includeChips; i++)
 					{
 						rows.Add(new Row(folder, i, depth + 1));
 					}
@@ -219,40 +217,42 @@ namespace DLS.Graphics
 			}
 		}
 
+		// Scroll so that the given row is in the middle of the list (if possible)
+		public static void ScrollToRow(ScrollBarState scrollState, int rowIndex, float listHeight)
+		{
+			scrollState.scrollY = rowIndex * (RowHeight + UILayoutHelper.DefaultSpacing) - listHeight / 2; // (gets clamped to a valid value when drawn)
+		}
+
+		// Draw a folder or chip in the folder tree. Returns true if it was clicked.
+		public static bool DrawRow(Row row, Vector2 topLeft, float width, bool selected, bool isScrolling)
+		{
+			bool isFolder = row.ChipIndex == -1;
+			string label = isFolder ? row.Folder.GetDisplayString(CollectionHelper.GetChildren(folders, row.Folder).Count > 0) : row.Folder.Chips[row.ChipIndex];
+			return DrawRow(row, label, isFolder ? FolderTheme(selected) : ChipTheme(selected), true, topLeft, width, isScrolling);
+		}
+
+		static bool DrawRow(Row row, string label, ButtonTheme theme, bool enabled, Vector2 topLeft, float width, bool isScrolling)
+		{
+			float indent = Mathf.Min(row.Depth, MaxIndentLevel) * RowIndent;
+			return UI.Button(label, theme, topLeft + Vector2.right * indent, new Vector2(width - indent, RowHeight), enabled, false, false, Anchor.TopLeft, true, 1, isScrolling);
+		}
+
 		static void DrawFolderRow(Vector2 topLeft, float width, int index, bool isLayoutPass)
 		{
 			Row row = rows[index];
-			float indent = Mathf.Min(row.Depth, MaxIndentLevel) * RowIndent;
-			Vector2 pos = topLeft + Vector2.right * indent;
-			Vector2 size = new(width - indent, RowHeight);
 
 			if (mode == Mode.Move)
 			{
-				if (UI.Button(row.Folder.Name, FolderTheme(false), pos, size, CanMoveSelectionTo(row.Folder), false, false, Anchor.TopLeft, true, 1, isScrolling))
+				if (DrawRow(row, row.Folder.Name, FolderTheme(false), CanMoveSelectionTo(row.Folder), topLeft, width, isScrolling))
 				{
 					MoveSelectionTo(row.Folder);
 				}
 			}
-			else if (row.ChipIndex == -1)
+			else if (DrawRow(row, topLeft, width, row.Folder == selectedFolder && row.ChipIndex == selectedChipIndex, isScrolling))
 			{
-				bool selected = row.Folder == selectedFolder && selectedChipIndex == -1;
-				string label = row.Folder.GetDisplayString(CollectionHelper.GetChildren(folders, row.Folder).Count > 0);
-
-				if (UI.Button(label, FolderTheme(selected), pos, size, true, false, false, Anchor.TopLeft, true, 1, isScrolling))
-				{
-					Select(row.Folder, -1);
-					// If holding control, select without toggling
-					if (!InputHelper.CtrlIsHeld) row.Folder.IsToggledOpen = !row.Folder.IsToggledOpen;
-				}
-			}
-			else
-			{
-				bool selected = row.Folder == selectedFolder && selectedChipIndex == row.ChipIndex;
-
-				if (UI.Button(row.Folder.Chips[row.ChipIndex], ChipTheme(selected), pos, size, true, false, false, Anchor.TopLeft, true, 1, isScrolling))
-				{
-					Select(row.Folder, row.ChipIndex);
-				}
+				Select(row.Folder, row.ChipIndex);
+				// If holding control, select without toggling
+				if (row.ChipIndex == -1 && !InputHelper.CtrlIsHeld) row.Folder.IsToggledOpen = !row.Folder.IsToggledOpen;
 			}
 		}
 
@@ -805,12 +805,7 @@ namespace DLS.Graphics
 			showStarred = false;
 			Select(folder, chipIndex);
 			if (chipIndex != -1) folder.IsToggledOpen = true;
-
-			while ((folder = CollectionHelper.GetParent(folders, folder)) != null)
-			{
-				folder.IsToggledOpen = true;
-			}
-
+			CollectionHelper.Reveal(folders, folder);
 			scrollToSelection = true;
 		}
 
@@ -903,17 +898,7 @@ namespace DLS.Graphics
 			wasOpenedThisFrame = true;
 			mode = Mode.Browse;
 			displayedChip = null; // may have been modified since last time the menu was open, so needs to be refreshed
-
-			// Ensure the mandatory "OTHER" folder exists
-			if (GetDefaultFolder() == null) folders.Add(new ChipCollection(DefaultFolderName));
-
-			// Automatically add any chips not in a folder to the "OTHER" folder
-			HashSet<string> chipsInFolders = new(folders.SelectMany(c => c.Chips), ChipDescription.NameComparer);
-
-			foreach (ChipDescription chip in project.chipLibrary.allChips)
-			{
-				if (!chipsInFolders.Contains(chip.Name)) GetDefaultFolder().Chips.Add(chip.Name);
-			}
+			EnsureAllChipsAreInFolders();
 
 			// Make sure selection is still valid
 			ClampStarredSelection();
@@ -932,6 +917,20 @@ namespace DLS.Graphics
 				}
 
 				chipToShowOnOpen = null;
+			}
+		}
+
+		public static void EnsureAllChipsAreInFolders()
+		{
+			// Ensure the mandatory "OTHER" folder exists
+			if (GetDefaultFolder() == null) folders.Add(new ChipCollection(DefaultFolderName));
+
+			// Automatically add any chips not in a folder to the "OTHER" folder
+			HashSet<string> chipsInFolders = new(folders.SelectMany(c => c.Chips), ChipDescription.NameComparer);
+
+			foreach (ChipDescription chip in project.chipLibrary.allChips)
+			{
+				if (!chipsInFolders.Contains(chip.Name)) GetDefaultFolder().Chips.Add(chip.Name);
 			}
 		}
 
@@ -1012,7 +1011,7 @@ namespace DLS.Graphics
 			ConfirmDelete
 		}
 
-		readonly struct Row
+		public readonly struct Row
 		{
 			public readonly ChipCollection Folder;
 			public readonly int ChipIndex; // -1 if this row is for the folder itself

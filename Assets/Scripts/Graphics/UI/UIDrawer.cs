@@ -9,6 +9,7 @@ namespace DLS.Graphics
 		{
 			None,
 			ChipSave,
+			ChipSaveIn,
 			ChipLibrary,
 			BottomBarMenuPopup,
 			ChipCustomization,
@@ -58,6 +59,7 @@ namespace DLS.Graphics
 			if (menuToDraw != MenuType.ChipCustomization) BottomBarUI.DrawUI(project);
 
 			if (menuToDraw == MenuType.ChipSave) ChipSaveMenu.DrawMenu();
+			else if (menuToDraw == MenuType.ChipSaveIn) ChipSaveInMenu.DrawMenu();
 			else if (menuToDraw == MenuType.ChipLibrary) ChipLibraryMenu.DrawMenu();
 			else if (menuToDraw == MenuType.ChipCustomization) ChipCustomizationMenu.DrawMenu();
 			else if (menuToDraw == MenuType.Preferences) PreferencesMenu.DrawMenu(project);
@@ -88,6 +90,7 @@ namespace DLS.Graphics
 				if (activeMenuOld == MenuType.ChipCustomization) CustomizationSceneDrawer.OnCustomizationMenuClosed();
 
 				if (ActiveMenu == MenuType.ChipSave) ChipSaveMenu.OnMenuOpened();
+				else if (ActiveMenu == MenuType.ChipSaveIn) ChipSaveInMenu.OnMenuOpened();
 				else if (ActiveMenu == MenuType.ChipLibrary) ChipLibraryMenu.OnMenuOpened();
 				else if (ActiveMenu == MenuType.ChipCustomization) ChipCustomizationMenu.OnMenuOpened();
 				else if (ActiveMenu == MenuType.PinRename) PinEditMenu.OnMenuOpened();
@@ -126,6 +129,7 @@ namespace DLS.Graphics
 			UI.ResetAllStates();
 			BottomBarUI.Reset();
 			ChipSaveMenu.Reset();
+			ChipSaveInMenu.Reset();
 			RomEditMenu.Reset();
 			ChipLibraryMenu.Reset();
 			SearchPopup.Reset();

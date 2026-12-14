@@ -20,6 +20,26 @@ namespace DLS.Game
 			return null;
 		}
 
+		// Find the collection that the given chip is in (null if there is none)
+		public static ChipCollection FindCollectionWithChip(List<ChipCollection> collections, string chipName)
+		{
+			foreach (ChipCollection collection in collections)
+			{
+				if (collection.Chips.Exists(name => ChipDescription.NameMatch(name, chipName))) return collection;
+			}
+
+			return null;
+		}
+
+		// Toggle open all collections that this one is nested inside, so that it can be seen
+		public static void Reveal(List<ChipCollection> collections, ChipCollection collection)
+		{
+			while ((collection = GetParent(collections, collection)) != null)
+			{
+				collection.IsToggledOpen = true;
+			}
+		}
+
 		// Returns null if collection is at the top level
 		public static ChipCollection GetParent(List<ChipCollection> collections, ChipCollection collection) => Find(collections, collection.Parent);
 

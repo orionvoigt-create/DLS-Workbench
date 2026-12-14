@@ -27,15 +27,15 @@ namespace DLS.Graphics
 
 		static readonly string[] CancelSaveButtonNames =
 		{
-			"CANCEL", "CUSTOMIZE", "SAVE"
+			"CANCEL", "CUSTOMIZE", "SAVE", "SAVE IN"
 		};
 
 		static readonly string[] CancelRenameSaveButtonNames =
 		{
-			"CANCEL", "CUSTOMIZE", "RENAME", "SAVE AS"
+			"CANCEL", "CUSTOMIZE", "RENAME", "SAVE AS", "SAVE IN"
 		};
 
-		static readonly bool[] ButtonGroupInteractStates = { true, true, true, true };
+		static readonly bool[] ButtonGroupInteractStates = { true, true, true, true, true };
 		public static ChipDescription ActiveCustomizeDescription => ActiveCustomizeChip.Description;
 
 		public static void OnMenuOpened()
@@ -66,15 +66,16 @@ namespace DLS.Graphics
 
 				// -- Chip name input field --
 				(Vector2 inputFieldSize, float inputFieldTextPad) = GetTextInputSize();
+				inputFieldSize.x += 6; // leave enough space for all the buttons below
 				inputFieldState = UI.InputField(ID_ChipNameField, inputTheme, new Vector2(50, 33), inputFieldSize, "Name", Anchor.Centre, inputFieldTextPad, chipNameValidator, true);
 
 				Vector2 buttonTopLeft = UI.PrevBounds.BottomLeft + Vector2.down * (DrawSettings.DefaultButtonSpacing * 2);
-				bool renaming = Project.ActiveProject.ChipHasBeenSavedBefore && !ChipDescription.NameMatch(inputFieldState.text, Project.ActiveProject.ViewedChip.LastSavedDescription.Name);
+				bool renaming = IsRenaming(inputFieldState.text);
 
-				bool saveButtonEnabled = IsValidSaveName(inputFieldState.text);
-				ButtonGroupInteractStates[SaveButtonIndex] = saveButtonEnabled;
-				ButtonGroupInteractStates[SaveAsButtonIndex] = saveButtonEnabled;
 				string[] buttonGroupNames = renaming ? CancelRenameSaveButtonNames : CancelSaveButtonNames;
+				int saveInButtonIndex = buttonGroupNames.Length - 1;
+				bool saveButtonEnabled = IsValidSaveName(inputFieldState.text);
+				for (int i = SaveButtonIndex; i < ButtonGroupInteractStates.Length; i++) ButtonGroupInteractStates[i] = saveButtonEnabled;
 				int buttonIndex = UI.HorizontalButtonGroup(buttonGroupNames, ButtonGroupInteractStates, theme.ButtonTheme, buttonTopLeft, UI.PrevBounds.Width, DrawSettings.DefaultButtonSpacing, 0, Anchor.TopLeft);
 				bool confirmShortcut = !renaming && KeyboardShortcuts.ConfirmShortcutTriggered;
 
@@ -89,6 +90,10 @@ namespace DLS.Graphics
 				else if (buttonIndex == SaveButtonIndex || confirmShortcut)
 				{
 					Save(renaming ? Project.SaveMode.Rename : Project.SaveMode.Normal);
+				}
+				else if (buttonIndex == saveInButtonIndex)
+				{
+					UIDrawer.SetActiveMenu(UIDrawer.MenuType.ChipSaveIn);
 				}
 				else if (buttonIndex == SaveAsButtonIndex)
 				{
@@ -141,6 +146,9 @@ namespace DLS.Graphics
 
 		public static bool ValidateChipNameInput(string nameInput) => nameInput.Length <= MaxLengthChipName.Length && !SaveUtils.NameContainsForbiddenChar(nameInput);
 
+		// Has the name of a previously saved chip been changed?
+		static bool IsRenaming(string chipName) => Project.ActiveProject.ChipHasBeenSavedBefore && !ChipDescription.NameMatch(chipName, Project.ActiveProject.ViewedChip.LastSavedDescription.Name);
+
 		static bool IsValidSaveName(string chipName)
 		{
 			Project project = Project.ActiveProject;
@@ -162,11 +170,14 @@ namespace DLS.Graphics
 		}
 
 
-		static void Save(Project.SaveMode mode)
+		static void Save(Project.SaveMode mode, ChipCollection folder = null)
 		{
-			Project.ActiveProject.SaveFromDescription(ActiveCustomizeDescription, mode);
+			Project.ActiveProject.SaveFromDescription(ActiveCustomizeDescription, mode, folder);
 			CloseMenu();
 		}
+
+		// Save the chip in the given folder (if its name has been changed, then this is saved as a new chip)
+		public static void SaveInFolder(ChipCollection folder) => Save(IsRenaming(ActiveCustomizeDescription.Name) ? Project.SaveMode.SaveAs : Project.SaveMode.Normal, folder);
 
 		static void Cancel()
 		{

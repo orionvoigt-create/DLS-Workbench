@@ -69,8 +69,8 @@ namespace DLS.Game
 			else ActiveProject = CreateProject(projectName);
 
 			ActiveProject.LoadDevChipOrCreateNewIfDoesntExist(startupChipName);
+			ActiveProject.audioState = audioState; // (must be set before starting, since it's used by the simulation thread)
 			ActiveProject.StartSimulation();
-			ActiveProject.audioState = audioState;
 			UIDrawer.SetActiveMenu(UIDrawer.MenuType.None);
 		}
 

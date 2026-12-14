@@ -175,7 +175,8 @@ namespace DLS.Game
 		}
 
 
-		public void SaveFromDescription(ChipDescription saveChipDescription, SaveMode saveMode = SaveMode.Normal)
+		// Optionally, a folder can be specified for the chip to be put in (not supported when renaming)
+		public void SaveFromDescription(ChipDescription saveChipDescription, SaveMode saveMode = SaveMode.Normal, ChipCollection folder = null)
 		{
 			// If this chip hasn't been saved before, it can't have been used anyway so no need to update anything
 			// (same thing if saving a new version of it)
@@ -201,8 +202,18 @@ namespace DLS.Game
 				chipLibrary.NotifyChipSaved(saveChipDescription);
 				bool isNewChip = !ChipHasBeenSavedBefore || saveMode is SaveMode.SaveAs;
 
-				// New chips are automatically starred
-				if (isNewChip)
+				if (folder != null)
+				{
+					if (CollectionHelper.FindCollectionWithChip(description.ChipCollections, saveChipDescription.Name) != folder)
+					{
+						EnsureChipRemovedFromCollections(saveChipDescription.Name);
+						folder.Chips.Add(saveChipDescription.Name);
+					}
+
+					UpdateAndSaveProjectDescription();
+				}
+				// New chips are automatically starred (unless they've been put in a specific folder, since they can be found there)
+				else if (isNewChip)
 				{
 					SetStarred(saveChipDescription.Name, true, false, false);
 					UpdateAndSaveProjectDescription();
