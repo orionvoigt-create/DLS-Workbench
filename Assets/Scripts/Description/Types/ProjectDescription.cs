@@ -29,6 +29,10 @@ namespace DLS.Description
 		public List<StarredItem> StarredList;
 		public List<ChipCollection> ChipCollections;
 
+		// Built-in chips that the player has labelled (null if there are none)
+		[JsonProperty(NullValueHandling = NullValueHandling.Ignore)]
+		public List<BuiltinChipLabels> BuiltinChipLabels;
+
 		// ---- Helper functions ----
 		public bool IsStarred(string chipName, bool isCollection)
 		{

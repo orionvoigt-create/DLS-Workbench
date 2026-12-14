@@ -47,6 +47,7 @@ namespace DLS.Graphics
 
 		static readonly MenuEntry[] entries_builtinSubchip =
 		{
+			pinoutEntry,
 			labelChipEntry,
 			replaceChipEntry,
 			deleteEntry
@@ -64,6 +65,7 @@ namespace DLS.Graphics
 		static readonly MenuEntry[] entries_builtinKeySubchip =
 		{
 			new(Format("REBIND"), OpenKeyBindMenu, CanEditCurrentChip),
+			pinoutEntry,
 			labelChipEntry,
 			replaceChipEntry,
 			deleteEntry
@@ -72,6 +74,7 @@ namespace DLS.Graphics
 		static readonly MenuEntry[] entries_builtinRomSubchip =
 		{
 			new(Format("EDIT"), OpenRomEditMenu, CanEditCurrentChip),
+			pinoutEntry,
 			labelChipEntry,
 			replaceChipEntry,
 			deleteEntry
@@ -80,6 +83,7 @@ namespace DLS.Graphics
 		static readonly MenuEntry[] entries_builtinPulseChip =
 		{
 			new(Format("EDIT"), OpenPulseEditMenu, CanEditCurrentChip),
+			pinoutEntry,
 			labelChipEntry,
 			replaceChipEntry,
 			deleteEntry

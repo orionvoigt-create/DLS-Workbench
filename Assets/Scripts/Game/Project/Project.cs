@@ -258,7 +258,9 @@ namespace DLS.Game
 			{
 				RenamePin(desc.InputPins);
 				RenamePin(desc.OutputPins);
-				desc.Size = Vector2.Max(minSize, PinLayoutHelper.CalculateMinChipSize(desc));
+
+				if (chipLibrary.IsBuiltinChip(desc.Name)) BuiltinLabelHelper.UpdateAppearance(desc);
+				else desc.Size = Vector2.Max(minSize, PinLayoutHelper.CalculateMinChipSize(desc));
 			}
 
 			void RenamePin(PinDescription[] pins)
@@ -278,7 +280,13 @@ namespace DLS.Game
 				return ViewedChip.Elements.Count > 0;
 			}
 
-			return Saver.HasUnsavedChanges(ViewedChip.LastSavedDescription, DescriptionCreator.CreateChipDescription(ViewedChip));
+			ChipDescription current = DescriptionCreator.CreateChipDescription(ViewedChip);
+			if (!Saver.HasUnsavedChanges(ViewedChip.LastSavedDescription, current)) return false;
+
+			// If a chip that's used inside this one has changed size (since its pins were labelled for example), then the points where wires are joined
+			// together may have shifted slightly. That isn't something the player did to this chip, so compare with how the saved version looks now.
+			(DevChipInstance lastSaved, bool anyElementFailedToLoad) = DevChipInstance.LoadFromDescriptionTest(Saver.CloneChipDescription(ViewedChip.LastSavedDescription), chipLibrary);
+			return anyElementFailedToLoad || Saver.HasUnsavedChanges(DescriptionCreator.CreateChipDescription(lastSaved), current);
 		}
 
 		public void CreateBlankDevChip()

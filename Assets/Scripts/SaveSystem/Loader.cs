@@ -106,6 +106,7 @@ namespace DLS.SaveSystem
 			builtinChips = builtinChips.Where(b => !customChipNameHashset.Contains(b.Name)).ToArray();
 
 			UpgradeHelper.ApplyVersionChanges(loadedChips, builtinChips);
+			BuiltinLabelHelper.ApplyLabels(projectDescription.BuiltinChipLabels, builtinChips);
 			return new ChipLibrary(loadedChips, builtinChips);
 		}
 	}

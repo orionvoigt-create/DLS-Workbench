@@ -320,11 +320,12 @@ namespace DLS.Graphics
 				// Buttons are placed at the bottom, and the pinout gets all the space that's left over
 				const float notesHeight = 6.6f;
 				float controlsHeight = ButtonHeight * 2 + DefaultButtonSpacing;
-				float notesSectionHeight = isBuiltin ? 0 : notesHeight + ButtonHeight + SectionSpacing * 2;
+				bool canLabel = CanLabel(chip);
+				float notesSectionHeight = canLabel ? notesHeight + ButtonHeight + SectionSpacing * 2 : 0;
 				Bounds2D pinoutBounds = new(content.Min + Vector2.up * (controlsHeight + SectionSpacing * 1.5f + notesSectionHeight), new Vector2(content.Right, topLeft.y));
 
 				DrawPinout(pinoutBounds);
-				if (!isBuiltin) DrawNotes(pinoutBounds.BottomLeft + Vector2.down * SectionSpacing, new Vector2(content.Width, notesHeight));
+				if (canLabel) DrawNotes(pinoutBounds.BottomLeft + Vector2.down * SectionSpacing, new Vector2(content.Width, notesHeight));
 			}
 			else
 			{
@@ -712,10 +713,12 @@ namespace DLS.Graphics
 			chipSizeBeforeRenamingPin = displayedChip.Size;
 			inputsNeedRefresh = true;
 
-			bool canEdit = selectedPinIndex != -1 && !project.chipLibrary.IsBuiltinChip(displayedChip.Name);
+			bool canEdit = selectedPinIndex != -1 && CanLabel(displayedChip);
 			focusPinNameInput = canEdit && !editNotes;
 			focusNotesInput = canEdit && editNotes;
 		}
+
+		static bool CanLabel(ChipDescription chip) => !project.chipLibrary.IsBuiltinChip(chip.Name) || BuiltinLabelHelper.CanLabel(chip);
 
 		static PinDescription GetSelectedPin() => PinLayoutHelper.GetPin(displayedChip, selectedPinIndex);
 
@@ -786,7 +789,12 @@ namespace DLS.Graphics
 			// Make sure that chip hasn't been deleted or replaced by a new version in the meantime
 			if (project.chipLibrary.TryGetChipDescription(chipWithUnsavedChanges.Name, out ChipDescription chip) && chip == chipWithUnsavedChanges)
 			{
-				Saver.SaveChip(chip, project.description.ProjectName);
+				if (project.chipLibrary.IsBuiltinChip(chip.Name))
+				{
+					project.description.BuiltinChipLabels = BuiltinLabelHelper.UpdateLabels(project.description.BuiltinChipLabels, chip);
+					project.UpdateAndSaveProjectDescription();
+				}
+				else Saver.SaveChip(chip, project.description.ProjectName);
 			}
 
 			chipWithUnsavedChanges = null;
