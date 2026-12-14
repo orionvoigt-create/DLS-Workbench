@@ -144,6 +144,32 @@ namespace DLS.Game
 			RecordUndoAction(deleteAction);
 		}
 
+		// Replace subchip with a different chip, and connect its wires to the pins of the new one
+		public void ReplaceSubChip(SubChipInstance subChip, ChipDescription newChip)
+		{
+			Dictionary<int, int> newPinIDs = ChipReplaceHelper.MatchPins(subChip.Description, newChip);
+			SubChipDescription newSubChip = ChipReplaceHelper.CreateReplacement(subChip, newChip, newPinIDs, devChip);
+
+			HashSet<WireInstance> attachedWires = new();
+			devChip.GetWiresAttachedToElement(subChip.ID, attachedWires);
+			FullWireState oldWires = CreateFullWireState(devChip, attachedWires);
+
+			ReplaceSubChipAction action = new()
+			{
+				oldSubChip = DescriptionCreator.CreateSubChipDescription(subChip),
+				newSubChip = newSubChip,
+				oldWires = oldWires,
+				newWires = new FullWireState
+				{
+					wireDescriptions = oldWires.wireDescriptions.Select(w => ChipReplaceHelper.MoveToReplacement(w, subChip.ID, newSubChip.ID, newPinIDs)).ToArray(),
+					createFlags = oldWires.createFlags
+				}
+			};
+
+			RecordUndoAction(action);
+			UndoRedo(action, false);
+		}
+
 		static FullWireState CreateFullWireState(DevChipInstance devChip, HashSet<WireInstance> wiresThatWillBeDeleted)
 		{
 			DescriptionCreator.UpdateWireIndicesForDescriptionCreation(devChip);
@@ -194,6 +220,10 @@ namespace DLS.Game
 				else if (action is WireExistenceAction wireExistence)
 				{
 					wireExistence.Trigger(undo, devChip);
+				}
+				else if (action is ReplaceSubChipAction replaceSubChip)
+				{
+					replaceSubChip.Trigger(undo, devChip);
 				}
 			}
 			catch (Exception e)
@@ -337,6 +367,28 @@ namespace DLS.Game
 				{
 					wireStateBeforeDelete.Restore(devChip);
 				}
+			}
+		}
+
+		class ReplaceSubChipAction : UndoAction
+		{
+			public SubChipDescription oldSubChip;
+			public SubChipDescription newSubChip;
+			public FullWireState oldWires;
+			public FullWireState newWires;
+
+			public void Trigger(bool undo, DevChipInstance devChip)
+			{
+				SubChipDescription remove = undo ? newSubChip : oldSubChip;
+				SubChipDescription add = undo ? oldSubChip : newSubChip;
+
+				if (!devChip.TryDeleteSubChipByID(remove.ID)) throw new Exception("Failed to delete subchip"); // (attached wires are deleted as well)
+
+				SubChipInstance subChip = new(Project.ActiveProject.chipLibrary.GetChipDescription(add.Name), add);
+				devChip.AddNewSubChip(subChip, false);
+				Project.ActiveProject.controller.Select(subChip, true);
+
+				(undo ? oldWires : newWires).Restore(devChip);
 			}
 		}
 

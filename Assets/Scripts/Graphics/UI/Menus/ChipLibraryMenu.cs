@@ -204,8 +204,9 @@ namespace DLS.Graphics
 			{
 				foreach (ChipCollection folder in CollectionHelper.GetChildren(folders, parent))
 				{
-					rows.Add(new Row(folder, -1, depth));
-					if (!isOpen(folder)) continue;
+					bool open = isOpen(folder);
+					rows.Add(new Row(folder, -1, depth, open));
+					if (!open) continue;
 
 					AddRows(folder, depth + 1);
 
@@ -227,7 +228,7 @@ namespace DLS.Graphics
 		public static bool DrawRow(Row row, Vector2 topLeft, float width, bool selected, bool isScrolling)
 		{
 			bool isFolder = row.ChipIndex == -1;
-			string label = isFolder ? row.Folder.GetDisplayString(CollectionHelper.GetChildren(folders, row.Folder).Count > 0) : row.Folder.Chips[row.ChipIndex];
+			string label = isFolder ? row.Folder.GetDisplayString(CollectionHelper.GetChildren(folders, row.Folder).Count > 0, row.IsOpen) : row.Folder.Chips[row.ChipIndex];
 			return DrawRow(row, label, isFolder ? FolderTheme(selected) : ChipTheme(selected), true, topLeft, width, isScrolling);
 		}
 
@@ -1016,9 +1017,14 @@ namespace DLS.Graphics
 			public readonly ChipCollection Folder;
 			public readonly int ChipIndex; // -1 if this row is for the folder itself
 			public readonly int Depth;
+			public readonly bool IsOpen; // are the contents of the folder being shown?
 
-			public Row(ChipCollection folder, int chipIndex, int depth)
+			public bool IsFolder => ChipIndex == -1;
+			public string ChipName => IsFolder ? null : Folder.Chips[ChipIndex];
+
+			public Row(ChipCollection folder, int chipIndex, int depth, bool isOpen = false)
 			{
+				IsOpen = isOpen;
 				Folder = folder;
 				ChipIndex = chipIndex;
 				Depth = depth;

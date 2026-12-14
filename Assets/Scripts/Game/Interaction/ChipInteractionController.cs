@@ -111,6 +111,11 @@ namespace DLS.Game
 			DeleteElements(new List<IMoveable>(new[] { element }));
 		}
 
+		public void ReplaceSubChip(SubChipInstance subChip, ChipDescription newChip)
+		{
+			if (HasControl) ActiveDevChip.UndoController.ReplaceSubChip(subChip, newChip);
+		}
+
 		void DeleteElements(List<IMoveable> elements, bool clearSelection = true)
 		{
 			if (!HasControl) return;

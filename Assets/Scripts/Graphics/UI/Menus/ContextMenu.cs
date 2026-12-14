@@ -33,6 +33,7 @@ namespace DLS.Graphics
 		static readonly MenuEntry openChipEntry = new(Format("OPEN"), OpenChip, CanOpenChip);
 		static readonly MenuEntry pinoutEntry = new(Format("PINOUT"), ShowPinout, CanShowPinout);
 		static readonly MenuEntry labelChipEntry = new(Format("LABEL"), OpenChipLabelPopup, CanLabelChip);
+		static readonly MenuEntry replaceChipEntry = new(Format("REPLACE CHIP"), OpenReplaceMenu, CanEditCurrentChip);
 
 		static readonly MenuEntry[] entries_customSubchip =
 		{
@@ -40,12 +41,14 @@ namespace DLS.Graphics
 			openChipEntry,
 			pinoutEntry,
 			labelChipEntry,
+			replaceChipEntry,
 			deleteEntry
 		};
 
 		static readonly MenuEntry[] entries_builtinSubchip =
 		{
 			labelChipEntry,
+			replaceChipEntry,
 			deleteEntry
 		};
 
@@ -62,6 +65,7 @@ namespace DLS.Graphics
 		{
 			new(Format("REBIND"), OpenKeyBindMenu, CanEditCurrentChip),
 			labelChipEntry,
+			replaceChipEntry,
 			deleteEntry
 		};
 
@@ -69,6 +73,7 @@ namespace DLS.Graphics
 		{
 			new(Format("EDIT"), OpenRomEditMenu, CanEditCurrentChip),
 			labelChipEntry,
+			replaceChipEntry,
 			deleteEntry
 		};
 
@@ -76,6 +81,7 @@ namespace DLS.Graphics
 		{
 			new(Format("EDIT"), OpenPulseEditMenu, CanEditCurrentChip),
 			labelChipEntry,
+			replaceChipEntry,
 			deleteEntry
 		};
 
@@ -294,9 +300,11 @@ namespace DLS.Graphics
 			headerTheme.buttonCols.inactive = ColHelper.MakeCol(0.18f);
 			headerTheme.textCols.inactive = Color.white;
 
-			float menuWidth = Draw.CalculateTextBoundsSize(menuEntries[0].Text, theme.fontSize, theme.font).x + 1;
-			float menuWidthHeader = Draw.CalculateTextBoundsSize(contextMenuHeader, theme.fontSize, theme.font).x + 1;
-			menuWidth = Mathf.Max(menuWidth, menuWidthHeader);
+			float menuWidth = Draw.CalculateTextBoundsSize(contextMenuHeader, theme.fontSize, theme.font).x + 1;
+			foreach (MenuEntry entry in menuEntries)
+			{
+				menuWidth = Mathf.Max(menuWidth, Draw.CalculateTextBoundsSize(entry.Text, theme.fontSize, theme.font).x + 1);
+			}
 
 			Draw.ID panelID = UI.ReservePanel();
 			Vector2 buttonSize = new(menuWidth, 2);
@@ -419,6 +427,8 @@ namespace DLS.Graphics
 		{
 			UIDrawer.SetActiveMenu(UIDrawer.MenuType.RebindKeyChip);
 		}
+
+		static void OpenReplaceMenu() => UIDrawer.SetActiveMenu(UIDrawer.MenuType.ChipReplace);
 
 		static void OpenRomEditMenu() => UIDrawer.SetActiveMenu(UIDrawer.MenuType.RomEdit);
 

@@ -105,10 +105,10 @@ namespace DLS.Description
 			BottomBarName_Back = "\u25c2 " + Name;
 		}
 
-		public string GetDisplayString(bool hasNestedCollections)
+		public string GetDisplayString(bool hasNestedCollections, bool isOpen)
 		{
 			if (Chips.Count == 0 && !hasNestedCollections) return displayName_empty;
-			return IsToggledOpen ? displayName_open : displayName_closed;
+			return isOpen ? displayName_open : displayName_closed;
 		}
 	}
 }
