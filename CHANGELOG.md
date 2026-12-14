@@ -2,6 +2,20 @@
 
 Everything that's different from the original [Digital Logic Sim](https://github.com/SebLague/Digital-Logic-Sim) 2.1.6, newest first.
 
+## 1.0.1 (13 December 2026)
+
+Only the example chips have changed. The game is the same as in 1.0.
+
+### Counters
+- Fixed: the 4-bit and 8-bit counters sometimes jumped to a wrong number. One flip-flop's new output could reach another flip-flop before that one had seen the same clock edge. JK-FF now has a D LATCH that holds its output until the clock goes back, so every flip-flop sees the old values.
+- The counters still read their inputs when the clock goes on, but the new number now shows when it goes off.
+
+### New example chips
+- **3-to-8 Decoder**: turns on the one output whose number is on its inputs.
+- **Hex to 7-Segment**: shows a 4-bit number as 0 to 9 or A to F on a 7-SEGMENT display.
+- **11-Bit Program Counter**: counts, holds, clears, or jumps to an address. It fits the address pins of 8X2K RAM.
+- **8-bit binary counter**: two 4-bit binary counters in a row.
+
 ## 1.0 (13 December 2026)
 
 ### Labels on built-in chips

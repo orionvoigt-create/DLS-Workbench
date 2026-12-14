@@ -3,7 +3,7 @@
   "DLSVersion_LastSaved": "2.1.6",
   "DLSVersion_EarliestCompatible": "2.0.0",
   "CreationTime": "2026-09-13T12:17:56.847-05:00",
-  "LastSaveTime": "2026-12-13T20:38:57.664-06:00",
+  "LastSaveTime": "2026-12-13T21:43:46.149-06:00",
   "Prefs_MainPinNamesDisplayMode": 2,
   "Prefs_MainPinLabelsDisplayMode": 0,
   "Prefs_ChipPinNamesDisplayMode": 2,
@@ -59,7 +59,11 @@
     "3-input AND",
     "5-input AND",
     "1-to-7-Counter",
-    "8-bit MPU"
+    "8-bit MPU",
+    "8-bit binary counter",
+    "3-to-8 Decoder",
+    "Hex to 7-Segment",
+    "11-Bit Program Counter"
   ],
   "StarredList":[
     {
@@ -144,7 +148,7 @@
       "Parent":"OTHER"
     },
     {
-      "Chips":["BUZZER","ALU","D LATCH"],
+      "Chips":["BUZZER","ALU","D LATCH","8-bit MPU"],
       "IsToggledOpen":true,
       "Name":"OTHER"
     },
@@ -232,9 +236,15 @@
       "Parent":"OTHER"
     },
     {
-      "Chips":["4-bit binary counter","1-to-7-Counter"],
+      "Chips":["8-bit binary counter","4-bit binary counter","1-to-7-Counter","11-Bit Program Counter"],
       "IsToggledOpen":true,
       "Name":"Binary Counters",
+      "Parent":"OTHER"
+    },
+    {
+      "Chips":["3-to-8 Decoder","Hex to 7-Segment"],
+      "IsToggledOpen":true,
+      "Name":"Decoders",
       "Parent":"OTHER"
     }
   ],
