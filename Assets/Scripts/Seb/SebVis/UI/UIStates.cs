@@ -1,5 +1,7 @@
 using System;
 using Seb.Helpers;
+using Seb.Types;
+using Seb.Vis.Text.Rendering;
 using UnityEngine;
 
 namespace Seb.Vis.UI
@@ -81,6 +83,10 @@ namespace Seb.Vis.UI
 		public string text { get; private set; } = string.Empty;
 		public bool focused { get; private set; }
 
+		// Area in which clicks don't change the focus or selection. Used for buttons that change the style of the selected text.
+		public Bounds2D styleButtonBounds;
+		CharStyle? typingStyleOverride; // style chosen for the text that's typed next (forgotten when the cursor is moved)
+
 		public int SelectionMinIndex => Mathf.Min(selectionStartIndex, cursorBeforeCharIndex);
 		public int SelectionMaxIndex => Mathf.Max(selectionStartIndex, cursorBeforeCharIndex);
 
@@ -89,6 +95,66 @@ namespace Seb.Vis.UI
 			text = string.Empty;
 			cursorBeforeCharIndex = 0;
 			isSelecting = false;
+			typingStyleOverride = null;
+		}
+
+		// Style that newly typed text will have. By default this is the same as the text to the left of the cursor.
+		public CharStyle TypingStyle
+		{
+			get
+			{
+				if (typingStyleOverride.HasValue) return typingStyleOverride.Value;
+				if (isSelecting)
+				{
+					bool replacingAllText = SelectionMaxIndex - SelectionMinIndex == text.Length;
+					return replacingAllText ? CharStyle.None : StyledChar.GetStyle(text[SelectionMinIndex]);
+				}
+
+				return cursorBeforeCharIndex == 0 ? CharStyle.None : StyledChar.GetStyle(text[cursorBeforeCharIndex - 1]);
+			}
+			set => typingStyleOverride = value;
+		}
+
+		// Test if all of the selected text has the given style (or if nothing is selected: whether newly typed text will have it)
+		public bool HasStyle(CharStyle style)
+		{
+			if (!isSelecting) return (TypingStyle & style) != 0;
+
+			bool anyStyled = false;
+			for (int i = SelectionMinIndex; i < SelectionMaxIndex; i++)
+			{
+				if ((StyledChar.GetStyle(text[i]) & style) != 0) anyStyled = true;
+				else if (StyledChar.Create(text[i], style) != text[i]) return false; // (ignore characters that can't be styled)
+			}
+
+			return anyStyled;
+		}
+
+		// Add or remove style from the selected text (or if nothing is selected: from the text that's typed next)
+		public void ToggleStyle(CharStyle style)
+		{
+			bool remove = HasStyle(style);
+
+			if (isSelecting)
+			{
+				char[] chars = text.ToCharArray();
+				for (int i = SelectionMinIndex; i < SelectionMaxIndex; i++)
+				{
+					chars[i] = StyledChar.Create(chars[i], Modify(StyledChar.GetStyle(chars[i])));
+				}
+
+				text = new string(chars);
+			}
+			else TypingStyle = Modify(TypingStyle);
+
+			UpdateLastInputTime();
+
+			CharStyle Modify(CharStyle current)
+			{
+				if (remove) return current & ~style;
+				if (style == CharStyle.Bar) return current | CharStyle.Bar;
+				return (current & CharStyle.Bar) | style; // can't be subscript and superscript at the same time
+			}
 		}
 
 		public void SetFocus(bool newFocusState)
@@ -130,10 +196,12 @@ namespace Seb.Vis.UI
 				if (deleteLeft && cursorBeforeCharIndex > 0)
 				{
 					string newText = text.Remove(cursorBeforeCharIndex - 1, 1);
+					CharStyle deletedStyle = StyledChar.GetStyle(text[cursorBeforeCharIndex - 1]);
 					if (validation == null || validation(newText))
 					{
 						text = newText;
 						DecrementCursor();
+						TypingStyle = deletedStyle; // so that style is kept when correcting a typo
 					}
 				}
 				else if (!deleteLeft && cursorBeforeCharIndex < text.Length)
@@ -162,6 +230,7 @@ namespace Seb.Vis.UI
 
 			cursorBeforeCharIndex = i;
 			cursorBeforeCharIndex = Mathf.Clamp(cursorBeforeCharIndex, 0, text.Length);
+			typingStyleOverride = null;
 			UpdateLastInputTime();
 
 			if (cursorBeforeCharIndex == selectionStartIndex || !select)

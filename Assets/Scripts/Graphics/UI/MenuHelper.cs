@@ -3,6 +3,7 @@ using DLS.Game;
 using Seb.Helpers;
 using Seb.Types;
 using Seb.Vis;
+using Seb.Vis.Text.Rendering;
 using Seb.Vis.UI;
 using UnityEngine;
 using static DLS.Graphics.DrawSettings;
@@ -23,6 +24,22 @@ namespace DLS.Graphics
 
 		static readonly string[] ButtonGroupNames = { "A", "B", "C" };
 		static readonly bool[] ButtonGroupInteractableStates = { true, true, true };
+
+		static readonly CharStyle[] TextStyles = { CharStyle.Bar, CharStyle.Subscript, CharStyle.Superscript };
+
+		static readonly string[] TextStyleIcons =
+		{
+			StyledChar.Create("A", CharStyle.Bar),
+			"A" + StyledChar.Create("2", CharStyle.Subscript),
+			"A" + StyledChar.Create("2", CharStyle.Superscript)
+		};
+
+		static readonly string[] TextStyleNames =
+		{
+			TextStyleIcons[0] + " BAR",
+			TextStyleIcons[1] + " SUB",
+			TextStyleIcons[2] + " SUPER"
+		};
 
 		public static UIThemeDLS Theme => ActiveUITheme;
 
@@ -95,6 +112,41 @@ namespace DLS.Graphics
 			UI.DrawLine(contentBounds.TopLeft, contentBounds.TopRight, outlineWidth, outlineCol);
 			UI.DrawLine(contentBounds.BottomRight, contentBounds.TopRight, outlineWidth, outlineCol);
 			UI.DrawLine(contentBounds.BottomRight, contentBounds.BottomLeft, outlineWidth, outlineCol);
+		}
+
+		// Draw buttons for changing the style of the text in the given input field (must be called after the input field has been drawn).
+		// Affects the selected text, or if nothing is selected: the text that's typed next. Returns the style that the mouse is over.
+		public static CharStyle DrawTextStyleButtons(InputFieldState inputField, Vector2 topLeft, Vector2 size, bool showNames, bool enabled = true)
+		{
+			CharStyle styleUnderMouse = CharStyle.None;
+			Bounds2D bounds = Bounds2D.CreateFromTopLeftAndSize(topLeft, size);
+			inputField.styleButtonBounds = enabled ? bounds : default;
+
+			for (int i = 0; i < TextStyles.Length; i++)
+			{
+				(Vector2 buttonSize, Vector2 buttonCentre) = UILayoutHelper.HorizontalLayout(TextStyles.Length, i, bounds.Centre, size, DefaultButtonSpacing);
+
+				// Highlight if style is already applied
+				ButtonTheme buttonTheme = Theme.ButtonTheme;
+				if (enabled && inputField.HasStyle(TextStyles[i])) buttonTheme.buttonCols.normal = Theme.MenuButtonTheme.buttonCols.normal;
+
+				if (UI.Button(showNames ? TextStyleNames[i] : TextStyleIcons[i], buttonTheme, buttonCentre, buttonSize, enabled, false, false))
+				{
+					// If not currently typing, apply to the entire text
+					if (!inputField.focused)
+					{
+						inputField.SetFocus(true);
+						inputField.SelectAll();
+					}
+
+					inputField.ToggleStyle(TextStyles[i]);
+				}
+
+				if (enabled && UI.MouseInsideBounds(UI.PrevBounds)) styleUnderMouse = TextStyles[i];
+			}
+
+			UI.OverridePreviousBounds(bounds);
+			return styleUnderMouse;
 		}
 
 		public static int DrawButtonPair(string nameA, string nameB, Vector2 topLeft, float width, bool addVerticalPadding, bool interactableA = true, bool interactableB = true, bool ignoreInputs = false)

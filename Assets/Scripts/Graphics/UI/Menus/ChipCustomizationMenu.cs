@@ -130,7 +130,7 @@ namespace DLS.Graphics
 			Vector2 labelPos = NextPos(1);
 			UI.TextWithBackground(labelPos, new Vector2(pw, DrawSettings.ButtonHeight), Anchor.TopLeft, displayLabelString, theme.FontBold, theme.FontSizeRegular, Color.white, labelCol);
 
-			const float scrollViewHeight = 10;
+			const float scrollViewHeight = 7;
 			float scrollViewSpacing = UILayoutHelper.DefaultSpacing;
 			UI.DrawScrollView(ID_DisplaysScrollView, NextPos(), new Vector2(pw, scrollViewHeight), scrollViewSpacing, Anchor.TopLeft, theme.ScrollTheme, drawDisplayScrollEntry, subChipsWithDisplays.Length);
 
@@ -166,10 +166,12 @@ namespace DLS.Graphics
 				if (selectedPin == null)
 				{
 					UI.TextWithBackground(NextPos(), new Vector2(pw, DrawSettings.ButtonHeight), Anchor.TopLeft, "Click or drag a pin", theme.FontRegular, theme.FontSizeRegular, Color.gray, labelCol);
+					MenuHelper.DrawTextStyleButtons(nameInput, NextPos(), new Vector2(pw, DrawSettings.ButtonHeight), false, false);
 				}
 				else
 				{
-					UI.InputField(ID_PinNameInput, nameInputTheme, NextPos(), new Vector2(pw, DrawSettings.ButtonHeight), "Pin name", Anchor.TopLeft, 1, PinEditMenu.ValidatePinNameInput);
+					UI.InputField(ID_PinNameInput, nameInputTheme, NextPos(), new Vector2(pw, DrawSettings.ButtonHeight), "Pin name", Anchor.TopLeft, 1, PinEditMenu.ValidatePinNameInput, allowStyles: true);
+					MenuHelper.DrawTextStyleButtons(nameInput, NextPos(), new Vector2(pw, DrawSettings.ButtonHeight), false);
 
 					if (nameInput.text != selectedPin.Name)
 					{

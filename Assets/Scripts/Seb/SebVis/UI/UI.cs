@@ -349,7 +349,9 @@ namespace Seb.Vis.UI
 
 		public static Vector2 CalculateTextSize(ReadOnlySpan<char> text, float fontSize, FontType font) => Draw.CalculateTextBoundsSize(text, fontSize, font);
 
-		public static InputFieldState InputField(UIHandle id, InputFieldTheme theme, Vector2 pos, Vector2 size, string defaultText, Anchor anchor, float textPad, Func<string, bool> validation = null, bool forceFocus = false)
+		static string copiedStyledText = string.Empty; // text that was last copied from an input field
+
+		public static InputFieldState InputField(UIHandle id, InputFieldTheme theme, Vector2 pos, Vector2 size, string defaultText, Anchor anchor, float textPad, Func<string, bool> validation = null, bool forceFocus = false, bool allowStyles = false)
 		{
 			InputFieldState state = GetInputFieldState(id);
 
@@ -364,9 +366,10 @@ namespace Seb.Vis.UI
 				// Focus input
 				bool mouseInBounds = InputHelper.MouseInBounds_ScreenSpace(ss.centre, ss.size);
 
+				bool mouseOverStyleButtons = allowStyles && MouseInsideBounds(state.styleButtonBounds);
 				if (InputHelper.IsMouseDownThisFrame(MouseButton.Left))
 				{
-					state.SetFocus(mouseInBounds);
+					if (!mouseOverStyleButtons) state.SetFocus(mouseInBounds);
 					state.isMouseDownInBounds = mouseInBounds;
 
 					// Set caret pos based on mouse position
@@ -389,17 +392,26 @@ namespace Seb.Vis.UI
 				{
 					const float outlineWidth = 0.05f;
 					Draw.QuadOutline(ss.centre, ss.size, outlineWidth * scale, theme.focusBorderCol);
-					foreach (char c in InputHelper.InputStringThisFrame)
+
+					bool styleShortcutTriggered = allowStyles && HandleStyleShortcuts();
+					CharStyle typingStyle = allowStyles ? state.TypingStyle : CharStyle.None;
+					string typedText = styleShortcutTriggered ? string.Empty : InputHelper.InputStringThisFrame;
+
+					foreach (char c in typedText)
 					{
 						bool invalidChar = char.IsControl(c) || char.IsSurrogate(c) || char.GetUnicodeCategory(c) == System.Globalization.UnicodeCategory.Format || char.GetUnicodeCategory(c) == System.Globalization.UnicodeCategory.PrivateUse;
 						if (invalidChar) continue;
-						state.TryInsertText(c + "", validation);
+						state.TryInsertText(StyledChar.Create(c, typingStyle) + "", validation);
+						if (allowStyles) state.TypingStyle = typingStyle;
 					}
 
 					// Paste from clipboard
 					if (InputHelper.CtrlIsHeld && InputHelper.IsKeyDownThisFrame(KeyCode.V))
 					{
-						state.TryInsertText(InputHelper.GetClipboardContents(), validation);
+						// Restore styles if the text was copied from an input field
+						string pasteText = InputHelper.GetClipboardContents();
+						if (allowStyles && StyledChar.RemoveStyles(copiedStyledText) == pasteText) pasteText = copiedStyledText;
+						state.TryInsertText(pasteText, validation);
 					}
 
 					if (state.text.Length > 0)
@@ -412,6 +424,8 @@ namespace Seb.Vis.UI
 							{
 								state.Delete(true, validation);
 							}
+
+							if (charDeleteCount > 1) state.TypingStyle = CharStyle.None;
 						}
 						else if (CanTrigger(ref state.deleteTrigger, KeyCode.Delete))
 						{
@@ -442,7 +456,8 @@ namespace Seb.Vis.UI
 						{
 							string copyText = state.text;
 							if (state.isSelecting) copyText = state.text.AsSpan(state.SelectionMinIndex, state.SelectionMaxIndex - state.SelectionMinIndex).ToString();
-							InputHelper.CopyToClipboard(copyText);
+							copiedStyledText = copyText;
+							InputHelper.CopyToClipboard(StyledChar.RemoveStyles(copyText)); // (styled characters are meaningless to other programs)
 
 							if (cutTriggered)
 							{
@@ -511,6 +526,22 @@ namespace Seb.Vis.UI
 			OnFinishedDrawingUIElement(centre, size);
 			return state;
 
+			bool HandleStyleShortcuts()
+			{
+				if (!InputHelper.CtrlIsHeld || InputHelper.AltIsHeld) return false;
+
+				bool shift = InputHelper.ShiftIsHeld;
+				bool minus = InputHelper.IsKeyDownThisFrame(KeyCode.Minus) || InputHelper.IsKeyDownThisFrame(KeyCode.KeypadMinus);
+				bool equals = InputHelper.IsKeyDownThisFrame(KeyCode.Equals) || InputHelper.IsKeyDownThisFrame(KeyCode.KeypadPlus);
+
+				if (InputHelper.IsKeyDownThisFrame(KeyCode.B)) state.ToggleStyle(CharStyle.Bar);
+				else if ((shift && minus) || (!shift && equals)) state.ToggleStyle(CharStyle.Subscript);
+				else if (shift && equals) state.ToggleStyle(CharStyle.Superscript);
+				else return false;
+
+				return true;
+			}
+
 			static bool CanTrigger(ref InputFieldState.TriggerState triggerState, KeyCode key)
 			{
 				if (InputHelper.IsKeyDownThisFrame(key)) triggerState.lastManualTime = Time.time;
@@ -535,11 +566,17 @@ namespace Seb.Vis.UI
 
 			int CharIndexBeforeMouse(float textLeft)
 			{
-				//  (note: currently assumes monospaced)
-				float textBoundsWidth = Draw.CalculateTextBoundsSize(state.text, theme.fontSize, theme.font).x;
-				float textRight = textLeft + textBoundsWidth * scale;
-				float t = Mathf.InverseLerp(textLeft, textRight, InputHelper.MousePos.x);
-				return Mathf.RoundToInt(t * state.text.Length);
+				float mouseX = (InputHelper.MousePos.x - textLeft) / scale;
+				float charStartX = 0;
+
+				for (int i = 0; i < state.text.Length; i++)
+				{
+					float charEndX = Draw.CalculateTextBoundsSize(state.text.AsSpan(0, i + 1), theme.fontSize, theme.font).x;
+					if (mouseX < (charStartX + charEndX) / 2) return i;
+					charStartX = charEndX;
+				}
+
+				return state.text.Length;
 			}
 		}
 

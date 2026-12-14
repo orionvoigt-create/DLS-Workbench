@@ -140,6 +140,33 @@ namespace Seb.Vis.Text.Rendering.Helpers
 			};
 		}
 
+		// Create rectangle centred at the origin
+		public static Glyph CreateBarGlyph(Vector2 size)
+		{
+			float x = size.x / 2;
+			float y = size.y / 2;
+
+			// Clockwise, with a control point in the middle of each edge
+			Vector2[] contour =
+			{
+				new(-x, -y), new(-x, 0),
+				new(-x, y), new(0, y),
+				new(x, y), new(x, 0),
+				new(x, -y), new(0, -y),
+				new(-x, -y)
+			};
+
+			return new Glyph
+			{
+				AdvanceWidth = size.x,
+				Contours = new[] { contour },
+				BottomLeft = -size / 2,
+				TopRight = size / 2,
+				Centre = Vector2.zero,
+				Size = size
+			};
+		}
+
 		static List<Vector2> MakeMonotonic(List<Vector2> original)
 		{
 			List<Vector2> monotonic = new(original.Count) { original[0] };

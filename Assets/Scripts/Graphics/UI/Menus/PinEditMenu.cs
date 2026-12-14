@@ -5,6 +5,7 @@ using DLS.SaveSystem;
 using Seb.Helpers;
 using Seb.Types;
 using Seb.Vis;
+using Seb.Vis.Text.Rendering;
 using Seb.Vis.UI;
 using UnityEngine;
 
@@ -16,6 +17,9 @@ namespace DLS.Graphics
 	{
 		const string MaxLengthPinName = "MY LONG PIN NAME";
 		const string DefaultHint = "Enter another number to swap";
+		const string BarHint = "Ctrl+B: bar for active low";
+		const string SubscriptHint = "Ctrl+Shift+Minus: subscript";
+		const string SuperscriptHint = "Ctrl+Shift+Plus: superscript";
 
 		static readonly UIHandle ID_NameField = new("PinEditMenu_NameField");
 		static readonly UIHandle ID_NumberField = new("PinEditMenu_NumberField");
@@ -119,9 +123,12 @@ namespace DLS.Graphics
 				UpdateInputFocus();
 
 				// Draw name field
-				InputFieldState nameField = UI.InputField(ID_NameField, inputTheme, pos, inputFieldSize, "Label", Anchor.Centre, padX / 2, ValidatePinNameInput);
+				InputFieldState nameField = UI.InputField(ID_NameField, inputTheme, pos, inputFieldSize, "Label", Anchor.Centre, padX / 2, ValidatePinNameInput, allowStyles: true);
 				Bounds2D nameFieldBounds = UI.PrevBounds;
 				Vector2 rowSize = new(nameFieldBounds.Width, DrawSettings.SelectorWheelHeight);
+
+				// Draw buttons for styling the name
+				CharStyle styleUnderMouse = MenuHelper.DrawTextStyleButtons(nameField, NextPos(), new Vector2(rowSize.x, DrawSettings.ButtonHeight), true);
 
 				// Draw number field
 				InputFieldState numberField = MenuHelper.LabeledInputField(numberFieldLabel, Color.white, NextPos(), rowSize, ID_NumberField, numberValidator, 6, true);
@@ -129,8 +136,16 @@ namespace DLS.Graphics
 
 				// Draw hint
 				UpdateSwapHint(isValidNumber ? newNumber : -1);
-				Color hintCol = swapHint == DefaultHint ? Color.gray : DrawSettings.ActiveTheme.PinTagNumberCol;
-				MenuHelper.DrawLeftAlignTextWithBackground(swapHint, NextPos(), new Vector2(rowSize.x, 1.5f), Anchor.TopLeft, hintCol, Color.clear);
+				string hint = styleUnderMouse switch
+				{
+					CharStyle.Bar => BarHint,
+					CharStyle.Subscript => SubscriptHint,
+					CharStyle.Superscript => SuperscriptHint,
+					_ => swapHint
+				};
+
+				Color hintCol = hint != swapHint || swapHint == DefaultHint ? Color.gray : DrawSettings.ActiveTheme.PinTagNumberCol;
+				MenuHelper.DrawLeftAlignTextWithBackground(hint, NextPos(), new Vector2(rowSize.x, 1.5f), Anchor.TopLeft, hintCol, Color.clear);
 
 				// Draw value display options
 				if (devPin != null && devPin.BitCount != PinBitCount.Bit1)

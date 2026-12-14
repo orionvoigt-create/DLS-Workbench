@@ -424,8 +424,12 @@ namespace DLS.Graphics
 			if (isPinSelected)
 			{
 				const float nameInputWidth = 19;
-				UI.InputField(ID_PinNameInput, inputTheme, inputTopLeft, new Vector2(nameInputWidth, ButtonHeight), "Label", Anchor.TopLeft, 1, PinEditMenu.ValidatePinNameInput);
+				UI.InputField(ID_PinNameInput, inputTheme, inputTopLeft, new Vector2(nameInputWidth, ButtonHeight), "Label", Anchor.TopLeft, 1, PinEditMenu.ValidatePinNameInput, allowStyles: true);
 				inputTopLeft.x += nameInputWidth + DefaultButtonSpacing;
+
+				const float styleButtonsWidth = 10;
+				MenuHelper.DrawTextStyleButtons(nameInput, inputTopLeft, new Vector2(styleButtonsWidth, ButtonHeight), false);
+				inputTopLeft.x += styleButtonsWidth + DefaultButtonSpacing;
 
 				if (focusPinNameInput)
 				{

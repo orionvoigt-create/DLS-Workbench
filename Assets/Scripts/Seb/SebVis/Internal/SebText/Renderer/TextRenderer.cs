@@ -13,6 +13,11 @@ namespace Seb.Vis.Text.Rendering
 	{
 		const string ShaderFileName = "TextShader";
 
+		// Bar above text (used to show that a signal is active low)
+		const float BarHeightEm = 0.86f;
+		const float BarThicknessEm = 0.085f;
+		const float BarInsetEm = 0.03f;
+
 		static readonly int id_bezierBuffer = Shader.PropertyToID("BezierData");
 		static readonly int id_metadataBuffer = Shader.PropertyToID("GlyphMetaData");
 		static readonly int id_instanceDataBuffer = Shader.PropertyToID("PerInstanceData");
@@ -146,6 +151,12 @@ namespace Seb.Vis.Text.Rendering
 			float boundsMinY = 0;
 			float boundsMaxY = 0;
 
+			// Bar that's currently being drawn above the text (neighbouring characters share one continuous bar)
+			bool isInsideBar = false;
+			float barStartX = 0;
+			float barHeight = 0;
+			float barScale = 0;
+
 			for (int i = 0; i < text.Length; i++)
 			{
 				TextLayoutHelper.Info info = TextLayoutHelper.CalculateNextAdvance(text, i, fontData, settings, advanceEm);
@@ -167,51 +178,83 @@ namespace Seb.Vis.Text.Rendering
 					}
 				}
 
+				if ((info.style & CharStyle.Bar) != 0)
+				{
+					if (!isInsideBar)
+					{
+						isInsideBar = true;
+						barStartX = advanceEm.x;
+						barHeight = float.MinValue;
+						barScale = 0;
+					}
+
+					barHeight = Mathf.Max(barHeight, info.offsetY + BarHeightEm * info.scale);
+					barScale = Mathf.Max(barScale, info.scale);
+				}
+				else if (isInsideBar) EndBar();
+
 				Vector2 nextAdvanceEm = info.advance;
 				boundsMaxX = Mathf.Max(boundsMaxX, nextAdvanceEm.x * settings.FontSize);
 
 				if (info.type is TextLayoutHelper.ChunkType.Glyph)
 				{
-					Vector2 centre = (advanceEm + info.glyph.Centre) * settings.FontSize;
-					Vector2 size = info.glyph.Size * settings.FontSize;
-					boundsMinY = Mathf.Min(boundsMinY, centre.y - size.y / 2);
-					boundsMaxY = Mathf.Max(boundsMaxY, centre.y + size.y / 2);
-
-					// Create instance data for this glyph
-					if (populateInstances)
-					{
-						Glyph glyph = vertical ? renderData.GetVerticalGlyph(info.glyph) : info.glyph;
-
-						// If this glyph has not been added yet, create all required data for rendering
-						if (!renderData.glyphMetadataIndexLookup.TryGetValue(glyph, out int metadataIndex))
-						{
-							metadataIndex = renderData.glyphMetadata.Count;
-							renderData.glyphMetadataIndexLookup.Add(glyph, metadataIndex);
-							renderData.glyphMetadata.Add(renderData.bezierPoints.Count); // metadata: bezier data offset for this glyph
-							renderData.glyphMetadata.Add(glyph.NumContours); // metadata: num contours in glyph
-
-							foreach (Vector2[] contour in glyph.Contours)
-							{
-								renderData.glyphMetadata.Add(contour.Length - 1); // metadata: num points in contour (minus one)
-
-								// Add glyph's bezier points to the list of all bezier points
-								foreach (Vector2 contourPoint in contour)
-								{
-									renderData.bezierPoints.Add(contourPoint - glyph.Centre);
-								}
-							}
-						}
-
-						Vector2 instancePos = vertical ? GlyphHelper.RotateToVertical(centre) : centre;
-						InstanceData instanceData = new(instancePos, glyph.Size, currCol, settings.FontSize, metadataIndex, groupIndex);
-						instances.Add(instanceData);
-					}
+					AddGlyph(info.glyph, advanceEm + Vector2.up * info.offsetY + info.glyph.Centre * info.scale, info.scale);
 				}
 
 				advanceEm = nextAdvanceEm;
 			}
 
+			if (isInsideBar) EndBar();
+
 			return new BoundingBox(new Vector2(boundsMinX, boundsMinY), new Vector2(boundsMaxX, boundsMaxY));
+
+			void EndBar()
+			{
+				isInsideBar = false;
+				Vector2 barSize = new(advanceEm.x - barStartX - BarInsetEm * 2, BarThicknessEm * barScale);
+				Vector2 barCentre = new((barStartX + advanceEm.x) / 2, advanceEm.y + barHeight);
+				float barTop = (barCentre.y + barSize.y / 2) * settings.FontSize;
+				boundsMaxY = Mathf.Max(boundsMaxY, barTop);
+				// Round to avoid creating lots of practically identical bars
+				if (populateInstances) AddGlyph(renderData.GetBarGlyph(new Vector2(Mathf.Round(barSize.x * 256) / 256, barSize.y)), barCentre, 1);
+			}
+
+			void AddGlyph(Glyph glyph, Vector2 centreEm, float glyphScale)
+			{
+				Vector2 centre = centreEm * settings.FontSize;
+				Vector2 size = glyph.Size * (settings.FontSize * glyphScale);
+				boundsMinY = Mathf.Min(boundsMinY, centre.y - size.y / 2);
+				boundsMaxY = Mathf.Max(boundsMaxY, centre.y + size.y / 2);
+
+				if (!populateInstances) return;
+
+				// Create instance data for this glyph
+				if (vertical) glyph = renderData.GetVerticalGlyph(glyph);
+
+				// If this glyph has not been added yet, create all required data for rendering
+				if (!renderData.glyphMetadataIndexLookup.TryGetValue(glyph, out int metadataIndex))
+				{
+					metadataIndex = renderData.glyphMetadata.Count;
+					renderData.glyphMetadataIndexLookup.Add(glyph, metadataIndex);
+					renderData.glyphMetadata.Add(renderData.bezierPoints.Count); // metadata: bezier data offset for this glyph
+					renderData.glyphMetadata.Add(glyph.NumContours); // metadata: num contours in glyph
+
+					foreach (Vector2[] contour in glyph.Contours)
+					{
+						renderData.glyphMetadata.Add(contour.Length - 1); // metadata: num points in contour (minus one)
+
+						// Add glyph's bezier points to the list of all bezier points
+						foreach (Vector2 contourPoint in contour)
+						{
+							renderData.bezierPoints.Add(contourPoint - glyph.Centre);
+						}
+					}
+				}
+
+				Vector2 instancePos = vertical ? GlyphHelper.RotateToVertical(centre) : centre;
+				InstanceData instanceData = new(instancePos, glyph.Size, currCol, settings.FontSize * glyphScale, metadataIndex, groupIndex);
+				instances.Add(instanceData);
+			}
 		}
 
 

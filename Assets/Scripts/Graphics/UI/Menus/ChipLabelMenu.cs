@@ -45,9 +45,13 @@ namespace DLS.Graphics
 				Vector2 pos = UI.Centre + Vector2.up * 5;
 
 				// Draw input field
-				InputFieldState inputFieldState = UI.InputField(ID_NameField, inputTheme, pos, inputFieldSize, subChip.Label, Anchor.Centre, padX / 2, ValidateNameInput, true);
+				InputFieldState inputFieldState = UI.InputField(ID_NameField, inputTheme, pos, inputFieldSize, subChip.Label, Anchor.Centre, padX / 2, ValidateNameInput, true, true);
 				Bounds2D inputFieldBounds = UI.PrevBounds;
 				string newName = inputFieldState.text;
+
+				// Draw buttons for styling the label
+				MenuHelper.DrawTextStyleButtons(inputFieldState, inputFieldBounds.BottomLeft + Vector2.down * spacing, new Vector2(inputFieldBounds.Width, DrawSettings.ButtonHeight), true);
+				newName = inputFieldState.text;
 
 				// Draw cancel/confirm buttons
 				Vector2 buttonsTopLeft = UI.PrevBounds.BottomLeft + Vector2.down * spacing;

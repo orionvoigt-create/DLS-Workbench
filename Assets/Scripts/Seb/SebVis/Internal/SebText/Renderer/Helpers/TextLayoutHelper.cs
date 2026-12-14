@@ -25,6 +25,10 @@ namespace Seb.Vis.Text.Rendering
 		const float SpaceSizeEM = 0.333f;
 		const float LineHeightEM = 1.3f;
 
+		const float SmallTextScale = 0.68f;
+		const float SubscriptOffsetEM = -0.16f;
+		const float SuperscriptOffsetEM = 0.29f;
+
 		static float SpaceSize(FontData fontData) => fontData.IsMonospaced ? fontData.MonospacedAdvanceWidth : SpaceSizeEM;
 
 		public static Info CalculateNextAdvance(ReadOnlySpan<char> text, int index, FontData fontData, TextRenderer.LayoutSettings settings, Vector2 advance)
@@ -32,10 +36,17 @@ namespace Seb.Vis.Text.Rendering
 			Info info = new()
 			{
 				type = ChunkType.Empty,
-				advance = advance
+				advance = advance,
+				scale = 1
 			};
 
-			char c = text[index];
+			char c = StyledChar.Parse(text[index], out info.style);
+
+			if ((info.style & (CharStyle.Subscript | CharStyle.Superscript)) != 0)
+			{
+				info.scale = SmallTextScale;
+				info.offsetY = (info.style & CharStyle.Subscript) != 0 ? SubscriptOffsetEM : SuperscriptOffsetEM;
+			}
 
 			info.richTextInfo = RichTextTagParse(text, index);
 
@@ -43,7 +54,7 @@ namespace Seb.Vis.Text.Rendering
 			{
 				if (c == ' ')
 				{
-					info.advance.x += SpaceSize(fontData) * settings.WordSpacing;
+					info.advance.x += SpaceSize(fontData) * settings.WordSpacing * info.scale;
 				}
 				else if (c == '\t')
 				{
@@ -58,7 +69,7 @@ namespace Seb.Vis.Text.Rendering
 				{
 					info.type = ChunkType.Glyph;
 					fontData.TryGetGlyph(c, out info.glyph);
-					info.advance.x += info.glyph.AdvanceWidth * settings.LetterSpacing;
+					info.advance.x += info.glyph.AdvanceWidth * settings.LetterSpacing * info.scale;
 				}
 			}
 			else
@@ -147,6 +158,9 @@ namespace Seb.Vis.Text.Rendering
 			public Glyph glyph;
 			public ChunkType type;
 			public RichTextInfo richTextInfo;
+			public CharStyle style;
+			public float scale; // size of the glyph relative to the font size
+			public float offsetY; // height of the glyph above the baseline (in em units)
 		}
 
 		public struct RichTextInfo

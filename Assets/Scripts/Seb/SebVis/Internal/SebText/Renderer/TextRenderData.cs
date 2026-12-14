@@ -17,6 +17,20 @@ namespace Seb.Vis.Text.Rendering
 		// Rotated copies of glyphs, for drawing vertical text
 		readonly Dictionary<Glyph, Glyph> verticalGlyphLookup = new();
 
+		// Bars of different sizes (these are drawn as glyphs, so that they always have the same draw order and anti-aliasing as the text below)
+		readonly Dictionary<Vector2, Glyph> barGlyphLookup = new();
+
+		public Glyph GetBarGlyph(Vector2 size)
+		{
+			if (!barGlyphLookup.TryGetValue(size, out Glyph barGlyph))
+			{
+				barGlyph = GlyphHelper.CreateBarGlyph(size);
+				barGlyphLookup.Add(size, barGlyph);
+			}
+
+			return barGlyph;
+		}
+
 		public Glyph GetVerticalGlyph(Glyph glyph)
 		{
 			if (!verticalGlyphLookup.TryGetValue(glyph, out Glyph verticalGlyph))
