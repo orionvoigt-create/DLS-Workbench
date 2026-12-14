@@ -59,6 +59,34 @@ namespace DLS.Graphics
 			// Don't draw menu when placing display
 			if (CustomizationSceneDrawer.IsPlacingDisplay) return;
 
+			// Pin popup is drawn on top of this menu, and has to be closed before anything else can be clicked on
+			bool pinPopupOpen = PinEditMenu.CustomizePopupIsOpen;
+			if (pinPopupOpen && !PinEditMenu.MouseIsOverMenu) InputHelper.ConsumeMouseButtonDownEvent(MouseButton.Left);
+
+			using (UI.BeginDisabledScope(pinPopupOpen))
+			{
+				DrawMainMenu();
+			}
+
+			if (pinPopupOpen)
+			{
+				UI.StartNewLayer();
+				PinEditMenu.DrawMenu();
+			}
+		}
+
+		public static void OpenPinEditPopup(SubChipInstance chip, PinInstance pin)
+		{
+			// Make sure that the popup is the only thing receiving keyboard input
+			CustomizationSceneDrawer.ClearPinSelection();
+			UI.GetInputFieldState(ID_PinNameInput).SetFocus(false);
+			UI.GetInputFieldState(ID_ColourHexInput).SetFocus(false);
+
+			PinEditMenu.OpenCustomizePopup(chip, pin);
+		}
+
+		static void DrawMainMenu()
+		{
 			const float width = 20;
 			const float pad = UILayoutHelper.DefaultSpacing;
 			const float pw = width - pad * 2;
@@ -208,7 +236,7 @@ namespace DLS.Graphics
 			}
 		}
 
-		static void ApplyPinChanges(SubChipInstance chip)
+		public static void ApplyPinChanges(SubChipInstance chip)
 		{
 			// Enlarge chip if needed to fit the labels
 			chip.Description.Size = Vector2.Max(chip.Description.Size, chip.MinSize);

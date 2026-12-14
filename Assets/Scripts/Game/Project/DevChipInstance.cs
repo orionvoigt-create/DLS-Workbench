@@ -21,6 +21,7 @@ namespace DLS.Game
 		public ChipDescription LastSavedDescription;
 		DevPinInstance[] inputPins_cached = Array.Empty<DevPinInstance>();
 		bool elementsModifiedSinceLastArrayUpdate;
+		int pinNumbersHash;
 
 		public SimChip SimChip;
 		bool hasSimChip;
@@ -211,16 +212,49 @@ namespace DLS.Game
 		{
 			LastSavedDescription = savedDescription;
 
-			// Pins can be renamed from the customization menu, so make sure the names match what was saved
+			// Pins can be renamed and moved from the customization menu, so make sure they match what was saved
+			ApplyPinNamesAndLayout(savedDescription);
+
+			RegenerateParentChipNamesHash();
+		}
+
+		public void ApplyPinNamesAndLayout(ChipDescription description)
+		{
 			foreach (DevPinInstance devPin in Elements.OfType<DevPinInstance>())
 			{
-				foreach (PinDescription savedPin in devPin.IsInputPin ? savedDescription.InputPins : savedDescription.OutputPins)
+				foreach (PinDescription pin in devPin.IsInputPin ? description.InputPins : description.OutputPins)
 				{
-					if (savedPin.ID == devPin.ID) devPin.Pin.Name = savedPin.Name;
+					if (pin.ID != devPin.ID) continue;
+					devPin.Pin.Name = pin.Name;
+					devPin.LayoutSide = pin.Side;
+					devPin.LayoutSlot = pin.SideSlot;
 				}
 			}
 
-			RegenerateParentChipNamesHash();
+			pinNumbersHash = 0; // force update
+		}
+
+		// Give the input and output pins the numbers they will have on the finished chip (these are only recalculated if something has changed)
+		public void UpdatePinNumbers()
+		{
+			int hash = 1;
+
+			foreach (IMoveable element in Elements)
+			{
+				if (element is not DevPinInstance devPin) continue;
+				hash = HashCode.Combine(hash, devPin.ID, devPin.Position, (int)devPin.LayoutSide, devPin.LayoutSlot, devPin.Pin.Name);
+			}
+
+			if (hash == pinNumbersHash) return;
+			pinNumbersHash = hash;
+
+			ChipDescription desc = DescriptionCreator.CreatePinLayoutDescription(this);
+			int[] numbers = PinLayoutHelper.CalculatePinNumbers(PinLayoutHelper.CalculateLayout(desc));
+
+			foreach (DevPinInstance devPin in Elements.OfType<DevPinInstance>())
+			{
+				devPin.Pin.NumberLabel = numbers[PinLayoutHelper.IndexOfPin(desc, devPin.ID)].ToString();
+			}
 		}
 
 		public void AddNewSubChip(SubChipInstance subChip, bool isLoading)

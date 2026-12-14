@@ -972,6 +972,8 @@ namespace DLS.Game
 			{
 				PinDescription pinDesc = DescriptionCreator.CreatePinDescription(devPinSrc);
 				pinDesc.ID = instanceID;
+				pinDesc.Side = PinSide.Auto; // the spot on the edge of the chip is already taken by the original pin
+				pinDesc.SideSlot = 0;
 				element = new DevPinInstance(pinDesc, devPinSrc.IsInputPin);
 			}
 			else

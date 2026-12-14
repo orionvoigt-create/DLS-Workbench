@@ -24,7 +24,7 @@ namespace DLS.Game
 		// Edge of the parent chip that this pin is on, and its offset from the centre of that edge
 		public PinSide Side;
 		public float EdgeOffset;
-		public string NumberLabel; // Null if pin numbers aren't displayed
+		public string NumberLabel; // Null if pin hasn't been given a number
 
 
 		public PinInstance(PinDescription desc, PinAddress address, IMoveable parent, bool isSourcePin)

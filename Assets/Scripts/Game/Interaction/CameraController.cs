@@ -218,9 +218,13 @@ namespace DLS.Game
 		public static ViewState GetViewForChip(DevChipInstance viewedChip)
 		{
 			Bounds2D bounds = Bounds2D.CreateEmpty();
+			bool pinLabelsVisible = Project.ActiveProject.AlwaysDrawDevPinLabels;
+			if (pinLabelsVisible) viewedChip.UpdatePinNumbers();
+
 			foreach (IMoveable element in viewedChip.Elements)
 			{
 				bounds = Bounds2D.Grow(bounds, element.SelectionBoundingBox);
+				if (pinLabelsVisible && element is DevPinInstance devPin) bounds = Bounds2D.Grow(bounds, DevSceneDrawer.GetPinTagBounds(devPin.Pin));
 			}
 
 			foreach (WireInstance wire in viewedChip.Wires)

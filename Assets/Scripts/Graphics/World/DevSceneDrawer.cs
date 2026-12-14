@@ -94,14 +94,15 @@ namespace DLS.Graphics
 			Draw.StartLayer(Vector2.zero, 1, false);
 
 			// -- Draw names of all pins (when mode is set to always). Also draw decimal displays for multi-bit pins --
-			bool drawAllDevPinNames = Project.ActiveProject.AlwaysDrawDevPinNames;
+			chip.UpdatePinNumbers();
+			bool drawAllDevPinLabels = Project.ActiveProject.AlwaysDrawDevPinLabels;
 			bool drawAllSubchipPinNames = Project.ActiveProject.AlwaysDrawSubChipPinNames;
 
 			foreach (IMoveable element in chip.Elements)
 			{
 				if (element is DevPinInstance devPin)
 				{
-					if (drawAllDevPinNames) DrawPinLabel(devPin.Pin);
+					if (drawAllDevPinLabels) DrawPinTag(devPin.Pin);
 					if (devPin.BitCount != PinBitCount.Bit1) DrawPinDecValue(devPin);
 				}
 				else if (element is SubChipInstance subchip)
@@ -124,7 +125,7 @@ namespace DLS.Graphics
 			{
 				bool drawHighlightedPinName = false;
 				drawHighlightedPinName |= highlightedPin.parent is SubChipInstance { HasPrintedPinNames: false } && Project.ActiveProject.description.Prefs_ChipPinNamesDisplayMode == PreferencesMenu.DisplayMode_OnHover;
-				drawHighlightedPinName |= highlightedPin.parent is DevPinInstance && Project.ActiveProject.description.Prefs_MainPinNamesDisplayMode == PreferencesMenu.DisplayMode_OnHover;
+				bool drawHighlightedPinTag = highlightedPin.parent is DevPinInstance && Project.ActiveProject.description.Prefs_MainPinLabelsDisplayMode == PreferencesMenu.DisplayMode_OnHover;
 
 				// If player has written something about this pin, show that as well
 				string notes = highlightedPin.Notes;
@@ -138,6 +139,11 @@ namespace DLS.Graphics
 				{
 					Draw.StartLayer(Vector2.zero, 1, false);
 					DrawPinLabel(highlightedPin);
+				}
+				else if (drawHighlightedPinTag)
+				{
+					Draw.StartLayer(Vector2.zero, 1, false);
+					DrawPinTag(highlightedPin);
 				}
 			}
 		}
@@ -223,6 +229,58 @@ namespace DLS.Graphics
 			}
 		}
 
+		// Draw the number and name of a pin belonging to the chip that's being edited.
+		// This goes on the outside (behind the handle of an input/output pin, or off the edge of a chip that's being customized) so that it doesn't cover up any wires.
+		public static void DrawPinTag(PinInstance pin, bool includeName = true)
+		{
+			(Vector2 start, Vector2 dir) = GetPinTagStart(pin);
+			float numberLength = CalculatePinTagTextLength(pin.NumberLabel, PinTagNumberFontSize);
+			float nameLength = includeName ? CalculatePinTagTextLength(pin.Name, FontSizePinLabel) : 0;
+			if (numberLength + nameLength == 0) return;
+
+			Bounds2D bounds = GetPinTagBounds(pin, includeName);
+			Draw.Quad(bounds.Centre, bounds.Size, ActiveTheme.PinLabelCol);
+
+			// Number is always closest to the pin
+			bool isHorizontal = dir.x != 0;
+			Anchor anchor = dir.x + dir.y > 0 ? Anchor.TextCentreLeft : Anchor.TextCentreRight;
+			Vector2 pos = start + dir * (LabelBackgroundPadding.x / 2);
+
+			DrawTagText(pin.NumberLabel, numberLength, PinTagNumberFontSize, ActiveTheme.PinTagNumberCol);
+			DrawTagText(pin.Name, nameLength, FontSizePinLabel, Color.white);
+
+			void DrawTagText(string text, float length, float fontSize, Color col)
+			{
+				if (length == 0) return;
+				if (isHorizontal) Draw.Text(FontBold, text, fontSize, pos, anchor, col);
+				else Draw.TextVertical(FontBold, text, fontSize, pos, anchor, col);
+				pos += dir * (length + PinTagSpacing);
+			}
+		}
+
+		public static Bounds2D GetPinTagBounds(PinInstance pin, bool includeName = true)
+		{
+			(Vector2 start, Vector2 dir) = GetPinTagStart(pin);
+			float numberLength = CalculatePinTagTextLength(pin.NumberLabel, PinTagNumberFontSize);
+			float nameLength = includeName ? CalculatePinTagTextLength(pin.Name, FontSizePinLabel) : 0;
+
+			float spacing = numberLength > 0 && nameLength > 0 ? PinTagSpacing : 0;
+			float length = numberLength + nameLength + spacing + LabelBackgroundPadding.x;
+			float thickness = pin.parent is DevPinInstance ? FontSizePinLabel + 0.1f : GridSize * 2 - 0.02f; // (must fit next to neighbouring pins on a chip)
+
+			Vector2 size = dir.x != 0 ? new Vector2(length, thickness) : new Vector2(thickness, length);
+			return Bounds2D.CreateFromCentreAndSize(start + dir * (length / 2), size);
+		}
+
+		static (Vector2 start, Vector2 dir) GetPinTagStart(PinInstance pin)
+		{
+			const float offset = 0.05f;
+			if (pin.parent is DevPinInstance devPin) return (devPin.HandlePosition - devPin.faceDir * (DevPinHandleWidth / 2 + offset), -devPin.faceDir);
+			return (pin.GetWorldPos() + pin.ForwardDir * (PinRadius + offset), pin.ForwardDir);
+		}
+
+		static float CalculatePinTagTextLength(string text, float fontSize) => string.IsNullOrWhiteSpace(text) ? 0 : Draw.CalculateTextBoundsSize(text, fontSize, FontBold).x;
+
 		// Draw box next to pin containing its name, along with the player's notes about it
 		static void DrawPinNotes(PinInstance pin, string notes)
 		{
@@ -263,7 +321,7 @@ namespace DLS.Graphics
 				// Text starts at the edge for pins on the left/bottom, and ends at the edge for pins on the right/top
 				Anchor anchor = pin.Side is PinSide.Left or PinSide.Bottom ? Anchor.TextCentreLeft : Anchor.TextCentreRight;
 
-				DrawLabel(pin.NumberLabel, FontSizePinNumber, pos, numberCol);
+				if (chip.HasPrintedPinNumbers) DrawLabel(pin.NumberLabel, FontSizePinNumber, pos, numberCol);
 				DrawLabel(pin.Name, FontSizeOnChipPinLabel, pos - pin.ForwardDir * chip.LabelInsets.NumberColumn, col);
 
 				void DrawLabel(string text, float fontSize, Vector2 labelPos, Color labelCol)

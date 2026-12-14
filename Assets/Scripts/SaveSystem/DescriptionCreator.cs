@@ -15,49 +15,48 @@ namespace DLS.SaveSystem
 			// Get previously saved customizations such as name and colour (if exist)
 			ChipDescription descOld = chip.LastSavedDescription;
 			bool hasSavedDesc = descOld != null;
-			Vector2 size = hasSavedDesc ? descOld.Size : Vector2.zero;
-			Color col = hasSavedDesc ? descOld.Colour : RandomInitialChipColour();
-			string name = hasSavedDesc ? descOld.Name : string.Empty;
-			DisplayDescription[] displays = hasSavedDesc ? descOld.Displays : null;
-
-			// Create pin and subchip descriptions
-			PinDescription[] inputPins = OrderPins(chip.GetInputPins()).Select(CreatePinDescription).ToArray();
-			PinDescription[] outputPins = OrderPins(chip.GetOutputPins()).Select(CreatePinDescription).ToArray();
-			SubChipDescription[] subchips = chip.GetSubchips().Select(CreateSubChipDescription).ToArray();
-
-			if (hasSavedDesc)
-			{
-				CopyPinLayoutAndNotes(descOld.InputPins, inputPins);
-				CopyPinLayoutAndNotes(descOld.OutputPins, outputPins);
-			}
 
 			UpdateWireIndicesForDescriptionCreation(chip);
 
 			// Create and return the chip description
-			ChipDescription desc = new()
-			{
-				DLSVersion = Main.DLSVersion.ToString(),
-				Name = name,
-				NameLocation = hasSavedDesc ? descOld.NameLocation : NameDisplayLocation.Centre,
-				PinLabels = hasSavedDesc ? descOld.PinLabels : PinLabelMode.OnChip,
-				Size = size,
-				Colour = col,
-
-				SubChips = subchips,
-				InputPins = inputPins,
-				OutputPins = outputPins,
-				Wires = chip.Wires.Select(CreateWireDescription).ToArray(),
-				Displays = displays,
-				Notes = hasSavedDesc ? descOld.Notes : null,
-				ChipType = ChipType.Custom
-			};
-
-			desc.Size = Vector2.Max(PinLayoutHelper.CalculateMinChipSize(desc), size);
+			ChipDescription desc = CreatePinLayoutDescription(chip);
+			desc.DLSVersion = Main.DLSVersion.ToString();
+			desc.Colour = hasSavedDesc ? descOld.Colour : RandomInitialChipColour();
+			desc.SubChips = chip.GetSubchips().Select(CreateSubChipDescription).ToArray();
+			desc.Wires = chip.Wires.Select(CreateWireDescription).ToArray();
+			desc.Displays = hasSavedDesc ? descOld.Displays : null;
+			desc.Notes = hasSavedDesc ? descOld.Notes : null;
+			desc.ChipType = ChipType.Custom;
 			return desc;
 		}
 
-		// Pin layout and notes are set from the customization and library menus, so (like size, colour, etc.) they only exist in the saved description
-		static void CopyPinLayoutAndNotes(PinDescription[] source, PinDescription[] target)
+		// Create a description with only the things that affect how the pins are arranged around the edge of the chip
+		public static ChipDescription CreatePinLayoutDescription(DevChipInstance chip)
+		{
+			ChipDescription descOld = chip.LastSavedDescription;
+			bool hasSavedDesc = descOld != null;
+
+			ChipDescription desc = new()
+			{
+				Name = hasSavedDesc ? descOld.Name : string.Empty,
+				NameLocation = hasSavedDesc ? descOld.NameLocation : NameDisplayLocation.Centre,
+				PinLabels = hasSavedDesc ? descOld.PinLabels : PinLabelMode.OnChip,
+				InputPins = OrderPins(chip.GetInputPins()).Select(CreatePinDescription).ToArray(),
+				OutputPins = OrderPins(chip.GetOutputPins()).Select(CreatePinDescription).ToArray()
+			};
+
+			if (hasSavedDesc)
+			{
+				CopyPinNotes(descOld.InputPins, desc.InputPins);
+				CopyPinNotes(descOld.OutputPins, desc.OutputPins);
+			}
+
+			desc.Size = Vector2.Max(PinLayoutHelper.CalculateMinChipSize(desc), hasSavedDesc ? descOld.Size : Vector2.zero);
+			return desc;
+		}
+
+		// Pin notes are set from the library menu, so (like size, colour, etc.) they only exist in the saved description
+		static void CopyPinNotes(PinDescription[] source, PinDescription[] target)
 		{
 			if (source == null) return;
 
@@ -65,10 +64,7 @@ namespace DLS.SaveSystem
 			{
 				foreach (PinDescription sourcePin in source)
 				{
-					if (sourcePin.ID != target[i].ID) continue;
-					target[i].Side = sourcePin.Side;
-					target[i].SideSlot = sourcePin.SideSlot;
-					target[i].Notes = sourcePin.Notes;
+					if (sourcePin.ID == target[i].ID) target[i].Notes = sourcePin.Notes;
 				}
 			}
 		}
@@ -185,7 +181,11 @@ namespace DLS.SaveSystem
 				// Don't save colour info for output pin since it changes based on received input, so would just trigger unecessary 'unsaved changes' warnings
 				devPin.IsInputPin ? devPin.Pin.Colour : default,
 				devPin.pinValueDisplayMode
-			);
+			)
+			{
+				Side = devPin.LayoutSide,
+				SideSlot = devPin.LayoutSlot
+			};
 
 		static Color RandomInitialChipColour()
 		{

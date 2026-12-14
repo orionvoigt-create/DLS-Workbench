@@ -1,5 +1,8 @@
+using System;
 using DLS.Description;
 using DLS.Game;
+using DLS.SaveSystem;
+using Seb.Helpers;
 using Seb.Types;
 using Seb.Vis;
 using Seb.Vis.UI;
@@ -7,11 +10,15 @@ using UnityEngine;
 
 namespace DLS.Graphics
 {
+	// Menu for changing the label and number of a pin. The pin can either be an input/output pin of the circuit that's being edited,
+	// or a pin on the chip in the customization view (in which case this is displayed as a popup on top of the customization menu).
 	public static class PinEditMenu
 	{
 		const string MaxLengthPinName = "MY LONG PIN NAME";
-		static DevPinInstance devPin;
+		const string DefaultHint = "Enter another number to swap";
+
 		static readonly UIHandle ID_NameField = new("PinEditMenu_NameField");
+		static readonly UIHandle ID_NumberField = new("PinEditMenu_NumberField");
 		static readonly UIHandle ID_ValueDisplayMode = new("PinEditMenu_ValueDisplayMode");
 
 		static readonly string[] CancelConfirmButtonNames =
@@ -29,18 +36,73 @@ namespace DLS.Graphics
 			"HEX"
 		};
 
+		static readonly Func<string, bool> numberValidator = ValidatePinNumberInput;
+
+		// ---- State ----
+		static DevPinInstance devPin; // null if customizing
+		static SubChipInstance customizeChip; // null if editing circuit
+		static ChipDescription chipDesc;
+		static int pinIndex;
+		static int[] pinNumbers;
+
+		static string numberFieldLabel;
+		static string swapHint;
+		static int swapHintNumber;
+		static bool numberFieldWasFocused;
+		static bool selectNumberOnMouseRelease;
+		static Bounds2D menuBounds;
+
+		// Pin on the customized chip for which the popup is currently open (null if it isn't)
+		public static PinInstance CustomizePin => customizeChip?.AllPins[pinIndex];
+		public static bool CustomizePopupIsOpen => customizeChip != null;
+		public static bool MouseIsOverMenu => UI.MouseInsideBounds(menuBounds);
+
+		public static void SetTargetPin(DevPinInstance devPin)
+		{
+			PinEditMenu.devPin = devPin;
+			customizeChip = null;
+		}
+
 		public static void OnMenuOpened()
 		{
-			InputFieldState inputFieldState = UI.GetInputFieldState(ID_NameField);
-			inputFieldState.SetText(devPin.Pin.Name);
-			inputFieldState.SelectAll();
-
+			ChipDescription desc = DescriptionCreator.CreatePinLayoutDescription(Project.ActiveProject.ViewedChip);
+			Init(desc, PinLayoutHelper.IndexOfPin(desc, devPin.ID));
 			UI.GetWheelSelectorState(ID_ValueDisplayMode).index = (int)devPin.pinValueDisplayMode;
+		}
+
+		public static void OpenCustomizePopup(SubChipInstance chip, PinInstance pin)
+		{
+			devPin = null;
+			customizeChip = chip;
+			Init(chip.Description, Array.IndexOf(chip.AllPins, pin));
+		}
+
+		public static void CloseCustomizePopup() => customizeChip = null;
+
+		static void Init(ChipDescription desc, int index)
+		{
+			chipDesc = desc;
+			pinIndex = index;
+			pinNumbers = PinLayoutHelper.CalculatePinNumbers(PinLayoutHelper.CalculateLayout(desc));
+			numberFieldLabel = pinNumbers.Length == 1 ? "Pin number" : $"Pin number (1-{pinNumbers.Length})";
+			swapHintNumber = pinNumbers[pinIndex];
+			swapHint = DefaultHint;
+			numberFieldWasFocused = false;
+			selectNumberOnMouseRelease = false;
+			menuBounds = default;
+
+			InputFieldState nameField = UI.GetInputFieldState(ID_NameField);
+			nameField.SetText(PinLayoutHelper.GetPin(desc, index).Name);
+			nameField.SelectAll();
+
+			UI.GetInputFieldState(ID_NumberField).SetText(pinNumbers[index].ToString(), false);
+			UI.GetInputFieldState(ID_NumberField).SetFocus(false);
 		}
 
 		public static void DrawMenu()
 		{
-			UI.DrawFullscreenPanel(DrawSettings.ActiveUITheme.MenuBackgroundOverlayCol);
+			// The numbers next to the pins are useful for choosing a new number, so don't cover up the chip when customizing
+			if (!CustomizePopupIsOpen) UI.DrawFullscreenPanel(DrawSettings.ActiveUITheme.MenuBackgroundOverlayCol);
 			float spacing = 0.8f;
 
 			DrawSettings.UIThemeDLS theme = DrawSettings.ActiveUITheme;
@@ -52,56 +114,125 @@ namespace DLS.Graphics
 				Vector2 unpaddedSize = Draw.CalculateTextBoundsSize(MaxLengthPinName, inputTheme.fontSize, inputTheme.font);
 				const float padX = 2.25f;
 				Vector2 inputFieldSize = unpaddedSize + new Vector2(padX, 2.25f);
-				Vector2 pos = UI.Centre + Vector2.up * 5;
+				Vector2 pos = CustomizePopupIsOpen ? new Vector2(UI.Centre.x + 10, 15) : UI.Centre + Vector2.up * 5;
 
-				// Draw input field
-				InputFieldState inputFieldState = UI.InputField(ID_NameField, inputTheme, pos, inputFieldSize, devPin.Pin.Name, Anchor.Centre, padX / 2, ValidatePinNameInput, true);
-				Bounds2D inputFieldBounds = UI.PrevBounds;
-				string newName = inputFieldState.text;
+				UpdateInputFocus();
+
+				// Draw name field
+				InputFieldState nameField = UI.InputField(ID_NameField, inputTheme, pos, inputFieldSize, "Label", Anchor.Centre, padX / 2, ValidatePinNameInput);
+				Bounds2D nameFieldBounds = UI.PrevBounds;
+				Vector2 rowSize = new(nameFieldBounds.Width, DrawSettings.SelectorWheelHeight);
+
+				// Draw number field
+				InputFieldState numberField = MenuHelper.LabeledInputField(numberFieldLabel, Color.white, NextPos(), rowSize, ID_NumberField, numberValidator, 6, true);
+				bool isValidNumber = int.TryParse(numberField.text, out int newNumber) && newNumber >= 1 && newNumber <= pinNumbers.Length;
+
+				// Draw hint
+				UpdateSwapHint(isValidNumber ? newNumber : -1);
+				Color hintCol = swapHint == DefaultHint ? Color.gray : DrawSettings.ActiveTheme.PinTagNumberCol;
+				MenuHelper.DrawLeftAlignTextWithBackground(swapHint, NextPos(), new Vector2(rowSize.x, 1.5f), Anchor.TopLeft, hintCol, Color.clear);
 
 				// Draw value display options
-				if (devPin.BitCount != PinBitCount.Bit1)
+				if (devPin != null && devPin.BitCount != PinBitCount.Bit1)
 				{
 					const float wheelWidth = 15.2f;
-
-					Vector2 topLeftCurr = UI.PrevBounds.BottomLeft + Vector2.down * spacing;
-					MenuHelper.LabeledOptionsWheel("Decimal Display", Color.white, topLeftCurr, new Vector2(inputFieldBounds.Width, DrawSettings.SelectorWheelHeight), ID_ValueDisplayMode, PinDecimalDisplayOptions, wheelWidth, true);
+					MenuHelper.LabeledOptionsWheel("Decimal Display", Color.white, NextPos(), rowSize, ID_ValueDisplayMode, PinDecimalDisplayOptions, wheelWidth, true);
 				}
 
 				// Draw cancel/confirm buttons
-				Vector2 buttonsTopLeft = UI.PrevBounds.BottomLeft + Vector2.down * spacing;
-				int buttonIndex = UI.HorizontalButtonGroup(CancelConfirmButtonNames, ButtonGroupInteractStates, theme.ButtonTheme, buttonsTopLeft, inputFieldBounds.Width, DrawSettings.DefaultButtonSpacing, 0, Anchor.TopLeft);
+				ButtonGroupInteractStates[1] = isValidNumber;
+				int buttonIndex = UI.HorizontalButtonGroup(CancelConfirmButtonNames, ButtonGroupInteractStates, theme.ButtonTheme, NextPos(), nameFieldBounds.Width, DrawSettings.DefaultButtonSpacing, 0, Anchor.TopLeft);
 
+				menuBounds = Bounds2D.Grow(UI.GetCurrentBoundsScope(), DrawSettings.PanelUIPadding);
 				MenuHelper.DrawReservedMenuPanel(panelID, UI.GetCurrentBoundsScope());
 
 				// Keyboard shortcuts and UI input
-				if (KeyboardShortcuts.CancelShortcutTriggered || buttonIndex == 0) Cancel();
-				else if (KeyboardShortcuts.ConfirmShortcutTriggered || buttonIndex == 1) Confirm(newName);
+				if (KeyboardShortcuts.CancelShortcutTriggered || buttonIndex == 0) Close();
+				else if ((KeyboardShortcuts.ConfirmShortcutTriggered && isValidNumber) || buttonIndex == 1) Confirm(nameField.text, newNumber);
 			}
+
+			Vector2 NextPos() => UI.PrevBounds.BottomLeft + Vector2.down * spacing;
 		}
 
-		static void Confirm(string newName)
+		static void UpdateInputFocus()
 		{
-			devPin.Pin.Name = newName;
+			InputFieldState nameField = UI.GetInputFieldState(ID_NameField);
+			InputFieldState numberField = UI.GetInputFieldState(ID_NumberField);
 
-			if (devPin.BitCount != PinBitCount.Bit1)
+			// Tab switches between the two fields
+			if (InputHelper.IsKeyDownThisFrame(KeyCode.Tab))
 			{
-				devPin.pinValueDisplayMode = (PinValueDisplayMode)UI.GetWheelSelectorState(ID_ValueDisplayMode).index;
+				bool switchToNumber = !numberField.focused;
+				numberField.SetFocus(switchToNumber);
+				nameField.SetFocus(!switchToNumber);
+				if (!switchToNumber) nameField.SelectAll();
 			}
 
-			UIDrawer.SetActiveMenu(UIDrawer.MenuType.None);
+			// Always have one of the fields focused
+			if (!nameField.focused && !numberField.focused) nameField.SetFocus(true);
+
+			// Select the current number when clicking on the field, so that typing a new one replaces it
+			selectNumberOnMouseRelease |= numberField.focused && !numberFieldWasFocused;
+			if (selectNumberOnMouseRelease && !InputHelper.IsMouseHeld(MouseButton.Left))
+			{
+				selectNumberOnMouseRelease = false;
+				numberField.SelectAll();
+			}
+
+			numberFieldWasFocused = numberField.focused;
 		}
 
-		static void Cancel()
+		// Let player know which pin will end up with the old number (note: new number is -1 if invalid)
+		static void UpdateSwapHint(int newNumber)
 		{
-			UIDrawer.SetActiveMenu(UIDrawer.MenuType.None);
+			if (newNumber == swapHintNumber) return;
+			swapHintNumber = newNumber;
+
+			if (newNumber == -1) swapHint = pinNumbers.Length == 1 ? "This chip only has one pin" : $"Enter a number from 1 to {pinNumbers.Length}";
+			else if (newNumber == pinNumbers[pinIndex]) swapHint = DefaultHint;
+			else
+			{
+				string otherName = PinLayoutHelper.GetPin(chipDesc, Array.IndexOf(pinNumbers, newNumber)).Name;
+				swapHint = string.IsNullOrWhiteSpace(otherName) ? $"Swaps with pin {newNumber}" : $"Swaps with {otherName}";
+			}
 		}
 
-		public static void SetTargetPin(DevPinInstance devPin)
+		static void Confirm(string newName, int newNumber)
 		{
-			PinEditMenu.devPin = devPin;
+			PinDescription pinDesc = PinLayoutHelper.GetPin(chipDesc, pinIndex);
+			pinDesc.Name = newName;
+			PinLayoutHelper.SetPin(chipDesc, pinIndex, pinDesc);
+			PinLayoutHelper.ChangePinNumber(chipDesc, pinIndex, newNumber);
+
+			if (CustomizePopupIsOpen)
+			{
+				ChipCustomizationMenu.ApplyPinChanges(customizeChip);
+			}
+			else
+			{
+				Project.ActiveProject.ViewedChip.ApplyPinNamesAndLayout(chipDesc);
+				if (devPin.BitCount != PinBitCount.Bit1) devPin.pinValueDisplayMode = (PinValueDisplayMode)UI.GetWheelSelectorState(ID_ValueDisplayMode).index;
+			}
+
+			Close();
+		}
+
+		static void Close()
+		{
+			if (CustomizePopupIsOpen) CloseCustomizePopup();
+			else UIDrawer.SetActiveMenu(UIDrawer.MenuType.None);
 		}
 
 		public static bool ValidatePinNameInput(string name) => name.Length <= MaxLengthPinName.Length;
+
+		static bool ValidatePinNumberInput(string text)
+		{
+			foreach (char c in text)
+			{
+				if (c is < '0' or > '9') return false;
+			}
+
+			return text.Length <= 3;
+		}
 	}
 }

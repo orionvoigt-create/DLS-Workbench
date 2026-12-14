@@ -132,6 +132,26 @@ namespace DLS.Game
 			SaveSlots(desc, pins);
 		}
 
+		// Move pin to the spot that currently has the given number. The pin which was there takes its place (so all other pins keep their numbers).
+		public static void ChangePinNumber(ChipDescription desc, int pinIndex, int newNumber)
+		{
+			int otherPinIndex = Array.IndexOf(CalculatePinNumbers(CalculateLayout(desc)), newNumber);
+			if (otherPinIndex == -1 || otherPinIndex == pinIndex) return;
+
+			AssignExplicitSlots(desc);
+
+			PinDescription pin = GetPin(desc, pinIndex);
+			PinDescription otherPin = GetPin(desc, otherPinIndex);
+			(pin.Side, otherPin.Side) = (otherPin.Side, pin.Side);
+			(pin.SideSlot, otherPin.SideSlot) = (otherPin.SideSlot, pin.SideSlot);
+			SetPin(desc, pinIndex, pin);
+			SetPin(desc, otherPinIndex, otherPin);
+
+			// The pins may not be the same size, or have the same length of name
+			desc.Size = Vector2.Max(desc.Size, CalculateMinChipSize(desc));
+			ResolveAllOverlaps(desc);
+		}
+
 		// Return to the classic layout (inputs on left, outputs on right)
 		public static void ResetLayout(ChipDescription desc)
 		{
@@ -161,6 +181,11 @@ namespace DLS.Game
 			}
 
 			// Pins in the classic layout aren't necessarily aligned to the grid, so the rounding may have introduced some overlaps
+			ResolveAllOverlaps(desc);
+		}
+
+		static void ResolveAllOverlaps(ChipDescription desc)
+		{
 			LabelInsets insets = CalculateLabelInsets(desc);
 			foreach (PinSide side in AllSides)
 			{
@@ -398,6 +423,12 @@ namespace DLS.Game
 		// ---- Pin access helpers ----
 
 		static int PinCount(ChipDescription desc) => desc.InputPins.Length + desc.OutputPins.Length;
+
+		public static int IndexOfPin(ChipDescription desc, int pinID)
+		{
+			int inputIndex = Array.FindIndex(desc.InputPins, p => p.ID == pinID);
+			return inputIndex != -1 ? inputIndex : desc.InputPins.Length + Array.FindIndex(desc.OutputPins, p => p.ID == pinID);
+		}
 
 		static PinSide GetSide(ChipDescription desc, int pinIndex)
 		{

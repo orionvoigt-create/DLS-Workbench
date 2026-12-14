@@ -84,7 +84,7 @@ namespace DLS.Graphics
 
 		static readonly MenuEntry[] entries_inputDevPin = new[]
 		{
-			new(Format("EDIT"), OpenPinEditMenu, CanEditCurrentChip),
+			new("Label & number", OpenPinEditMenu, CanEditCurrentChip),
 			new(Format("DELETE"), Delete, CanDelete),
 			dividerMenuEntry
 		}.Concat(pinColEntries).ToArray();
@@ -159,10 +159,13 @@ namespace DLS.Graphics
 				bool inCustomizeMenu = UIDrawer.ActiveMenu == UIDrawer.MenuType.ChipCustomization;
 				IInteractable hoverElement = InteractionState.ElementUnderMouse;
 
+				// Input/output pins can be right-clicked anywhere, including on their light and their label
+				if (!inCustomizeMenu && hoverElement is not (PinInstance or DevPinInstance or SubChipInstance or WireInstance)) hoverElement = GetDevPinUnderMouse();
+
 				bool openSubChipContextMenu = hoverElement is SubChipInstance && !inCustomizeMenu;
 				bool openDevPinContextMenu = (hoverElement is PinInstance pin && pin.parent is DevPinInstance) || hoverElement is DevPinInstance;
 				bool openWireContextMenu = hoverElement is WireInstance;
-				bool openSubchipOutputPinContextMenu = hoverElement is PinInstance pin2 && pin2.parent is SubChipInstance && pin2.IsSourcePin && !pin2.IsBusPin;
+				bool openSubchipOutputPinContextMenu = hoverElement is PinInstance pin2 && pin2.parent is SubChipInstance && pin2.IsSourcePin && !pin2.IsBusPin && !inCustomizeMenu;
 
 				if (openSubChipContextMenu || openDevPinContextMenu || openWireContextMenu || openSubchipOutputPinContextMenu)
 				{
@@ -198,7 +201,7 @@ namespace DLS.Graphics
 						if (interactionContext is DevPinInstance devPinInstance) interactionContext = devPinInstance.Pin;
 
 						PinInstance activePin = (PinInstance)interactionContext;
-						headerName = CreatePinHeaderName(activePin.Name);
+						headerName = CreatePinHeaderName(activePin);
 						interactionContextName = activePin.Name;
 						Project.ActiveProject.controller.Select(activePin.parent, false);
 						activeContextMenuEntries = activePin.IsSourcePin ? entries_inputDevPin : entries_outputDevPin;
@@ -214,7 +217,7 @@ namespace DLS.Graphics
 					else if (openSubchipOutputPinContextMenu)
 					{
 						PinInstance pinContext = (PinInstance)interactionContext;
-						headerName = CreatePinHeaderName(pinContext.Name);
+						headerName = CreatePinHeaderName(pinContext);
 						activeContextMenuEntries = entries_subChipOutput;
 					}
 
@@ -235,11 +238,25 @@ namespace DLS.Graphics
 			return "WIRE: " + pinName;
 		}
 
-		static string CreatePinHeaderName(string pinName)
+		static string CreatePinHeaderName(PinInstance pin)
 		{
-			if (string.IsNullOrWhiteSpace(pinName)) return "PIN";
+			string header = string.IsNullOrEmpty(pin.NumberLabel) ? "PIN" : "PIN " + pin.NumberLabel;
+			return string.IsNullOrWhiteSpace(pin.Name) ? header : header + ": " + pin.Name;
+		}
 
-			return "PIN: " + pinName;
+		static DevPinInstance GetDevPinUnderMouse()
+		{
+			Vector2 mousePos = InputHelper.MousePosWorld;
+			bool labelsVisible = Project.ActiveProject.AlwaysDrawDevPinLabels;
+
+			foreach (IMoveable element in Project.ActiveProject.ViewedChip.Elements)
+			{
+				if (element is not DevPinInstance devPin) continue;
+				if (devPin.BoundingBox.PointInBounds(mousePos)) return devPin;
+				if (labelsVisible && DevSceneDrawer.GetPinTagBounds(devPin.Pin).PointInBounds(mousePos)) return devPin;
+			}
+
+			return null;
 		}
 
 		public static void OpenBottomBarContextMenu(string name, bool isCollection, bool isFromInsideCollection)

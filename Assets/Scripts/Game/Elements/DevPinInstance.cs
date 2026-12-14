@@ -24,6 +24,10 @@ namespace DLS.Game
 
 		public PinValueDisplayMode pinValueDisplayMode;
 
+		// Where this pin goes on the edge of the finished chip (see PinLayoutHelper)
+		public PinSide LayoutSide;
+		public int LayoutSlot;
+
 		public DevPinInstance(PinDescription pinDescription, bool isInput)
 		{
 			Name = pinDescription.Name;
@@ -34,6 +38,8 @@ namespace DLS.Game
 
 			Pin = new PinInstance(pinDescription, new PinAddress(ID, 0), this, isInput);
 			pinValueDisplayMode = pinDescription.ValueDisplayMode;
+			LayoutSide = pinDescription.Side;
+			LayoutSlot = pinDescription.SideSlot;
 
 			// Calculate layout info
 			faceDir = new Vector2(IsInputPin ? 1 : -1, 0);

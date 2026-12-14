@@ -96,7 +96,7 @@ namespace DLS.Graphics
 			{
 				// ---- Draw settings ----
 				DrawHeader("DISPLAY:");
-				int mainPinNamesMode = DrawNextWheel("Show I/O pin names", PinDisplayOptions, ID_MainPinNames);
+				int mainPinNamesMode = DrawNextWheel("Show I/O pin labels", PinDisplayOptions, ID_MainPinNames);
 				int chipPinNamesMode = DrawNextWheel("Show chip pin names", PinDisplayOptions, ID_ChipPinNames);
 				int gridDisplayMode = DrawNextWheel(showGridLabel, GridDisplayOptions, ID_GridDisplay);
 				DrawHeader("EDITING:");
@@ -132,7 +132,7 @@ namespace DLS.Graphics
 				if (project.targetTicksPerSecond != targetSimTicksPerSecond || project.simPaused != pauseSim) lastSimTickRateSetTime = Time.time;
 
 				// Assign changes immediately so can see them take effect in background
-				project.description.Prefs_MainPinNamesDisplayMode = mainPinNamesMode;
+				project.description.Prefs_MainPinLabelsDisplayMode = mainPinNamesMode;
 				project.description.Prefs_ChipPinNamesDisplayMode = chipPinNamesMode;
 				project.description.Prefs_GridDisplayMode = gridDisplayMode;
 				project.description.Prefs_Snapping = snappingMode;
@@ -201,7 +201,7 @@ namespace DLS.Graphics
 			ProjectDescription projDesc = Project.ActiveProject.description;
 
 			// -- Wheels
-			UI.GetWheelSelectorState(ID_MainPinNames).index = projDesc.Prefs_MainPinNamesDisplayMode;
+			UI.GetWheelSelectorState(ID_MainPinNames).index = projDesc.Prefs_MainPinLabelsDisplayMode;
 			UI.GetWheelSelectorState(ID_ChipPinNames).index = projDesc.Prefs_ChipPinNamesDisplayMode;
 			UI.GetWheelSelectorState(ID_GridDisplay).index = projDesc.Prefs_GridDisplayMode;
 			UI.GetWheelSelectorState(ID_Snapping).index = projDesc.Prefs_Snapping;

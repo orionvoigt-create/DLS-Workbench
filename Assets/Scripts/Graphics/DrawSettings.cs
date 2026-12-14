@@ -23,6 +23,8 @@ namespace DLS.Graphics
 		public const float FontSizeOnChipPinLabel = 0.16f;
 		public const float FontSizePinNumber = 0.1f;
 		public const float OnChipPinLabelPadding = 0.07f;
+		public const float PinTagNumberFontSize = 0.17f;
+		public const float PinTagSpacing = 0.09f;
 
 		public const float SubChipPinInset = 0.015f;
 		public const float SelectionBoundsPadding = 0.08f;
@@ -104,6 +106,7 @@ namespace DLS.Graphics
 				DevPinHandleHighlighted = MakeCol(0.7f),
 				PinCol = Color.black,
 				PinLabelCol = new Color(0, 0, 0, 0.7f),
+				PinTagNumberCol = new Color(1, 0.8f, 0.2f),
 				PinHighlightCol = Color.white,
 				PinInvalidCol = MakeCol(0.15f),
 				SevenSegCols = new Color[]
@@ -231,6 +234,7 @@ namespace DLS.Graphics
 			public Color PinHighlightCol;
 			public Color PinInvalidCol;
 			public Color PinLabelCol;
+			public Color PinTagNumberCol;
 			public Color SelectionBoxCol;
 			public Color SelectionBoxInvalidCol;
 			public Color SelectionBoxMovingCol;

@@ -13,7 +13,8 @@ namespace DLS.Description
 		public DateTime LastSaveTime;
 
 		// Prefs
-		public int Prefs_MainPinNamesDisplayMode;
+		public int Prefs_MainPinNamesDisplayMode; // No longer used (replaced by Prefs_MainPinLabelsDisplayMode)
+		public int Prefs_MainPinLabelsDisplayMode; // Note: the default value is 'always', so that's what projects saved before this setting existed will use
 		public int Prefs_ChipPinNamesDisplayMode;
 		public int Prefs_GridDisplayMode;
 		public int Prefs_Snapping;

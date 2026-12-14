@@ -67,12 +67,28 @@ namespace DLS.Graphics
 				}
 			}
 
-			// Display highlighted pin name
-			if (InteractionState.ElementUnderMouse is PinInstance highlightedPin && !chip.HasPrintedPinNames && !isDraggingPin)
+			// Display pin numbers and names next to the chip (unless they're already printed on it)
+			if (!chip.HasPrintedPinNumbers)
 			{
 				Draw.StartLayer(Vector2.zero, 1, false);
-				DevSceneDrawer.DrawPinLabel(highlightedPin);
+				foreach (PinInstance pin in chip.AllPins) DevSceneDrawer.DrawPinTag(pin, !chip.HasPrintedPinNames);
 			}
+		}
+
+		// Space taken up by the pin tags along the given side of the chip
+		static float CalculatePinTagSpace(SubChipInstance chip, Vector2Int side)
+		{
+			float space = 0;
+			if (chip.HasPrintedPinNumbers) return space;
+
+			foreach (PinInstance pin in chip.AllPins)
+			{
+				if (Vector2.Dot(pin.ForwardDir, side) < 0.5f) continue;
+				Vector2 size = DevSceneDrawer.GetPinTagBounds(pin, !chip.HasPrintedPinNames).Size;
+				space = Mathf.Max(space, side.x != 0 ? size.x : size.y);
+			}
+
+			return space;
 		}
 
 		static void HandleKeyboardShortcuts()
@@ -94,6 +110,7 @@ namespace DLS.Graphics
 		{
 			selectedChipResizeDir = Vector2Int.zero;
 			ClearPinSelection();
+			PinEditMenu.CloseCustomizePopup();
 		}
 
 		public static void ClearPinSelection()
@@ -103,11 +120,17 @@ namespace DLS.Graphics
 			isDraggingPin = false;
 		}
 
-		// Click on a pin to select it (it can then be renamed from the menu), or drag it to move it around the edge of the chip
+		// Click on a pin to select it (it can then be renamed from the menu), drag it to move it around the edge of the chip, or right-click to edit its label and number
 		static bool HandlePinEditing(SubChipInstance chip, bool canInteract)
 		{
-			canInteract &= displayInteractState == DisplayInteractState.None;
+			canInteract &= displayInteractState == DisplayInteractState.None && !PinEditMenu.CustomizePopupIsOpen;
 			PinInstance pinUnderMouse = canInteract && !isPinPressed ? InteractionState.PinUnderMouse : null;
+
+			if (canInteract && !isPinPressed && !InteractionState.MouseIsOverUI && InputHelper.IsMouseDownThisFrame(MouseButton.Right) && !KeyboardShortcuts.CameraActionKeyHeld)
+			{
+				PinInstance pinToEdit = pinUnderMouse ?? GetPinWithTagUnderMouse(chip);
+				if (pinToEdit != null) ChipCustomizationMenu.OpenPinEditPopup(chip, pinToEdit);
+			}
 
 			if (canInteract && !InteractionState.MouseIsOverUI && InputHelper.IsMouseDownThisFrame(MouseButton.Left))
 			{
@@ -155,8 +178,15 @@ namespace DLS.Graphics
 			Draw.StartLayer(Vector2.zero, 1, false);
 			if (pinUnderMouse != null && pinUnderMouse != SelectedPin) DrawPinOutline(pinUnderMouse, new Color(0.85f, 0.85f, 0.85f));
 			if (SelectedPin != null) DrawPinOutline(SelectedPin, new Color(1, 0.8f, 0.2f));
+			if (PinEditMenu.CustomizePopupIsOpen) DrawPinOutline(PinEditMenu.CustomizePin, new Color(1, 0.8f, 0.2f));
 
-			return isPinPressed || pinUnderMouse != null;
+			return isPinPressed || pinUnderMouse != null || PinEditMenu.CustomizePopupIsOpen;
+		}
+
+		static PinInstance GetPinWithTagUnderMouse(SubChipInstance chip)
+		{
+			if (chip.HasPrintedPinNumbers) return null;
+			return Array.Find(chip.AllPins, pin => DevSceneDrawer.GetPinTagBounds(pin, !chip.HasPrintedPinNames).PointInBounds(InputHelper.MousePosWorld));
 		}
 
 		static void RestoreLayout(ChipDescription target, ChipDescription source)
@@ -388,7 +418,7 @@ namespace DLS.Graphics
 			const float pad = 0.25f;
 			const float h = 1.1f;
 			const float size = 0.12f;
-			bool canInteract = displayInteractState == DisplayInteractState.None && !isPinPressed;
+			bool canInteract = displayInteractState == DisplayInteractState.None && !isPinPressed && !PinEditMenu.CustomizePopupIsOpen;
 			bool hascontrol = false;
 			// Draw resize arrow handles on all sides of chip
 			hascontrol |= DrawScaleHandle(chip.SelectionBoundingBox.CentreRight, Vector2Int.right);
@@ -400,7 +430,7 @@ namespace DLS.Graphics
 			bool DrawScaleHandle(Vector2 edge, Vector2Int dir)
 			{
 				Vector2 dirVec = dir;
-				edge += dirVec * pad;
+				edge += dirVec * (pad + CalculatePinTagSpace(chip, dir));
 				Vector2 perp = new(-dirVec.y, dir.x);
 				Vector2 a = edge + dirVec * size;
 				Vector2 b = edge - (dir + perp * h) * size;

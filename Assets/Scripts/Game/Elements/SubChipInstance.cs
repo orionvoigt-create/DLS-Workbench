@@ -94,6 +94,7 @@ namespace DLS.Game
 		public Vector2 Size => Description.Size;
 		public Vector2 MinSize => PinLayoutHelper.CalculateMinChipSize(Description);
 		public bool HasPrintedPinNames { get; private set; }
+		public bool HasPrintedPinNumbers => Description.PinLabels == PinLabelMode.OnChipNumbered;
 		public PinLayoutHelper.LabelInsets LabelInsets { get; private set; }
 		public Vector2 Position { get; set; }
 
@@ -145,14 +146,14 @@ namespace DLS.Game
 		public void UpdatePinLayout()
 		{
 			PinLayoutHelper.PinPlacement[] placements = PinLayoutHelper.CalculateLayout(Description);
-			int[] pinNumbers = Description.PinLabels == PinLabelMode.OnChipNumbered ? PinLayoutHelper.CalculatePinNumbers(placements) : null;
+			int[] pinNumbers = PinLayoutHelper.CalculatePinNumbers(placements);
 
 			for (int i = 0; i < AllPins.Length; i++)
 			{
 				AllPins[i].Name = PinLayoutHelper.GetPin(Description, i).Name;
 				AllPins[i].Side = placements[i].Side;
 				AllPins[i].EdgeOffset = placements[i].EdgeOffset;
-				AllPins[i].NumberLabel = pinNumbers?[i].ToString();
+				AllPins[i].NumberLabel = pinNumbers[i].ToString();
 			}
 
 			HasPrintedPinNames = PinLayoutHelper.ShouldPrintPinNames(Description);

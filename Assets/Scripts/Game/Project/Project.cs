@@ -143,7 +143,7 @@ namespace DLS.Game
 			}
 		}
 
-		public bool AlwaysDrawDevPinNames => AlwaysDrawPinNames(description.Prefs_MainPinNamesDisplayMode);
+		public bool AlwaysDrawDevPinLabels => AlwaysDrawPinNames(description.Prefs_MainPinLabelsDisplayMode);
 		public bool AlwaysDrawSubChipPinNames => AlwaysDrawPinNames(description.Prefs_ChipPinNamesDisplayMode);
 
 		bool AlwaysDrawPinNames(int prefIndex) => prefIndex == PreferencesMenu.DisplayMode_Always || (prefIndex == PreferencesMenu.DisplayMode_TabToggle && PinNameDisplayIsTabToggledOn);
