@@ -76,6 +76,7 @@ namespace Seb.Vis.UI
 		public bool isMouseDownInBounds;
 		public bool isSelecting;
 		public float lastInputTime;
+		public float scrollX; // how far the text is shifted to the left, when it's too long to fit in the field
 		public int selectionStartIndex;
 		public string text { get; private set; } = string.Empty;
 		public bool focused { get; private set; }

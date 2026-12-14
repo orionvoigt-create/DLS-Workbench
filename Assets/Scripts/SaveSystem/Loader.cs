@@ -53,6 +53,8 @@ namespace DLS.SaveSystem
 				collection.UpdateDisplayStrings();
 			}
 
+			CollectionHelper.RepairHierarchy(desc.ChipCollections);
+
 			return desc;
 		}
 

@@ -102,6 +102,6 @@ namespace DLS.Graphics
 			PinEditMenu.devPin = devPin;
 		}
 
-		static bool ValidatePinNameInput(string name) => name.Length <= MaxLengthPinName.Length;
+		public static bool ValidatePinNameInput(string name) => name.Length <= MaxLengthPinName.Length;
 	}
 }

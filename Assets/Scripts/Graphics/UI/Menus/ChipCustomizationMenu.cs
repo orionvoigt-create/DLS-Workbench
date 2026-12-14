@@ -19,6 +19,13 @@ namespace DLS.Graphics
 			"Name: Hidden"
 		};
 
+		// Note: order corresponds to PinLabelMode enum (excluding the first value, since that's not an option)
+		static readonly string[] pinLabelOptions =
+		{
+			"Pins: Labels",
+			"Pins: Numbers",
+			"Pins: Popup"
+		};
 
 		// ---- State ----
 		static SubChipInstance[] subChipsWithDisplays;
@@ -29,8 +36,13 @@ namespace DLS.Graphics
 		static readonly UIHandle ID_ColourPicker = new("CustomizeMenu_ChipCol");
 		static readonly UIHandle ID_ColourHexInput = new("CustomizeMenu_ChipColHexInput");
 		static readonly UIHandle ID_NameDisplayOptions = new("CustomizeMenu_NameDisplayOptions");
+		static readonly UIHandle ID_PinLabelOptions = new("CustomizeMenu_PinLabelOptions");
+		static readonly UIHandle ID_PinNameInput = new("CustomizeMenu_PinNameInput");
+		static PinInstance pinBeingRenamed;
 		static readonly UI.ScrollViewDrawElementFunc drawDisplayScrollEntry = DrawDisplayScroll;
 		static readonly Func<string, bool> hexStringInputValidator = ValidateHexStringInput;
+
+		public static bool IsRenamingPin => pinBeingRenamed != null && UI.GetInputFieldState(ID_PinNameInput).focused;
 
 		public static void OnMenuOpened()
 		{
@@ -59,7 +71,11 @@ namespace DLS.Graphics
 
 			// ---- Chip name UI ----
 			int nameDisplayMode = UI.WheelSelector(ID_NameDisplayOptions, nameDisplayOptions, NextPos(), new Vector2(pw, DrawSettings.ButtonHeight), theme.OptionsWheel, Anchor.TopLeft);
-			ChipSaveMenu.ActiveCustomizeDescription.NameLocation = (NameDisplayLocation)nameDisplayMode;
+			if (nameDisplayMode != (int)ChipSaveMenu.ActiveCustomizeDescription.NameLocation)
+			{
+				ChipSaveMenu.ActiveCustomizeDescription.NameLocation = (NameDisplayLocation)nameDisplayMode;
+				ApplyPinChanges(ChipSaveMenu.ActiveCustomizeChip);
+			}
 
 			// ---- Chip colour UI ----
 			Color newCol = UI.DrawColourPicker(ID_ColourPicker, NextPos(), pw, Anchor.TopLeft);
@@ -78,14 +94,71 @@ namespace DLS.Graphics
 				UpdateChipColFromHexString(hexColInput.text);
 			}
 
-			// ---- Displays UI ----
+			// ---- Pins UI ----
 			Color labelCol = ColHelper.Darken(theme.MenuPanelCol, 0.01f);
+			DrawPinsUI(inputTheme);
+
+			// ---- Displays UI ----
 			Vector2 labelPos = NextPos(1);
 			UI.TextWithBackground(labelPos, new Vector2(pw, DrawSettings.ButtonHeight), Anchor.TopLeft, displayLabelString, theme.FontBold, theme.FontSizeRegular, Color.white, labelCol);
 
-			float scrollViewHeight = 20;
+			const float scrollViewHeight = 10;
 			float scrollViewSpacing = UILayoutHelper.DefaultSpacing;
 			UI.DrawScrollView(ID_DisplaysScrollView, NextPos(), new Vector2(pw, scrollViewHeight), scrollViewSpacing, Anchor.TopLeft, theme.ScrollTheme, drawDisplayScrollEntry, subChipsWithDisplays.Length);
+
+			void DrawPinsUI(InputFieldTheme nameInputTheme)
+			{
+				SubChipInstance chip = ChipSaveMenu.ActiveCustomizeChip;
+
+				UI.TextWithBackground(NextPos(1), new Vector2(pw, DrawSettings.ButtonHeight), Anchor.TopLeft, "PINS:", theme.FontBold, theme.FontSizeRegular, Color.white, labelCol);
+
+				PinLabelMode pinLabelMode = (PinLabelMode)(1 + UI.WheelSelector(ID_PinLabelOptions, pinLabelOptions, NextPos(), new Vector2(pw, DrawSettings.ButtonHeight), theme.OptionsWheel, Anchor.TopLeft));
+				if (pinLabelMode != chip.Description.PinLabels)
+				{
+					chip.Description.PinLabels = pinLabelMode;
+					ApplyPinChanges(chip);
+				}
+
+				// Name of selected pin
+				PinInstance selectedPin = CustomizationSceneDrawer.SelectedPin;
+				InputFieldState nameInput = UI.GetInputFieldState(ID_PinNameInput);
+
+				if (selectedPin != pinBeingRenamed)
+				{
+					pinBeingRenamed = selectedPin;
+					nameInput.SetText(selectedPin == null ? string.Empty : selectedPin.Name, selectedPin != null);
+					if (selectedPin == null) nameInput.SetFocus(false);
+					else
+					{
+						nameInput.SelectAll();
+						UI.GetInputFieldState(ID_ColourHexInput).SetFocus(false);
+					}
+				}
+
+				if (selectedPin == null)
+				{
+					UI.TextWithBackground(NextPos(), new Vector2(pw, DrawSettings.ButtonHeight), Anchor.TopLeft, "Click or drag a pin", theme.FontRegular, theme.FontSizeRegular, Color.gray, labelCol);
+				}
+				else
+				{
+					UI.InputField(ID_PinNameInput, nameInputTheme, NextPos(), new Vector2(pw, DrawSettings.ButtonHeight), "Pin name", Anchor.TopLeft, 1, PinEditMenu.ValidatePinNameInput);
+
+					if (nameInput.text != selectedPin.Name)
+					{
+						int pinIndex = Array.IndexOf(chip.AllPins, selectedPin);
+						PinDescription pinDesc = PinLayoutHelper.GetPin(chip.Description, pinIndex);
+						pinDesc.Name = nameInput.text;
+						PinLayoutHelper.SetPin(chip.Description, pinIndex, pinDesc);
+						ApplyPinChanges(chip);
+					}
+				}
+
+				if (UI.Button("RESET PIN LAYOUT", theme.ButtonTheme, NextPos(), new Vector2(pw, DrawSettings.ButtonHeight), PinLayoutHelper.HasCustomLayout(chip.Description), false, false, Anchor.TopLeft))
+				{
+					PinLayoutHelper.ResetLayout(chip.Description);
+					ApplyPinChanges(chip);
+				}
+			}
 
 			Vector2 NextPos(float extraPadding = 0)
 			{
@@ -135,6 +208,13 @@ namespace DLS.Graphics
 			}
 		}
 
+		static void ApplyPinChanges(SubChipInstance chip)
+		{
+			// Enlarge chip if needed to fit the labels
+			chip.Description.Size = Vector2.Max(chip.Description.Size, chip.MinSize);
+			chip.UpdatePinLayout();
+		}
+
 		static void RevertChanges()
 		{
 			ChipSaveMenu.RevertCustomizationStateToBeforeEnteringCustomizeMenu();
@@ -151,6 +231,11 @@ namespace DLS.Graphics
 			// Init name display mode
 			WheelSelectorState nameDisplayWheelState = UI.GetWheelSelectorState(ID_NameDisplayOptions);
 			nameDisplayWheelState.index = (int)ChipSaveMenu.ActiveCustomizeDescription.NameLocation;
+
+			// Init pin settings
+			UI.GetWheelSelectorState(ID_PinLabelOptions).index = (int)ChipSaveMenu.ActiveCustomizeDescription.PinLabels - 1;
+			CustomizationSceneDrawer.ClearPinSelection();
+			pinBeingRenamed = null;
 		}
 
 		static void UpdateCustomizeDescription()

@@ -79,8 +79,14 @@ namespace DLS.Description
 
 		// Cached displayed strings to avoid allocations. (Not serialized, just regenerated on load)
 		[JsonIgnore] string displayName_open;
+		[JsonIgnore] public string BottomBarName_Enter { get; private set; }
+		[JsonIgnore] public string BottomBarName_Back { get; private set; }
 		public bool IsToggledOpen;
 		public string Name;
+
+		// Name of the collection that this one is nested inside (null if it's at the top level)
+		[JsonProperty(NullValueHandling = NullValueHandling.Ignore)]
+		public string Parent;
 
 		public ChipCollection(string name, params string[] chips)
 		{
@@ -94,11 +100,13 @@ namespace DLS.Description
 			displayName_open = "\u25bc " + Name;
 			displayName_closed = "\u25b6 " + Name;
 			displayName_empty = "\u25cc " + Name;
+			BottomBarName_Enter = "\u25b8 " + Name;
+			BottomBarName_Back = "\u25c2 " + Name;
 		}
 
-		public string GetDisplayString()
+		public string GetDisplayString(bool hasNestedCollections)
 		{
-			if (Chips.Count == 0) return displayName_empty;
+			if (Chips.Count == 0 && !hasNestedCollections) return displayName_empty;
 			return IsToggledOpen ? displayName_open : displayName_closed;
 		}
 	}

@@ -1,3 +1,4 @@
+using System;
 using System.IO;
 using UnityEngine;
 
@@ -17,7 +18,28 @@ namespace DLS.SaveSystem
 		public static readonly string DeletedProjectsPath = Path.Combine(AllData, "Deleted Projects");
 		public static readonly string AppSettingsPath = Path.Combine(AllData, "AppSettings.json");
 
+		// This is a modified version of the game, with its own save folder next to the original's
+		static readonly string ProjectsPath_OriginalGame = Path.Combine(dataPath_Build, "..", "Digital-Logic-Sim", "Projects");
+
 		public static void EnsureDirectoryExists(string directoryPath) => Directory.CreateDirectory(directoryPath);
+
+		// The first time this version is run, copy over the projects from the original game. The originals are only read from, never modified.
+		public static void ImportProjectsFromOriginalGame()
+		{
+			if (AllData != dataPath_Build || Directory.Exists(ProjectsPath) || !Directory.Exists(ProjectsPath_OriginalGame)) return;
+
+			try
+			{
+				// Copy to a temporary folder first, so that we don't end up with incomplete projects if something goes wrong
+				string tempPath = SaveUtils.EnsureUniqueDirectoryName(Path.Combine(AllData, "Projects Import"));
+				SaveUtils.CopyDirectory(ProjectsPath_OriginalGame, tempPath, true);
+				Directory.Move(tempPath, ProjectsPath);
+			}
+			catch (Exception e)
+			{
+				Debug.LogError("Failed to import projects from original game: " + e.Message);
+			}
+		}
 
 		// ---- Path to save folder for a specific project ----
 		public static string GetProjectPath(string projectName) => Path.Combine(ProjectsPath, projectName);

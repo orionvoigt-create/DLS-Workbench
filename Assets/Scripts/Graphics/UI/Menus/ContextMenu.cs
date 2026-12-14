@@ -31,12 +31,14 @@ namespace DLS.Graphics
 
 		static readonly MenuEntry deleteEntry = new(Format("DELETE"), Delete, CanDelete);
 		static readonly MenuEntry openChipEntry = new(Format("OPEN"), OpenChip, CanOpenChip);
+		static readonly MenuEntry pinoutEntry = new(Format("PINOUT"), ShowPinout, CanShowPinout);
 		static readonly MenuEntry labelChipEntry = new(Format("LABEL"), OpenChipLabelPopup, CanLabelChip);
 
 		static readonly MenuEntry[] entries_customSubchip =
 		{
 			new(Format("VIEW"), EnterViewMode, CanEnterViewMode),
 			openChipEntry,
+			pinoutEntry,
 			labelChipEntry,
 			deleteEntry
 		};
@@ -102,12 +104,14 @@ namespace DLS.Graphics
 		static readonly MenuEntry[] entries_bottomBarChip =
 		{
 			openChipEntry,
+			pinoutEntry,
 			new(Format("UN-STAR"), UnstarBottomBarEntry, () => true)
 		};
 
 		static readonly MenuEntry[] entries_collectionPopupChip =
 		{
-			openChipEntry
+			openChipEntry,
+			pinoutEntry
 		};
 
 		static readonly MenuEntry[] entries_bottomBarCollection =
@@ -437,6 +441,10 @@ namespace DLS.Graphics
 		}
 
 		static bool CanOpenChip() => IsCustomChip() && CanEditCurrentChip();
+
+		static void ShowPinout() => ChipLibraryMenu.OpenAtChip(interactionContextName);
+
+		static bool CanShowPinout() => CanEditCurrentChip(); // library can't be opened while viewing the inside of a chip
 
 		public static void Reset()
 		{

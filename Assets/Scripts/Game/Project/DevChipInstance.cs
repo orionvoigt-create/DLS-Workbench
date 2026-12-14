@@ -211,6 +211,15 @@ namespace DLS.Game
 		{
 			LastSavedDescription = savedDescription;
 
+			// Pins can be renamed from the customization menu, so make sure the names match what was saved
+			foreach (DevPinInstance devPin in Elements.OfType<DevPinInstance>())
+			{
+				foreach (PinDescription savedPin in devPin.IsInputPin ? savedDescription.InputPins : savedDescription.OutputPins)
+				{
+					if (savedPin.ID == devPin.ID) devPin.Pin.Name = savedPin.Name;
+				}
+			}
+
 			RegenerateParentChipNamesHash();
 		}
 

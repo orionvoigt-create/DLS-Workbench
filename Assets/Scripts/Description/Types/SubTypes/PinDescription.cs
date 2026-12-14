@@ -1,3 +1,4 @@
+using Newtonsoft.Json;
 using UnityEngine;
 
 namespace DLS.Description
@@ -11,6 +12,14 @@ namespace DLS.Description
 		public PinColour Colour;
 		public PinValueDisplayMode ValueDisplayMode;
 
+		// Where the pin sits on the edge of the chip (see PinLayoutHelper)
+		public PinSide Side;
+		public int SideSlot;
+
+		// What the pin does, in the player's own words (null if nothing has been written)
+		[JsonProperty(NullValueHandling = NullValueHandling.Ignore)]
+		public string Notes;
+
 		public PinDescription(string name, int id, Vector2 position, PinBitCount bitCount, PinColour colour, PinValueDisplayMode valueDisplayMode)
 		{
 			Name = name;
@@ -19,7 +28,19 @@ namespace DLS.Description
 			BitCount = bitCount;
 			Colour = colour;
 			ValueDisplayMode = valueDisplayMode;
+			Side = PinSide.Auto;
+			SideSlot = 0;
+			Notes = null;
 		}
+	}
+
+	public enum PinSide
+	{
+		Auto, // Inputs on left, outputs on right. Note: must be first, so that it's the default for chips saved before this setting existed
+		Left,
+		Right,
+		Top,
+		Bottom
 	}
 
 	public enum PinBitCount

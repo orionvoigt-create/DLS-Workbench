@@ -1,6 +1,7 @@
 using System;
 using DLS.Description;
 using DLS.Game;
+using DLS.SaveSystem;
 using Seb.Helpers;
 using Seb.Types;
 using Seb.Vis;
@@ -22,6 +23,14 @@ namespace DLS.Graphics
 		static Vector2 displayPosInitial;
 		static float displayScaleInitial;
 
+		// Pin editing state
+		public static PinInstance SelectedPin { get; private set; }
+		static bool isPinPressed;
+		static bool isDraggingPin;
+		static Vector2 pinPressMousePos;
+		static PinSide draggedPinSide;
+		static ChipDescription pinDragInitialState;
+
 		static SubChipInstance CustomizeChip => ChipSaveMenu.ActiveCustomizeChip;
 
 		public static bool IsPlacingDisplay => displayInteractState == DisplayInteractState.Placing;
@@ -39,11 +48,12 @@ namespace DLS.Graphics
 			DevSceneDrawer.DrawSubchipDisplays(chip, null, true);
 
 			bool chipResizeHascontrol = HandleChipResizing(chip);
-			HandleDisplaySelection(!chipResizeHascontrol);
+			bool pinEditHasControl = HandlePinEditing(chip, !chipResizeHascontrol);
+			HandleDisplaySelection(!chipResizeHascontrol && !pinEditHasControl);
 
 			if (SelectedDisplay == null)
 			{
-				if (DisplayUnderMouse != null) HandleDeleteDisplayUnderMouse();
+				if (DisplayUnderMouse != null && !ChipCustomizationMenu.IsRenamingPin) HandleDeleteDisplayUnderMouse();
 			}
 			else
 			{
@@ -58,7 +68,7 @@ namespace DLS.Graphics
 			}
 
 			// Display highlighted pin name
-			if (InteractionState.ElementUnderMouse is PinInstance highlightedPin)
+			if (InteractionState.ElementUnderMouse is PinInstance highlightedPin && !chip.HasPrintedPinNames && !isDraggingPin)
 			{
 				Draw.StartLayer(Vector2.zero, 1, false);
 				DevSceneDrawer.DrawPinLabel(highlightedPin);
@@ -83,6 +93,89 @@ namespace DLS.Graphics
 		public static void OnCustomizationMenuClosed()
 		{
 			selectedChipResizeDir = Vector2Int.zero;
+			ClearPinSelection();
+		}
+
+		public static void ClearPinSelection()
+		{
+			SelectedPin = null;
+			isPinPressed = false;
+			isDraggingPin = false;
+		}
+
+		// Click on a pin to select it (it can then be renamed from the menu), or drag it to move it around the edge of the chip
+		static bool HandlePinEditing(SubChipInstance chip, bool canInteract)
+		{
+			canInteract &= displayInteractState == DisplayInteractState.None;
+			PinInstance pinUnderMouse = canInteract && !isPinPressed ? InteractionState.PinUnderMouse : null;
+
+			if (canInteract && !InteractionState.MouseIsOverUI && InputHelper.IsMouseDownThisFrame(MouseButton.Left))
+			{
+				SelectedPin = pinUnderMouse;
+
+				if (SelectedPin != null)
+				{
+					InputHelper.ConsumeMouseButtonDownEvent(MouseButton.Left);
+					isPinPressed = true;
+					pinPressMousePos = InputHelper.MousePosWorld;
+					draggedPinSide = SelectedPin.Side;
+					pinDragInitialState = Saver.CloneChipDescription(chip.Description);
+				}
+			}
+
+			if (isPinPressed)
+			{
+				const float dragThreshold = DrawSettings.GridSize / 2;
+				isDraggingPin |= (InputHelper.MousePosWorld - pinPressMousePos).magnitude > dragThreshold;
+
+				bool cancel = KeyboardShortcuts.CancelShortcutTriggered || InputHelper.IsMouseDownThisFrame(MouseButton.Right);
+
+				if (isDraggingPin)
+				{
+					// Always start from the initial layout, so that other pins return to where they were once the dragged pin has moved past them
+					RestoreLayout(chip.Description, pinDragInitialState);
+
+					if (!cancel)
+					{
+						int pinIndex = Array.IndexOf(chip.AllPins, SelectedPin);
+						PinLayoutHelper.MovePin(chip.Description, pinIndex, InputHelper.MousePosWorld - chip.Position, draggedPinSide);
+					}
+
+					chip.UpdatePinLayout();
+					draggedPinSide = SelectedPin.Side;
+				}
+
+				if (cancel || InputHelper.IsMouseUpThisFrame(MouseButton.Left))
+				{
+					isPinPressed = false;
+					isDraggingPin = false;
+				}
+			}
+
+			Draw.StartLayer(Vector2.zero, 1, false);
+			if (pinUnderMouse != null && pinUnderMouse != SelectedPin) DrawPinOutline(pinUnderMouse, new Color(0.85f, 0.85f, 0.85f));
+			if (SelectedPin != null) DrawPinOutline(SelectedPin, new Color(1, 0.8f, 0.2f));
+
+			return isPinPressed || pinUnderMouse != null;
+		}
+
+		static void RestoreLayout(ChipDescription target, ChipDescription source)
+		{
+			target.Size = source.Size;
+			Array.Copy(source.InputPins, target.InputPins, target.InputPins.Length);
+			Array.Copy(source.OutputPins, target.OutputPins, target.OutputPins.Length);
+		}
+
+		public static void DrawPinOutline(PinInstance pin, Color col)
+		{
+			const float thickness = 0.025f;
+			const float pad = 0.03f;
+
+			Vector2 size = new(DrawSettings.PinRadius * 2 + pad, SubChipInstance.PinHeightFromBitCount(pin.bitCount) + pad);
+			if (!pin.IsOnVerticalEdge) size = new Vector2(size.y, size.x);
+
+			if (pin.bitCount == PinBitCount.Bit1) Draw.PointOutline(pin.GetWorldPos(), size.x / 2, thickness, col);
+			else Draw.QuadOutline(pin.GetWorldPos(), size, thickness, col);
 		}
 
 		public static void OnCustomizationMenuOpened()
@@ -295,7 +388,7 @@ namespace DLS.Graphics
 			const float pad = 0.25f;
 			const float h = 1.1f;
 			const float size = 0.12f;
-			bool canInteract = displayInteractState == DisplayInteractState.None;
+			bool canInteract = displayInteractState == DisplayInteractState.None && !isPinPressed;
 			bool hascontrol = false;
 			// Draw resize arrow handles on all sides of chip
 			hascontrol |= DrawScaleHandle(chip.SelectionBoundingBox.CentreRight, Vector2Int.right);
@@ -360,6 +453,7 @@ namespace DLS.Graphics
 		{
 			SelectedDisplay = null;
 			displayInteractState = DisplayInteractState.None;
+			ClearPinSelection();
 		}
 
 		enum DisplayInteractState

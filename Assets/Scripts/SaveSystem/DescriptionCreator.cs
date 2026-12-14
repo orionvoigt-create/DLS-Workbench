@@ -24,17 +24,22 @@ namespace DLS.SaveSystem
 			PinDescription[] inputPins = OrderPins(chip.GetInputPins()).Select(CreatePinDescription).ToArray();
 			PinDescription[] outputPins = OrderPins(chip.GetOutputPins()).Select(CreatePinDescription).ToArray();
 			SubChipDescription[] subchips = chip.GetSubchips().Select(CreateSubChipDescription).ToArray();
-			Vector2 minChipsSize = SubChipInstance.CalculateMinChipSize(inputPins, outputPins, name);
-			size = Vector2.Max(minChipsSize, size);
+
+			if (hasSavedDesc)
+			{
+				CopyPinLayoutAndNotes(descOld.InputPins, inputPins);
+				CopyPinLayoutAndNotes(descOld.OutputPins, outputPins);
+			}
 
 			UpdateWireIndicesForDescriptionCreation(chip);
 
 			// Create and return the chip description
-			return new ChipDescription
+			ChipDescription desc = new()
 			{
 				DLSVersion = Main.DLSVersion.ToString(),
 				Name = name,
 				NameLocation = hasSavedDesc ? descOld.NameLocation : NameDisplayLocation.Centre,
+				PinLabels = hasSavedDesc ? descOld.PinLabels : PinLabelMode.OnChip,
 				Size = size,
 				Colour = col,
 
@@ -43,8 +48,29 @@ namespace DLS.SaveSystem
 				OutputPins = outputPins,
 				Wires = chip.Wires.Select(CreateWireDescription).ToArray(),
 				Displays = displays,
+				Notes = hasSavedDesc ? descOld.Notes : null,
 				ChipType = ChipType.Custom
 			};
+
+			desc.Size = Vector2.Max(PinLayoutHelper.CalculateMinChipSize(desc), size);
+			return desc;
+		}
+
+		// Pin layout and notes are set from the customization and library menus, so (like size, colour, etc.) they only exist in the saved description
+		static void CopyPinLayoutAndNotes(PinDescription[] source, PinDescription[] target)
+		{
+			if (source == null) return;
+
+			for (int i = 0; i < target.Length; i++)
+			{
+				foreach (PinDescription sourcePin in source)
+				{
+					if (sourcePin.ID != target[i].ID) continue;
+					target[i].Side = sourcePin.Side;
+					target[i].SideSlot = sourcePin.SideSlot;
+					target[i].Notes = sourcePin.Notes;
+				}
+			}
 		}
 
 		static IOrderedEnumerable<DevPinInstance> OrderPins(IEnumerable<DevPinInstance> pins)

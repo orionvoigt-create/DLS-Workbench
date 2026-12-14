@@ -107,6 +107,39 @@ namespace Seb.Vis.Text.Rendering.Helpers
 			return contours.ToArray();
 		}
 
+		// Rotate 90 degrees counterclockwise (so text reads from bottom to top)
+		public static Vector2 RotateToVertical(Vector2 p) => new(-p.y, p.x);
+
+		// Create copy of glyph rotated for use in vertical text
+		public static Glyph CreateVerticalGlyph(Glyph glyph)
+		{
+			Vector2[][] contours = new Vector2[glyph.Contours.Length][];
+
+			for (int i = 0; i < contours.Length; i++)
+			{
+				List<Vector2> rotatedPoints = new(glyph.Contours[i].Length);
+				foreach (Vector2 p in glyph.Contours[i]) rotatedPoints.Add(RotateToVertical(p));
+				// Shader requires curves to be monotonic on the y axis, which rotation doesn't preserve
+				contours[i] = MakeMonotonic(rotatedPoints).ToArray();
+			}
+
+			Vector2 centre = RotateToVertical(glyph.Centre);
+			Vector2 size = new(glyph.Size.y, glyph.Size.x);
+
+			return new Glyph
+			{
+				UnicodeValue = glyph.UnicodeValue,
+				GlyphIndex = glyph.GlyphIndex,
+				AdvanceWidth = glyph.AdvanceWidth,
+				LeftSideBearing = glyph.LeftSideBearing,
+				Contours = contours,
+				BottomLeft = centre - size / 2,
+				TopRight = centre + size / 2,
+				Centre = centre,
+				Size = size
+			};
+		}
+
 		static List<Vector2> MakeMonotonic(List<Vector2> original)
 		{
 			List<Vector2> monotonic = new(original.Count) { original[0] };

@@ -60,11 +60,13 @@ namespace Seb.Vis.Text.Rendering
 			}
 		}
 
-		public void AddTextGroup(ReadOnlySpan<char> text, FontData fontData, LayoutSettings settings, Vector2 pos, Color textCol, bool useScreenspace, Vector2 maskMin, Vector2 maskMax, Anchor anchor)
+		public void AddTextGroup(ReadOnlySpan<char> text, FontData fontData, LayoutSettings settings, Vector2 pos, Color textCol, bool useScreenspace, Vector2 maskMin, Vector2 maskMax, Anchor anchor, bool vertical = false)
 		{
 			InitFrame();
-			BoundingBox localBounds = CreateTextLayout(text, fontData, settings, textCol, true, perGlyphInstanceData, textRenderData, textGroups.Count);
-			Vector2 worldOffset = CalculateWorldOffset(localBounds, fontData, pos, anchor, settings);
+			BoundingBox localBounds = CreateTextLayout(text, fontData, settings, textCol, true, perGlyphInstanceData, textRenderData, textGroups.Count, vertical);
+			Vector2 worldOffset = vertical
+				? pos + GlyphHelper.RotateToVertical(CalculateWorldOffset(localBounds, fontData, Vector2.zero, anchor, settings))
+				: CalculateWorldOffset(localBounds, fontData, pos, anchor, settings);
 
 			TextGroup groupData = new(worldOffset, maskMin, maskMax, useScreenspace ? 1 : 0);
 			textGroups.Add(groupData);
@@ -133,7 +135,8 @@ namespace Seb.Vis.Text.Rendering
 		// Note: can optionally avoid populating instance data list (list can be null in this case) if only care about bounding box.
 		// Note2: this function also stores data about each glyph (bezier points, etc) in the supplied renderData object, as this is required for rendering the
 		// glyphs, and it's convenient to do it here.
-		static BoundingBox CreateTextLayout(ReadOnlySpan<char> text, FontData fontData, LayoutSettings settings, Color textCol, bool populateInstances, List<InstanceData> instances, TextRenderData renderData, int groupIndex)
+		// Note3: if vertical, the glyph instances are rotated, but the returned bounds are still those of the regular horizontal text.
+		static BoundingBox CreateTextLayout(ReadOnlySpan<char> text, FontData fontData, LayoutSettings settings, Color textCol, bool populateInstances, List<InstanceData> instances, TextRenderData renderData, int groupIndex, bool vertical = false)
 		{
 			Color currCol = textCol;
 			Vector2 advanceEm = Vector2.zero;
@@ -177,27 +180,30 @@ namespace Seb.Vis.Text.Rendering
 					// Create instance data for this glyph
 					if (populateInstances)
 					{
+						Glyph glyph = vertical ? renderData.GetVerticalGlyph(info.glyph) : info.glyph;
+
 						// If this glyph has not been added yet, create all required data for rendering
-						if (!renderData.glyphMetadataIndexLookup.TryGetValue(info.glyph, out int metadataIndex))
+						if (!renderData.glyphMetadataIndexLookup.TryGetValue(glyph, out int metadataIndex))
 						{
 							metadataIndex = renderData.glyphMetadata.Count;
-							renderData.glyphMetadataIndexLookup.Add(info.glyph, metadataIndex);
+							renderData.glyphMetadataIndexLookup.Add(glyph, metadataIndex);
 							renderData.glyphMetadata.Add(renderData.bezierPoints.Count); // metadata: bezier data offset for this glyph
-							renderData.glyphMetadata.Add(info.glyph.NumContours); // metadata: num contours in glyph
+							renderData.glyphMetadata.Add(glyph.NumContours); // metadata: num contours in glyph
 
-							foreach (Vector2[] contour in info.glyph.Contours)
+							foreach (Vector2[] contour in glyph.Contours)
 							{
 								renderData.glyphMetadata.Add(contour.Length - 1); // metadata: num points in contour (minus one)
 
 								// Add glyph's bezier points to the list of all bezier points
 								foreach (Vector2 contourPoint in contour)
 								{
-									renderData.bezierPoints.Add(contourPoint - info.glyph.Centre);
+									renderData.bezierPoints.Add(contourPoint - glyph.Centre);
 								}
 							}
 						}
 
-						InstanceData instanceData = new(centre, info.glyph.Size, currCol, settings.FontSize, metadataIndex, groupIndex);
+						Vector2 instancePos = vertical ? GlyphHelper.RotateToVertical(centre) : centre;
+						InstanceData instanceData = new(instancePos, glyph.Size, currCol, settings.FontSize, metadataIndex, groupIndex);
 						instances.Add(instanceData);
 					}
 				}

@@ -1,7 +1,9 @@
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using DLS.Description;
 using DLS.Game;
+using DLS.SaveSystem;
 using Seb.Helpers;
 using Seb.Types;
 using Seb.Vis;
@@ -11,668 +13,934 @@ using static DLS.Graphics.DrawSettings;
 
 namespace DLS.Graphics
 {
+	// List of all chips (organized into folders) on the left, and details about the selected chip or folder on the right.
+	// Note: folders are called 'chip collections' in the code and save files, since they couldn't originally be nested.
 	public static class ChipLibraryMenu
 	{
-		const string defaultOtherChipsCollectionName = "OTHER";
+		const string DefaultFolderName = "OTHER";
+		const int MaxFolderNameLength = 24;
+		const int MaxChipNotesLength = 160;
+		const int MaxPinNotesLength = 80;
 
-		const int deleteMessageMaxCharsPerLine = 25;
-		static readonly UIHandle ID_CollectionsScrollbar = new("ChipLibrary_CollectionsScrollbar");
+		const float ListPanelWidth = 34.5f;
+		const float RowHeight = 2;
+		const float RowIndent = 1.75f;
+		const int MaxIndentLevel = 6;
+		const float DetailsPadding = 1.5f;
+		const float SectionSpacing = 0.75f;
+		const float PinRowPadding = 0.6f;
+		const float PinNotesFontSize = 1.2f;
+
+		// ---- UI elements ----
+		static readonly UIHandle ID_FoldersScrollbar = new("ChipLibrary_FoldersScrollbar");
 		static readonly UIHandle ID_StarredScrollbar = new("ChipLibrary_StarredScrollbar");
+		static readonly UIHandle ID_PinsScrollbar = new("ChipLibrary_PinsScrollbar");
 		static readonly UIHandle ID_NameInput = new("ChipLibrary_NameField");
-		static readonly string[] buttonNames_moveSingleStep = { "MOVE UP", "MOVE DOWN" };
-		static readonly string[] buttonNames_jump = { "JUMP UP", "JUMP DOWN" };
+		static readonly UIHandle ID_PinNameInput = new("ChipLibrary_PinNameField");
+		static readonly UIHandle ID_NotesInput = new("ChipLibrary_NotesField");
+
+		static readonly string[] tabNames = { "FOLDERS", "STARRED" };
 		static readonly string[] buttonNames_chipAction = { "USE", "OPEN", "DELETE" };
-		static readonly string[] buttonNames_collectionRenameOrDelete = { "RENAME", "DELETE" };
+		static readonly string[] buttonNames_organize = { "STAR", "MOVE UP", "MOVE DOWN", "MOVE TO" };
+		static readonly string[] buttonNames_organizeStarred = { "UN-STAR", "MOVE UP", "MOVE DOWN" };
+		static readonly string[] buttonNames_folderAction = { "NEW SUBFOLDER", "RENAME", "DELETE" };
+		static readonly string[] buttonNames_main = { "NEW FOLDER", "EXIT LIBRARY" };
+		static readonly bool[] interactableStates = new bool[4];
 
-		static readonly string[][] buttonName_starUnstar =
-		{
-			new[] { "ADD TO STARRED" },
-			new[] { "REMOVE FROM STARRED" }
-		};
+		static readonly UI.ScrollViewDrawElementFunc drawFolderRow = DrawFolderRow;
+		static readonly UI.ScrollViewDrawElementFunc drawStarredRow = DrawStarredRow;
+		static readonly UI.ScrollViewDrawElementFunc drawPinRow = DrawPinRow;
+		static readonly Func<string, bool> validateFolderNameInput = name => name.Length <= MaxFolderNameLength;
+		static readonly Func<string, bool> validateChipNotesInput = text => text.Length <= MaxChipNotesLength;
+		static readonly Func<string, bool> validatePinNotesInput = text => text.Length <= MaxPinNotesLength;
 
-		static readonly bool[] interactableStates_renameDelete = { true, true };
-		static readonly bool[] interactableStates_move = { true, true };
-		static readonly bool[] interactableStates_starredList = { true, true, true };
-		static readonly bool[] interactable_chipActionButtons = { true, true, true };
+		static readonly Color titleTextCol = ColHelper.MakeCol("#3CD168");
+		static readonly Color titleBackgroundCol = ColHelper.MakeCol("#1D1D1D");
+		static readonly Color sectionBackgroundCol = ColHelper.MakeCol255(30);
+		static readonly Color dimTextCol = ColHelper.MakeCol(0.6f);
+		static readonly Color pinNumberCol = new(1, 0.8f, 0.2f);
+		static readonly Color warningColHigh = new(0.95f, 0.35f, 0.35f);
+		static readonly Color warningColMedium = new(1f, 0.75f, 0.2f);
 
-		static readonly UI.ScrollViewDrawElementFunc drawCollectionEntry = DrawCollectionEntry;
-		static readonly UI.ScrollViewDrawElementFunc drawStarredEntry = DrawStarredEntry;
+		// ---- State ----
+		static Mode mode;
+		static bool showStarred;
+		static ChipCollection selectedFolder;
+		static int selectedChipIndex = -1; // index inside of selected folder (-1 if the folder itself is selected)
+		static int selectedStarredIndex = -1;
 
-		// State
-		static int selectedCollectionIndex;
-		static int selectedChipInCollectionIndex;
-		static int selectedStarredItemIndex;
-
-		static bool creatingNewCollection;
-		static bool renamingCollection;
-		static bool isConfirmingChipDeletion;
-		static bool isConfirmingCollectionDeletion;
-
-		static string deleteConfirmMessage;
-		static Color deleteConfirmMessageCol;
+		static readonly List<Row> rows = new();
+		static bool scrollToSelection;
 		static bool isScrolling;
-		static string chipToOpenName;
 		static bool wasOpenedThisFrame;
+		static string chipToShowOnOpen;
+		static string chipToOpenName;
+		static string confirmMessage;
+		static Color confirmMessageCol;
 
-		static readonly Color deleteColWarningHigh = new(0.95f, 0.35f, 0.35f);
-		static readonly Color deleteColWarningMedium = new(1f, 0.75f, 0.2f);
-
-		// if chip is moved to another collection, it will be auto-opened. Keep track so it can be auto-closed if chip is then moved out of that collection ('just passing through')
-		static ChipCollection lastAutoOpenedCollection;
-
-		static List<ChipCollection> collections => project.description.ChipCollections;
+		// Info about the chip that's currently being displayed
+		static ChipDescription displayedChip;
+		static PinoutDiagram diagram;
+		static PinTableEntry[] pinTable;
+		static string displayedNotes;
+		static int selectedPinIndex = -1;
+		static int pinUnderMouseInDiagram = -1;
+		static int pinUnderMouseInTable = -1;
+		static Vector2 chipSizeBeforeRenamingPin;
+		static bool inputsNeedRefresh;
+		static bool focusPinNameInput;
+		static bool focusNotesInput;
+		static ChipDescription chipWithUnsavedChanges;
 
 		static Project project => Project.ActiveProject;
+		static List<ChipCollection> folders => project.description.ChipCollections;
+		static List<StarredItem> starredList => project.description.StarredList;
+		static ButtonTheme FolderTheme(bool selected) => selected ? ActiveUITheme.ChipLibraryCollectionToggleOn : ActiveUITheme.ChipLibraryCollectionToggleOff;
+		static ButtonTheme ChipTheme(bool selected) => selected ? ActiveUITheme.ChipLibraryChipToggleOn : ActiveUITheme.ChipLibraryChipToggleOff;
+
+		static bool IsTyping => UI.GetInputFieldState(ID_NotesInput).focused || UI.GetInputFieldState(ID_PinNameInput).focused;
+
+		static string SelectedChipName
+		{
+			get
+			{
+				if (showStarred) return selectedStarredIndex == -1 || starredList[selectedStarredIndex].IsCollection ? null : starredList[selectedStarredIndex].Name;
+				return selectedFolder == null || selectedChipIndex == -1 ? null : selectedFolder.Chips[selectedChipIndex];
+			}
+		}
 
 		public static void DrawMenu()
 		{
 			MenuHelper.DrawBackgroundOverlay();
-			Vector2 panelEdgePadding = new(3.25f, 2.6f);
 
-			const float interPanelSpacing = 1.5f;
-			const float menuOffsetY = 1.13f;
-			const float starredPanelWidthT = 0.35f;
-			const float collectionPanelWidthT = 0.37f;
-			const float selectedPanelWidthT = 1 - (starredPanelWidthT + collectionPanelWidthT);
+			Vector2 edgePadding = new(3.25f, 2.6f);
+			const float offsetY = 1.13f;
+			const float panelSpacing = 1.5f;
+			float panelHeight = UI.Height - edgePadding.y * 2;
 
-			float panelWidthSum = UI.Width - interPanelSpacing * 2 - panelEdgePadding.x * 2;
-			float panelHeight = UI.Height - panelEdgePadding.y * 2;
+			Vector2 topLeft = UI.TopLeft + new Vector2(edgePadding.x, offsetY - edgePadding.y);
+			Bounds2D listPanel = Bounds2D.CreateFromTopLeftAndSize(topLeft, new Vector2(ListPanelWidth, panelHeight));
+			Bounds2D detailsPanel = Bounds2D.CreateFromTopLeftAndSize(listPanel.TopRight + Vector2.right * panelSpacing, new Vector2(UI.Width - edgePadding.x * 2 - ListPanelWidth - panelSpacing, panelHeight));
 
-			Vector2 panelATopLeft = UI.TopLeft + new Vector2(panelEdgePadding.x, -panelEdgePadding.y + menuOffsetY);
-			Vector2 panelSizeA = new(panelWidthSum * starredPanelWidthT, panelHeight);
-			Vector2 panelBTopLeft = panelATopLeft + Vector2.right * (panelSizeA.x + interPanelSpacing);
-			Vector2 panelSizeB = new(panelWidthSum * collectionPanelWidthT, panelHeight);
-			Vector2 panelCTopLeft = panelBTopLeft + Vector2.right * (panelSizeB.x + interPanelSpacing);
-			Vector2 panelSizeC = new(panelWidthSum * selectedPanelWidthT, panelHeight);
+			bool wasTyping = IsTyping;
 
-			isScrolling = UI.GetScrollbarState(ID_CollectionsScrollbar).isDragging || UI.GetScrollbarState(ID_StarredScrollbar).isDragging;
-
-			bool popupHasFocus = creatingNewCollection || renamingCollection || isConfirmingChipDeletion || isConfirmingCollectionDeletion;
-
-			using (UI.BeginDisabledScope(popupHasFocus))
+			using (UI.BeginDisabledScope(mode is not (Mode.Browse or Mode.Move)))
 			{
-				DrawStarredPanel(panelATopLeft, panelSizeA);
-				DrawCollectionsPanel(panelBTopLeft, panelSizeB);
-				DrawSelectedItemPanel(panelCTopLeft, panelSizeC);
+				DrawListPanel(listPanel);
 			}
+
+			DrawDetailsPanel(detailsPanel);
+
+			// Write changes to the save file once player is finished typing
+			if (!IsTyping) SaveModifiedChip();
 
 			if (KeyboardShortcuts.CancelShortcutTriggered || (KeyboardShortcuts.LibraryShortcutTriggered && !wasOpenedThisFrame))
 			{
-				if (popupHasFocus) ResetPopupState();
+				if (mode != Mode.Browse) mode = Mode.Browse;
+				else if (wasTyping) StopTyping();
 				else ExitLibrary();
 			}
 
 			wasOpenedThisFrame = false;
 		}
 
-		static void ResetPopupState()
+		// ---- List panel ----
+
+		static void DrawListPanel(Bounds2D panel)
 		{
-			creatingNewCollection = false;
-			renamingCollection = false;
-			isConfirmingChipDeletion = false;
-			isConfirmingCollectionDeletion = false;
+			MenuHelper.DrawReservedMenuPanel(UI.ReservePanel(), panel, false);
+			Bounds2D content = Bounds2D.Shrink(panel, 1);
 
-			deleteConfirmMessage = string.Empty;
-		}
-
-		static void DrawPanelHeader(string text, Vector2 topLeft, float width)
-		{
-			Color textCol = ColHelper.MakeCol("#3CD168");
-			Color bgCol = ColHelper.MakeCol("#1D1D1D");
-			MenuHelper.DrawLeftAlignTextWithBackground(text, topLeft, new Vector2(width, 2.3f), Anchor.TopLeft, textCol, bgCol, true);
-		}
-
-		static void DrawStarredPanel(Vector2 topLeft, Vector2 size)
-		{
-			Draw.ID panelID = UI.ReservePanel();
-			Bounds2D panelBounds = Bounds2D.CreateFromTopLeftAndSize(topLeft, size);
-			DrawPanelHeader("STARRED", topLeft, size.x);
-
-			Bounds2D panelBoundsMinusHeader = Bounds2D.CreateFromTopLeftAndSize(UI.PrevBounds.BottomLeft, new Vector2(size.x, size.y - UI.PrevBounds.Height));
-			Bounds2D panelContentBounds = Bounds2D.Shrink(panelBoundsMinusHeader, PanelUIPadding);
-
-			UI.DrawScrollView(ID_StarredScrollbar, panelContentBounds.TopLeft, panelContentBounds.Size, UILayoutHelper.DefaultSpacing, Anchor.TopLeft, ActiveUITheme.ScrollTheme, drawStarredEntry, project.description.StarredList.Count);
-			MenuHelper.DrawReservedMenuPanel(panelID, panelBounds, false);
-		}
-
-		static void DrawStarredEntry(Vector2 topLeft, float width, int index, bool isLayoutPass)
-		{
-			StarredItem starredItem = project.description.StarredList[index];
-			ButtonTheme theme = GetButtonTheme(starredItem.IsCollection, index == selectedStarredItemIndex);
-
-			interactableStates_starredList[0] = index < project.description.StarredList.Count - 1; // can move down
-			interactableStates_starredList[1] = index > 0; // can move up
-
-			bool entryPressed = UI.Button(starredItem.Name, theme, topLeft, new Vector2(width, 2), true, false, false, Anchor.TopLeft, true, 1, isScrolling);
-			if (entryPressed)
+			// Tabs
+			Vector2 tabSize = new((content.Width - DefaultButtonSpacing) / 2, ButtonHeight);
+			for (int i = 0; i < tabNames.Length; i++)
 			{
-				selectedStarredItemIndex = index;
-				selectedCollectionIndex = -1;
-				selectedChipInCollectionIndex = -1;
-			}
-		}
+				bool isActiveTab = showStarred == (i == 1);
+				Vector2 tabTopLeft = content.TopLeft + Vector2.right * ((tabSize.x + DefaultButtonSpacing) * i);
 
-		static void DrawCollectionsPanel(Vector2 topLeft, Vector2 size)
-		{
-			Draw.ID panelID = UI.ReservePanel();
-			Bounds2D panelBounds = Bounds2D.CreateFromTopLeftAndSize(topLeft, size);
-			DrawPanelHeader("COLLECTIONS", topLeft, size.x);
-			Bounds2D panelBoundsMinusHeader = Bounds2D.CreateFromTopLeftAndSize(UI.PrevBounds.BottomLeft, new Vector2(size.x, size.y - UI.PrevBounds.Height));
-			Bounds2D panelContentBounds = Bounds2D.Shrink(panelBoundsMinusHeader, PanelUIPadding);
-
-			UI.DrawScrollView(ID_CollectionsScrollbar, panelContentBounds.TopLeft, panelContentBounds.Size, UILayoutHelper.DefaultSpacing, Anchor.TopLeft, ActiveUITheme.ScrollTheme, drawCollectionEntry, collections.Count);
-			MenuHelper.DrawReservedMenuPanel(panelID, panelBounds, false);
-		}
-
-		static void DrawCollectionEntry(Vector2 topLeft, float width, int collectionIndex, bool isLayoutPass)
-		{
-			ChipCollection collection = collections[collectionIndex];
-			string label = collection.GetDisplayString();
-
-			bool collectionHighlighted = collectionIndex == selectedCollectionIndex;
-			ButtonTheme activeCollectionTheme = GetButtonTheme(true, collectionHighlighted);
-
-			bool collectionPressed = UI.Button(label, activeCollectionTheme, topLeft, new Vector2(width, 2), true, false, false, Anchor.TopLeft, true, 1, isScrolling);
-			if (collectionPressed)
-			{
-				selectedCollectionIndex = collectionIndex;
-				selectedChipInCollectionIndex = -1;
-				selectedStarredItemIndex = -1;
-				lastAutoOpenedCollection = null;
-				// If holding control, select without toggling
-				if (!InputHelper.CtrlIsHeld) collection.IsToggledOpen = !collection.IsToggledOpen;
-			}
-
-			const float nestedInset = 1.75f;
-
-			if (collection.IsToggledOpen)
-			{
-				for (int chipIndex = 0; chipIndex < collection.Chips.Count; chipIndex++)
+				if (isActiveTab)
 				{
-					string chipName = collection.Chips[chipIndex];
-					ButtonTheme activeChipTheme = collectionIndex == selectedCollectionIndex && chipIndex == selectedChipInCollectionIndex ? ActiveUITheme.ChipLibraryChipToggleOn : ActiveUITheme.ChipLibraryChipToggleOff;
-					Vector2 chipLabelPos = new(topLeft.x + nestedInset, UI.PrevBounds.Bottom - UILayoutHelper.DefaultSpacing);
-					bool chipPressed = UI.Button(chipName, activeChipTheme, chipLabelPos, new Vector2(width - nestedInset, 2), true, false, false, Anchor.TopLeft, true, 1, isScrolling);
-					if (chipPressed)
+					MenuHelper.DrawCentredTextWithBackground(tabNames[i], tabTopLeft, tabSize, Anchor.TopLeft, titleTextCol, titleBackgroundCol, true);
+				}
+				else if (UI.Button(tabNames[i], ActiveUITheme.ButtonTheme, tabTopLeft, tabSize, mode == Mode.Browse, false, false, Anchor.TopLeft))
+				{
+					showStarred = i == 1;
+				}
+			}
+
+			Bounds2D listBounds = new(content.Min, content.Max + Vector2.down * (tabSize.y + SectionSpacing));
+
+			if (showStarred)
+			{
+				isScrolling = UI.GetScrollbarState(ID_StarredScrollbar).isDragging;
+				UI.DrawScrollView(ID_StarredScrollbar, listBounds.TopLeft, listBounds.Size, UILayoutHelper.DefaultSpacing, Anchor.TopLeft, ActiveUITheme.ScrollTheme, drawStarredRow, starredList.Count);
+			}
+			else
+			{
+				CreateRows();
+
+				ScrollBarState scrollState = UI.GetScrollbarState(ID_FoldersScrollbar);
+				isScrolling = scrollState.isDragging;
+
+				if (scrollToSelection)
+				{
+					scrollToSelection = false;
+					int rowIndex = rows.FindIndex(r => r.Folder == selectedFolder && r.ChipIndex == selectedChipIndex);
+					scrollState.scrollY = rowIndex * (RowHeight + UILayoutHelper.DefaultSpacing) - listBounds.Height / 2; // (gets clamped to a valid value when drawn)
+				}
+
+				UI.DrawScrollView(ID_FoldersScrollbar, listBounds.TopLeft, listBounds.Size, UILayoutHelper.DefaultSpacing, Anchor.TopLeft, ActiveUITheme.ScrollTheme, drawFolderRow, rows.Count);
+			}
+		}
+
+		// Create list of everything that should currently be visible in the folders tab
+		static void CreateRows()
+		{
+			rows.Clear();
+			AddRows(null, 0);
+
+			static void AddRows(ChipCollection parent, int depth)
+			{
+				foreach (ChipCollection folder in CollectionHelper.GetChildren(folders, parent))
+				{
+					rows.Add(new Row(folder, -1, depth));
+
+					// When choosing where to move something, display all folders and no chips
+					bool choosingFolder = mode == Mode.Move;
+					if (!folder.IsToggledOpen && !choosingFolder) continue;
+
+					AddRows(folder, depth + 1);
+
+					for (int i = 0; i < folder.Chips.Count && !choosingFolder; i++)
 					{
-						bool alreadySelected = selectedChipInCollectionIndex == chipIndex && collectionHighlighted;
-
-						if (alreadySelected) selectedChipInCollectionIndex = -1;
-						else
-						{
-							selectedCollectionIndex = collectionIndex;
-							selectedChipInCollectionIndex = chipIndex;
-						}
-
-						selectedStarredItemIndex = -1;
-						lastAutoOpenedCollection = null;
+						rows.Add(new Row(folder, i, depth + 1));
 					}
 				}
 			}
 		}
 
-		static void DrawSelectedItemPanel(Vector2 topLeft, Vector2 size)
+		static void DrawFolderRow(Vector2 topLeft, float width, int index, bool isLayoutPass)
 		{
-			Draw.ID panelID = UI.ReservePanel();
-			Bounds2D panelContentBounds = Bounds2D.Shrink(Bounds2D.CreateFromTopLeftAndSize(topLeft, size), PanelUIPadding);
-			topLeft = panelContentBounds.TopLeft;
-			const float SectionSpacing = 3;
+			Row row = rows[index];
+			float indent = Mathf.Min(row.Depth, MaxIndentLevel) * RowIndent;
+			Vector2 pos = topLeft + Vector2.right * indent;
+			Vector2 size = new(width - indent, RowHeight);
 
-			bool hasCollectionSelected = selectedCollectionIndex != -1 && selectedChipInCollectionIndex == -1;
-			bool hasChipSelected = selectedCollectionIndex != -1 && selectedChipInCollectionIndex != -1;
-			bool hasStarredItemSelected = selectedStarredItemIndex != -1;
-
-			if (hasChipSelected || hasCollectionSelected || hasStarredItemSelected)
+			if (mode == Mode.Move)
 			{
-				using (UI.BeginBoundsScope(true))
+				if (UI.Button(row.Folder.Name, FolderTheme(false), pos, size, CanMoveSelectionTo(row.Folder), false, false, Anchor.TopLeft, true, 1, isScrolling))
 				{
-					// ---- Selected Chip UI ----
-					if (hasChipSelected)
-					{
-						// ---- Draw ----
-						ChipCollection collection = collections[selectedCollectionIndex];
-						string selectedChipName = collection.Chips[selectedChipInCollectionIndex];
-						bool canStepUpInCollection = selectedChipInCollectionIndex > 0;
-						bool canStepDownInCollection = selectedChipInCollectionIndex < collection.Chips.Count - 1;
-						bool canJumpUpACollection = selectedCollectionIndex > 0;
-						bool canJumpDownACollection = selectedCollectionIndex < collections.Count - 1;
-
-						ButtonTheme colSource = GetButtonTheme(false, true);
-						ButtonTheme colSourceCollection = GetButtonTheme(true, true);
-						DrawHeader(collection.Name, colSourceCollection.buttonCols.normal, colSourceCollection.textCols.normal, ref topLeft, panelContentBounds.Width);
-						DrawHeader(selectedChipName, colSource.buttonCols.normal, colSource.textCols.normal, ref topLeft, panelContentBounds.Width);
-
-						bool isStarred = project.description.IsStarred(selectedChipName, false);
-						bool toggleStarred = DrawHorizontalButtonGroup(buttonName_starUnstar[isStarred ? 1 : 0], null, ref topLeft, panelContentBounds.Width) == 0;
-						// Buttons: down/up
-						interactableStates_move[0] = canStepUpInCollection || canJumpUpACollection;
-						interactableStates_move[1] = canStepDownInCollection || canJumpDownACollection;
-						int buttonIndex_moveStep = DrawHorizontalButtonGroup(buttonNames_moveSingleStep, interactableStates_move, ref topLeft, panelContentBounds.Width);
-						int buttonIndex_moveJump = DrawHorizontalButtonGroup(buttonNames_jump, interactableStates_move, ref topLeft, panelContentBounds.Width);
-						ChipActionButtons(selectedChipName, ref topLeft, panelContentBounds.Width);
-
-						bool moveSingleStepDown = buttonIndex_moveStep == 1;
-						bool moveJumpDown = buttonIndex_moveJump == 1;
-						bool moveSingleStepUp = buttonIndex_moveStep == 0;
-						bool moveJumpUp = buttonIndex_moveJump == 0;
-
-						// ---- Handle button inputs ----
-						if (toggleStarred)
-						{
-							project.SetStarred(selectedChipName, !isStarred, false);
-						}
-
-						if (moveSingleStepDown || moveJumpDown) // Move chip down
-						{
-							bool moveWithinCurrentCollection = (moveSingleStepDown && canStepDownInCollection) || (moveJumpDown && !canJumpDownACollection);
-							if (moveWithinCurrentCollection) // move down in current collection
-							{
-								int targetIndex = moveJumpDown ? collection.Chips.Count - 1 : selectedChipInCollectionIndex + 1;
-								collection.Chips.RemoveAt(selectedChipInCollectionIndex);
-								collection.Chips.Insert(targetIndex, selectedChipName);
-								selectedChipInCollectionIndex = targetIndex;
-							}
-							else // move down to next collection
-							{
-								collection = MoveSelectedChipToNewCollection(selectedCollectionIndex + 1);
-							}
-						}
-						else if (moveSingleStepUp || moveJumpUp) // Move chip up
-						{
-							bool moveWithinCurrentCollection = (moveSingleStepUp && canStepUpInCollection) || (moveJumpUp && !canJumpUpACollection);
-							if (moveWithinCurrentCollection) // move up in current collection
-							{
-								int targetIndex = moveJumpUp ? 0 : selectedChipInCollectionIndex - 1;
-								collection.Chips.RemoveAt(selectedChipInCollectionIndex);
-								collection.Chips.Insert(targetIndex, selectedChipName);
-								selectedChipInCollectionIndex = targetIndex;
-							}
-							else // move up to next collection
-							{
-								collection = MoveSelectedChipToNewCollection(selectedCollectionIndex - 1);
-							}
-						}
-					}
-					// ---- Selected Collection UI ----
-					else if (hasCollectionSelected)
-					{
-						// ---- Draw ----
-						ChipCollection collection = collections[selectedCollectionIndex];
-						ButtonTheme colSource = GetButtonTheme(true, true);
-						DrawHeader(collection.Name, colSource.buttonCols.normal, colSource.textCols.normal, ref topLeft, panelContentBounds.Width);
-
-						bool isStarred = project.description.IsStarred(collection.Name, true);
-						bool toggleStarred = DrawHorizontalButtonGroup(buttonName_starUnstar[isStarred ? 1 : 0], null, ref topLeft, panelContentBounds.Width) == 0;
-
-						interactableStates_move[0] = selectedCollectionIndex > 0;
-						interactableStates_move[1] = selectedCollectionIndex < collections.Count - 1;
-						int buttonIndexOrganize = DrawHorizontalButtonGroup(buttonNames_moveSingleStep, interactableStates_move, ref topLeft, panelContentBounds.Width);
-
-						bool canRenameOrDelete = !ChipDescription.NameMatch(collection.Name, defaultOtherChipsCollectionName);
-						interactableStates_renameDelete[0] = canRenameOrDelete;
-						interactableStates_renameDelete[1] = canRenameOrDelete;
-						int buttonIndexEditCollection = DrawHorizontalButtonGroup(buttonNames_collectionRenameOrDelete, interactableStates_renameDelete, ref topLeft, panelContentBounds.Width);
-
-						// ---- Handle button inputs ----
-						if (toggleStarred)
-						{
-							project.SetStarred(collection.Name, !isStarred, true);
-						}
-
-						if (buttonIndexEditCollection == 0) // Rename collection
-						{
-							UI.GetInputFieldState(ID_NameInput).ClearText();
-							renamingCollection = true;
-						}
-						else if (buttonIndexEditCollection == 1) // Delete collection
-						{
-							if (collection.Chips.Count == 0) DeleteSelectedCollection();
-							else
-							{
-								deleteConfirmMessage = $"Are you sure you want to delete this collection? The chips inside of it will be moved to \"{defaultOtherChipsCollectionName}\".";
-								deleteConfirmMessage = UI.LineBreakByCharCount(deleteConfirmMessage, deleteMessageMaxCharsPerLine);
-								deleteConfirmMessageCol = deleteColWarningMedium;
-								isConfirmingCollectionDeletion = true;
-							}
-						}
-
-						if (buttonIndexOrganize == 0) // Move collection up
-						{
-							int indexStart = selectedCollectionIndex;
-							int indexEnd = selectedCollectionIndex - 1;
-							(collections[indexStart], collections[indexEnd]) = (collections[indexEnd], collections[indexStart]);
-							selectedCollectionIndex = indexEnd;
-							collection = collections[selectedCollectionIndex];
-						}
-						else if (buttonIndexOrganize == 1) // Move collection down
-						{
-							int indexStart = selectedCollectionIndex;
-							int indexEnd = selectedCollectionIndex + 1;
-							(collections[indexStart], collections[indexEnd]) = (collections[indexEnd], collections[indexStart]);
-							selectedCollectionIndex = indexEnd;
-							collection = collections[selectedCollectionIndex];
-						}
-					}
-					else if (hasStarredItemSelected)
-					{
-						StarredItem starredItem = project.description.StarredList[selectedStarredItemIndex];
-						ButtonTheme colSource = GetButtonTheme(starredItem.IsCollection, true);
-						DrawHeader(starredItem.Name, colSource.buttonCols.normal, colSource.textCols.normal, ref topLeft, panelContentBounds.Width);
-
-						bool removeStarred = DrawHorizontalButtonGroup(buttonName_starUnstar[1], null, ref topLeft, panelContentBounds.Width) == 0;
-						// Buttons: move down/up
-						interactableStates_move[0] = selectedStarredItemIndex > 0; // can move up
-						interactableStates_move[1] = selectedStarredItemIndex < project.description.StarredList.Count - 1; // can move down
-						int buttonIndexOrganize = DrawHorizontalButtonGroup(buttonNames_moveSingleStep, interactableStates_move, ref topLeft, panelContentBounds.Width);
-
-						if (!starredItem.IsCollection)
-						{
-							ChipActionButtons(starredItem.Name, ref topLeft, panelContentBounds.Width);
-						}
-
-						if (buttonIndexOrganize == 0 || buttonIndexOrganize == 1) // move down/up
-						{
-							int fromIndex = selectedStarredItemIndex;
-							int targetIndex = buttonIndexOrganize == 0 ? fromIndex - 1 : fromIndex + 1;
-							(project.description.StarredList[fromIndex], project.description.StarredList[targetIndex]) = (project.description.StarredList[targetIndex], project.description.StarredList[fromIndex]);
-							selectedStarredItemIndex = targetIndex;
-						}
-						else if (removeStarred)
-						{
-							project.SetStarred(starredItem.Name, false, starredItem.IsCollection);
-							selectedStarredItemIndex = Mathf.Min(selectedStarredItemIndex, project.description.StarredList.Count - 1);
-						}
-					}
-
-					topLeft = UI.GetCurrentBoundsScope().BottomLeft + Vector2.down * SectionSpacing;
-					MenuHelper.DrawReservedMenuPanel(panelID, UI.GetCurrentBoundsScope());
+					MoveSelectionTo(row.Folder);
 				}
 			}
-
-			if (!(isConfirmingChipDeletion || isConfirmingCollectionDeletion))
+			else if (row.ChipIndex == -1)
 			{
-				using (UI.BeginBoundsScope(true))
+				bool selected = row.Folder == selectedFolder && selectedChipIndex == -1;
+				string label = row.Folder.GetDisplayString(CollectionHelper.GetChildren(folders, row.Folder).Count > 0);
+
+				if (UI.Button(label, FolderTheme(selected), pos, size, true, false, false, Anchor.TopLeft, true, 1, isScrolling))
 				{
-					panelID = UI.ReservePanel();
-
-					// New collection button
-					if (!renamingCollection)
-					{
-						bool createNew = UI.Button("NEW COLLECTION", ActiveUITheme.ButtonTheme, topLeft, new Vector2(panelContentBounds.Width, 0), true, false, true, Anchor.TopLeft);
-						if (createNew) creatingNewCollection = true;
-						if (!creatingNewCollection)
-						{
-							topLeft += Vector2.down * (UI.PrevBounds.Height + DefaultButtonSpacing * 1);
-							bool exit = UI.Button("EXIT LIBRARY", ActiveUITheme.ButtonTheme, topLeft, new Vector2(panelContentBounds.Width, 0), true, false, true, Anchor.TopLeft);
-							if (exit) ExitLibrary();
-						}
-
-						topLeft += Vector2.down * (UI.PrevBounds.Height + DefaultButtonSpacing * 2);
-					}
-
-					// New collection / rename collection input field
-					if (creatingNewCollection || renamingCollection)
-					{
-						using (UI.BeginDisabledScope(false))
-						{
-							InputFieldTheme inputTheme = MenuHelper.Theme.ChipNameInputField;
-							inputTheme.fontSize = MenuHelper.Theme.FontSizeRegular;
-							InputFieldState nameField = UI.InputField(ID_NameInput, inputTheme, topLeft, new Vector2(panelContentBounds.Width, 2.5f), string.Empty, Anchor.TopLeft, 1, ValidateCollectionNameInput, true);
-							int button_cancelConfirm = MenuHelper.DrawButtonPair("CANCEL", renamingCollection ? "RENAME" : "CREATE", UI.PrevBounds.BottomLeft, panelContentBounds.Width, true, true, IsValidCollectionName(nameField.text));
-							if (button_cancelConfirm == 0)
-							{
-								nameField.ClearText();
-								creatingNewCollection = false;
-								renamingCollection = false;
-							}
-							else if (button_cancelConfirm == 1 || KeyboardShortcuts.ConfirmShortcutTriggered)
-							{
-								if (creatingNewCollection)
-								{
-									collections.Add(new ChipCollection(nameField.text));
-									selectedChipInCollectionIndex = -1;
-									selectedCollectionIndex = collections.Count - 1;
-									selectedStarredItemIndex = -1;
-								}
-								else if (renamingCollection)
-								{
-									string nameNew = nameField.text;
-									project.RenameCollection(selectedCollectionIndex, nameNew);
-								}
-
-								nameField.ClearText();
-								creatingNewCollection = false;
-								renamingCollection = false;
-							}
-						}
-					}
-
-					topLeft = UI.GetCurrentBoundsScope().BottomLeft + Vector2.down * SectionSpacing;
-					MenuHelper.DrawReservedMenuPanel(panelID, UI.GetCurrentBoundsScope());
+					Select(row.Folder, -1);
+					// If holding control, select without toggling
+					if (!InputHelper.CtrlIsHeld) row.Folder.IsToggledOpen = !row.Folder.IsToggledOpen;
 				}
 			}
-
-			// Delete confirmation
-			if (isConfirmingChipDeletion || isConfirmingCollectionDeletion)
+			else
 			{
-				using (UI.BeginBoundsScope(true))
+				bool selected = row.Folder == selectedFolder && selectedChipIndex == row.ChipIndex;
+
+				if (UI.Button(row.Folder.Chips[row.ChipIndex], ChipTheme(selected), pos, size, true, false, false, Anchor.TopLeft, true, 1, isScrolling))
 				{
-					using (UI.BeginDisabledScope(false))
-					{
-						panelID = UI.ReservePanel();
-						UI.DrawText(deleteConfirmMessage, ActiveUITheme.FontRegular, ActiveUITheme.FontSizeRegular, topLeft, Anchor.TopLeft, deleteConfirmMessageCol);
-						topLeft += Vector2.down * (UI.PrevBounds.Height + DefaultButtonSpacing * 3f);
-						int button_cancelConfirm = MenuHelper.DrawButtonPair("CANCEL", "DELETE", topLeft, panelContentBounds.Width, false);
-
-						if (button_cancelConfirm == 0) // cancel delete
-						{
-							ResetPopupState();
-						}
-						else if (button_cancelConfirm == 1 || KeyboardShortcuts.ConfirmShortcutTriggered) // confirm delete
-						{
-							if (isConfirmingChipDeletion)
-							{
-								if (selectedCollectionIndex != -1) // deleting from collection
-								{
-									ChipCollection collection = collections[selectedCollectionIndex];
-									string chipName = collection.Chips[selectedChipInCollectionIndex];
-									project.DeleteChip(chipName);
-									selectedChipInCollectionIndex = Mathf.Min(selectedChipInCollectionIndex, collection.Chips.Count - 1);
-								}
-								else // deleting chip
-								{
-									string chipName = project.description.StarredList[selectedStarredItemIndex].Name;
-									project.DeleteChip(chipName);
-									selectedStarredItemIndex = Mathf.Min(selectedStarredItemIndex, project.description.StarredList.Count - 1);
-								}
-							}
-							else if (isConfirmingCollectionDeletion)
-							{
-								DeleteSelectedCollection();
-							}
-
-							ResetPopupState();
-						}
-
-						MenuHelper.DrawReservedMenuPanel(panelID, UI.GetCurrentBoundsScope());
-					}
+					Select(row.Folder, row.ChipIndex);
 				}
 			}
+		}
 
-			return;
+		static void DrawStarredRow(Vector2 topLeft, float width, int index, bool isLayoutPass)
+		{
+			StarredItem item = starredList[index];
+			bool selected = index == selectedStarredIndex;
+			ButtonTheme theme = item.IsCollection ? FolderTheme(selected) : ChipTheme(selected);
 
-			static void DrawHeader(string text, Color bgCol, Color textCol, ref Vector2 topLeft, float width, float spacingBelow = DefaultButtonSpacing)
+			if (UI.Button(item.Name, theme, topLeft, new Vector2(width, RowHeight), true, false, false, Anchor.TopLeft, true, 1, isScrolling))
 			{
-				MenuHelper.DrawCentredTextWithBackground(text, topLeft, new Vector2(width, 2), Anchor.TopLeft, textCol, bgCol);
-				topLeft += Vector2.down * (UI.PrevBounds.Height + spacingBelow);
+				selectedStarredIndex = index;
+			}
+		}
+
+		// ---- Details panel ----
+
+		static void DrawDetailsPanel(Bounds2D panel)
+		{
+			MenuHelper.DrawReservedMenuPanel(UI.ReservePanel(), panel, false);
+			Bounds2D content = Bounds2D.Shrink(panel, DetailsPadding);
+
+			switch (mode)
+			{
+				case Mode.CreateFolder:
+				case Mode.CreateSubfolder:
+				case Mode.RenameFolder:
+					DrawFolderNamePage(content);
+					break;
+				case Mode.Move:
+					DrawMovePage(content);
+					break;
+				case Mode.ConfirmDelete:
+					DrawConfirmDeletePage(content);
+					break;
+				default:
+				{
+					int buttonIndex = DrawButtons(buttonNames_main, content.BottomLeft, content.Width, Anchor.BottomLeft);
+					content = new Bounds2D(content.Min + Vector2.up * (ButtonHeight + SectionSpacing * 1.5f), content.Max);
+
+					string chipName = SelectedChipName;
+					if (chipName != null) DrawChipPage(chipName, content);
+					else if (showStarred && selectedStarredIndex != -1) DrawStarredFolderPage(content);
+					else if (!showStarred && selectedFolder != null) DrawFolderPage(content);
+					else DrawTitle("CHIP LIBRARY", "Select a chip to see its pinout", content);
+
+					if (buttonIndex == 0) StartNamingFolder(Mode.CreateFolder);
+					else if (buttonIndex == 1) ExitLibrary();
+					break;
+				}
+			}
+		}
+
+		static void DrawChipPage(string chipName, Bounds2D content)
+		{
+			bool isBuiltin = project.chipLibrary.IsBuiltinChip(chipName);
+			string location = showStarred ? "STARRED" : CollectionHelper.GetPath(folders, selectedFolder);
+			Vector2 topLeft = DrawTitle(chipName, isBuiltin ? location + " (built-in)" : location, content);
+
+			if (project.chipLibrary.TryGetChipDescription(chipName, out ChipDescription chip))
+			{
+				SetDisplayedChip(chip);
+
+				// Buttons are placed at the bottom, and the pinout gets all the space that's left over
+				const float notesHeight = 6.6f;
+				float controlsHeight = ButtonHeight * 2 + DefaultButtonSpacing;
+				float notesSectionHeight = isBuiltin ? 0 : notesHeight + ButtonHeight + SectionSpacing * 2;
+				Bounds2D pinoutBounds = new(content.Min + Vector2.up * (controlsHeight + SectionSpacing * 1.5f + notesSectionHeight), new Vector2(content.Right, topLeft.y));
+
+				DrawPinout(pinoutBounds);
+				if (!isBuiltin) DrawNotes(pinoutBounds.BottomLeft + Vector2.down * SectionSpacing, new Vector2(content.Width, notesHeight));
+			}
+			else
+			{
+				MenuHelper.DrawText("This chip could not be found.", topLeft, Anchor.TopLeft, dimTextCol);
 			}
 
-			static int DrawHorizontalButtonGroup(string[] names, bool[] interactionStates, ref Vector2 topLeft, float width, float verticalSpacing = DefaultButtonSpacing)
+			Vector2 buttonsTopLeft = content.BottomLeft + Vector2.up * (ButtonHeight * 2 + DefaultButtonSpacing);
+			DrawChipActionButtons(chipName, isBuiltin, chip != null, buttonsTopLeft, content.Width);
+			buttonsTopLeft += Vector2.down * (ButtonHeight + DefaultButtonSpacing);
+
+			if (showStarred) DrawStarredOrganizeButtons(buttonsTopLeft, content.Width);
+			else DrawOrganizeButtons(chipName, false, selectedChipIndex > 0, selectedChipIndex < selectedFolder.Chips.Count - 1, true, buttonsTopLeft, content.Width);
+		}
+
+		static void DrawPinout(Bounds2D bounds)
+		{
+			const float tableWidth = 27.5f;
+			Bounds2D diagramBounds = new(bounds.Min, bounds.Max + Vector2.left * (tableWidth + SectionSpacing));
+			Bounds2D tableBounds = new(new Vector2(bounds.Right - tableWidth, bounds.Bottom), bounds.Max);
+
+			// Diagram
+			UI.DrawPanel(diagramBounds, sectionBackgroundCol);
+			pinUnderMouseInDiagram = diagram.DrawInArea(Bounds2D.Shrink(diagramBounds, 1), pinUnderMouseInTable, selectedPinIndex);
+			if (pinUnderMouseInDiagram != -1 && InputHelper.IsMouseDownThisFrame(MouseButton.Left)) SelectPin(pinUnderMouseInDiagram);
+
+			// Table
+			pinUnderMouseInTable = -1;
+			isScrolling = UI.GetScrollbarState(ID_PinsScrollbar).isDragging;
+			UI.DrawScrollView(ID_PinsScrollbar, tableBounds.TopLeft, tableBounds.Size, UILayoutHelper.DefaultSpacing / 2, Anchor.TopLeft, ActiveUITheme.ScrollTheme, drawPinRow, pinTable.Length);
+		}
+
+		static void DrawPinRow(Vector2 topLeft, float width, int index, bool isLayoutPass)
+		{
+			PinTableEntry entry = pinTable[index];
+			bool selected = entry.PinIndex == selectedPinIndex;
+
+			ButtonTheme theme = ChipTheme(selected);
+			if (!selected)
 			{
-				int buttonIndex = UI.HorizontalButtonGroup(names, interactionStates, ActiveUITheme.ButtonTheme, topLeft, width, DefaultButtonSpacing, 0, Anchor.TopLeft);
-				topLeft.y -= UI.PrevBounds.Height + verticalSpacing;
-				return buttonIndex;
+				theme.buttonCols.hover = ColHelper.MakeCol(0.25f); // text isn't drawn by the button itself, so use a colour that doesn't require it to change
+				if (entry.PinIndex == pinUnderMouseInDiagram) theme.buttonCols.normal = theme.buttonCols.hover;
 			}
 
-			static void ChipActionButtons(string selectedChipName, ref Vector2 topLeft, float width)
+			if (UI.Button(string.Empty, theme, topLeft, new Vector2(width, entry.RowHeight), true, false, false, Anchor.TopLeft, ignoreInputs: isScrolling))
 			{
-				bool isBuiltin = project.chipLibrary.IsBuiltinChip(selectedChipName);
-				interactable_chipActionButtons[0] = project.ViewedChip.CanAddSubchip(selectedChipName);
-				interactable_chipActionButtons[1] = !isBuiltin;
-				interactable_chipActionButtons[2] = !isBuiltin;
-				int chipActionIndex = DrawHorizontalButtonGroup(buttonNames_chipAction, interactable_chipActionButtons, ref topLeft, width);
-
-				if (chipActionIndex == 0) // use
-				{
-					project.controller.StartPlacing(project.chipLibrary.GetChipDescription(selectedChipName));
-					ExitLibrary();
-				}
-				else if (chipActionIndex == 1) // open
-				{
-					chipToOpenName = selectedChipName;
-					if (project.ActiveChipHasUnsavedChanges())
-					{
-						UnsavedChangesPopup.OpenPopup(OpenChipIfConfirmed);
-					}
-					else
-					{
-						OpenChipIfConfirmed(true);
-					}
-				}
-				else if (chipActionIndex == 2) // delete
-				{
-					isConfirmingChipDeletion = true;
-					(string msg, bool warn) = CreateDeleteConfirmationMessage(selectedChipName);
-					deleteConfirmMessage = msg;
-					deleteConfirmMessageCol = warn ? deleteColWarningHigh : deleteColWarningMedium;
-				}
+				SelectPin(entry.PinIndex);
 			}
 
-			static ChipCollection MoveSelectedChipToNewCollection(int newCollectionIndex)
+			Bounds2D rowBounds = UI.PrevBounds;
+			if (!isLayoutPass && UI.MouseInsideBounds(rowBounds) && Draw.IsPointInsideActiveMask(InputHelper.MousePos)) pinUnderMouseInTable = entry.PinIndex;
+
+			const float nameOffsetX = 3.4f;
+			Color textCol = selected ? Color.black : Color.white;
+			Vector2 textPos = topLeft + Vector2.down * (RowHeight / 2);
+			MenuHelper.DrawText(entry.Number, textPos + Vector2.right * (nameOffsetX - 0.8f), Anchor.TextCentreRight, selected ? Color.black : pinNumberCol, true);
+			MenuHelper.DrawText(entry.Name, textPos + Vector2.right * nameOffsetX, Anchor.TextCentreLeft, textCol);
+			MenuHelper.DrawText(entry.Type, textPos + Vector2.right * (width - PinRowPadding), Anchor.TextCentreRight, selected ? Color.black : dimTextCol);
+
+			if (entry.Notes != null)
 			{
-				ChipCollection collectionOld = collections[selectedCollectionIndex];
-				string chipName = collectionOld.Chips[selectedChipInCollectionIndex];
+				UI.DrawText(entry.Notes, ActiveUITheme.FontRegular, PinNotesFontSize, topLeft + new Vector2(nameOffsetX, -RowHeight), Anchor.TopLeft, selected ? Color.black : dimTextCol);
+			}
 
-				collectionOld.Chips.RemoveAt(selectedChipInCollectionIndex);
-				// If this collection was opened automatically when the chip was moved to it previously, close it automatically now that chip is leaving it
-				if (collectionOld == lastAutoOpenedCollection)
+			UI.OverridePreviousBounds(rowBounds);
+		}
+
+		// Text describing what the chip does, and an input field for editing it (or the name and notes of the selected pin)
+		static void DrawNotes(Vector2 topLeft, Vector2 size)
+		{
+			UI.DrawPanel(topLeft, size, sectionBackgroundCol, Anchor.TopLeft);
+			Vector2 textTopLeft = topLeft + new Vector2(1, -0.8f);
+			if (displayedNotes == null) MenuHelper.DrawText("No description yet", textTopLeft, Anchor.TopLeft, dimTextCol);
+			else MenuHelper.DrawText(displayedNotes, textTopLeft, Anchor.TopLeft, Color.white);
+
+			// Label
+			bool isPinSelected = selectedPinIndex != -1;
+			float labelWidth = isPinSelected ? 8 : 13;
+			Vector2 inputTopLeft = topLeft + Vector2.down * (size.y + SectionSpacing);
+			string label = isPinSelected ? "PIN " + diagram.PinNumbers[selectedPinIndex] : "DESCRIPTION";
+			MenuHelper.DrawLeftAlignTextWithBackground(label, inputTopLeft, new Vector2(labelWidth, ButtonHeight), Anchor.TopLeft, isPinSelected ? pinNumberCol : titleTextCol, titleBackgroundCol, true);
+			inputTopLeft.x += labelWidth;
+
+			// Input fields
+			InputFieldState nameInput = UI.GetInputFieldState(ID_PinNameInput);
+			InputFieldState notesInput = UI.GetInputFieldState(ID_NotesInput);
+			if (inputsNeedRefresh)
+			{
+				inputsNeedRefresh = false;
+				nameInput.SetText(isPinSelected ? GetSelectedPin().Name : string.Empty, false);
+				notesInput.SetText(GetSelectedNotes(), false);
+			}
+
+			InputFieldTheme inputTheme = ActiveUITheme.ChipNameInputField;
+			inputTheme.font = ActiveUITheme.FontRegular;
+			inputTheme.fontSize = ActiveUITheme.FontSizeRegular;
+			inputTheme.defaultTextCol = ColHelper.MakeCol(0.35f);
+
+			if (isPinSelected)
+			{
+				const float nameInputWidth = 19;
+				UI.InputField(ID_PinNameInput, inputTheme, inputTopLeft, new Vector2(nameInputWidth, ButtonHeight), "Label", Anchor.TopLeft, 1, PinEditMenu.ValidatePinNameInput);
+				inputTopLeft.x += nameInputWidth + DefaultButtonSpacing;
+
+				if (focusPinNameInput)
 				{
-					lastAutoOpenedCollection = null;
-					collectionOld.IsToggledOpen = false;
+					nameInput.SetFocus(true);
+					nameInput.SelectAll();
 				}
 
-				bool movingUp = newCollectionIndex < selectedCollectionIndex;
-				selectedCollectionIndex = newCollectionIndex;
-				ChipCollection collectionNew = collections[selectedCollectionIndex];
+				if (nameInput.text != GetSelectedPin().Name) SetSelectedPinName(nameInput.text);
+			}
 
-				if (movingUp)
-				{
-					collectionNew.Chips.Add(chipName);
-					selectedChipInCollectionIndex = collectionNew.Chips.Count - 1;
-				}
+			string placeholder = isPinSelected ? "Notes (optional)" : "What does this chip do?";
+			UI.InputField(ID_NotesInput, inputTheme, inputTopLeft, new Vector2(topLeft.x + size.x - inputTopLeft.x, ButtonHeight), placeholder, Anchor.TopLeft, 1, isPinSelected ? validatePinNotesInput : validateChipNotesInput);
+
+			if (focusNotesInput) notesInput.SetFocus(true);
+			focusPinNameInput = false;
+			focusNotesInput = false;
+
+			if (notesInput.text != GetSelectedNotes()) SetSelectedNotes(notesInput.text);
+
+			// Move on to the next pin when enter/tab is pressed, so that all pins can be labelled without using the mouse
+			if (IsTyping && (KeyboardShortcuts.ConfirmShortcutTriggered || InputHelper.IsKeyDownThisFrame(KeyCode.Tab)))
+			{
+				bool isEditingNotes = notesInput.focused;
+				int nextTableIndex = Array.FindIndex(pinTable, p => p.PinIndex == selectedPinIndex) + 1;
+				StopTyping();
+				if (nextTableIndex < pinTable.Length) SelectPin(pinTable[nextTableIndex].PinIndex, isEditingNotes);
+			}
+		}
+
+		static void StopTyping()
+		{
+			UI.GetInputFieldState(ID_PinNameInput).SetFocus(false);
+			UI.GetInputFieldState(ID_NotesInput).SetFocus(false);
+		}
+
+		static void DrawFolderPage(Bounds2D content)
+		{
+			ChipCollection folder = selectedFolder;
+			ChipCollection parent = CollectionHelper.GetParent(folders, folder);
+			int numSubfolders = CollectionHelper.GetChildren(folders, folder).Count;
+			Vector2 topLeft = DrawTitle(folder.Name, parent == null ? string.Empty : "in " + CollectionHelper.GetPath(folders, parent), content);
+
+			string info = $"{folder.Chips.Count} {(folder.Chips.Count == 1 ? "chip" : "chips")}";
+			if (numSubfolders > 0) info += $", {numSubfolders} {(numSubfolders == 1 ? "subfolder" : "subfolders")}";
+			MenuHelper.DrawText(info, topLeft + Vector2.down * 0.5f, Anchor.TopLeft, dimTextCol);
+
+			bool isDefaultFolder = IsDefaultFolder(folder);
+			interactableStates[0] = true;
+			interactableStates[1] = !isDefaultFolder;
+			interactableStates[2] = !isDefaultFolder;
+			Vector2 buttonsTopLeft = content.BottomLeft + Vector2.up * (ButtonHeight * 2 + DefaultButtonSpacing);
+			int buttonIndex = DrawButtons(buttonNames_folderAction, buttonsTopLeft, content.Width, Anchor.TopLeft, true);
+			buttonsTopLeft += Vector2.down * (ButtonHeight + DefaultButtonSpacing);
+
+			DrawOrganizeButtons(folder.Name, true, CollectionHelper.CanMoveAmongSiblings(folders, folder, -1), CollectionHelper.CanMoveAmongSiblings(folders, folder, 1), !isDefaultFolder, buttonsTopLeft, content.Width);
+
+			if (buttonIndex == 0) StartNamingFolder(Mode.CreateSubfolder);
+			else if (buttonIndex == 1) StartNamingFolder(Mode.RenameFolder);
+			else if (buttonIndex == 2)
+			{
+				if (folder.Chips.Count == 0 && numSubfolders == 0) DeleteSelectedFolder();
 				else
 				{
-					collectionNew.Chips.Insert(0, chipName);
-					selectedChipInCollectionIndex = 0;
+					string message = "Are you sure you want to delete this folder?";
+					if (folder.Chips.Count > 0) message += $" The chips inside of it will be moved to \"{(parent ?? GetDefaultFolder()).Name}\".";
+					if (numSubfolders > 0) message += parent == null ? " Its subfolders will be moved to the top level." : $" Its subfolders will be moved to \"{parent.Name}\".";
+					StartConfirmingDelete(message, warningColMedium);
 				}
+			}
+		}
 
-				if (!collectionNew.IsToggledOpen)
+		static void DrawStarredFolderPage(Bounds2D content)
+		{
+			DrawTitle(starredList[selectedStarredIndex].Name, "STARRED", content);
+			DrawStarredOrganizeButtons(content.BottomLeft + Vector2.up * ButtonHeight, content.Width);
+		}
+
+		static void DrawFolderNamePage(Bounds2D content)
+		{
+			string title = mode switch
+			{
+				Mode.CreateFolder => "NEW FOLDER",
+				Mode.CreateSubfolder => "NEW SUBFOLDER",
+				_ => "RENAME FOLDER"
+			};
+			Vector2 topLeft = DrawTitle(title, mode == Mode.CreateFolder ? string.Empty : CollectionHelper.GetPath(folders, selectedFolder), content);
+
+			InputFieldTheme inputTheme = ActiveUITheme.ChipNameInputField;
+			inputTheme.fontSize = ActiveUITheme.FontSizeRegular;
+			InputFieldState nameField = UI.InputField(ID_NameInput, inputTheme, topLeft, new Vector2(content.Width, ButtonHeight), "Name", Anchor.TopLeft, 1, validateFolderNameInput, true);
+
+			string name = nameField.text.Trim();
+			ChipCollection folderWithSameName = CollectionHelper.Find(folders, name);
+			bool nameIsTaken = folderWithSameName != null && !(mode == Mode.RenameFolder && folderWithSameName == selectedFolder);
+			bool isValid = !string.IsNullOrEmpty(name) && !nameIsTaken;
+
+			int buttonIndex = MenuHelper.DrawButtonPair("CANCEL", mode == Mode.RenameFolder ? "RENAME" : "CREATE", UI.PrevBounds.BottomLeft, content.Width, true, true, isValid);
+			if (nameIsTaken) MenuHelper.DrawText("There is already a folder with this name", UI.PrevBounds.BottomLeft + Vector2.down * 1.5f, Anchor.TopLeft, warningColMedium);
+
+			if (buttonIndex == 0) mode = Mode.Browse;
+			else if (isValid && (buttonIndex == 1 || KeyboardShortcuts.ConfirmShortcutTriggered))
+			{
+				if (mode == Mode.RenameFolder) project.RenameCollection(folders.IndexOf(selectedFolder), name);
+				else
 				{
-					lastAutoOpenedCollection = collectionNew;
-					collectionNew.IsToggledOpen = true;
+					ChipCollection newFolder = new(name);
+					if (mode == Mode.CreateSubfolder) newFolder.Parent = selectedFolder.Name;
+					folders.Add(newFolder);
+					ShowInFolders(newFolder, -1);
 				}
 
-				return collectionNew;
+				mode = Mode.Browse;
 			}
 		}
 
-
-		public static void OnMenuOpened()
+		static void DrawMovePage(Bounds2D content)
 		{
-			wasOpenedThisFrame = true;
-			//Debug.Log("Overriding chip collections with defaults");
-			//Project.ActiveProject.description.ChipCollections = new(Main.CreateDefaultChipCollections());
+			bool movingChip = selectedChipIndex != -1;
+			Vector2 topLeft = DrawTitle("MOVE " + (movingChip ? SelectedChipName : selectedFolder.Name), string.Empty, content);
+			MenuHelper.DrawText("Click on the folder that it should go in", topLeft + Vector2.down * 0.5f, Anchor.TopLeft, Color.white);
+			topLeft += Vector2.down * 3;
 
-			// Ensure the mandatory "OTHER" collection exists
-			if (GetDefaultCollection() == null)
+			if (movingChip)
 			{
-				collections.Add(new ChipCollection(defaultOtherChipsCollectionName));
+				if (UI.Button("CANCEL", ActiveUITheme.ButtonTheme, topLeft, new Vector2(content.Width, ButtonHeight), true, false, false, Anchor.TopLeft)) mode = Mode.Browse;
 			}
-
-
-			// Automatically add any chips not in a collection to the "other" collection
-			HashSet<string> chipsInCollection = new(collections.SelectMany(c => c.Chips), ChipDescription.NameComparer);
-			ChipCollection defaultCollection = GetDefaultCollection();
-
-			foreach (ChipDescription chip in project.chipLibrary.allChips)
+			else
 			{
-				if (!chipsInCollection.Contains(chip.Name))
+				bool isAtTopLevel = CollectionHelper.GetParent(folders, selectedFolder) == null;
+				int buttonIndex = MenuHelper.DrawButtonPair("CANCEL", "MOVE TO TOP LEVEL", topLeft, content.Width, false, true, !isAtTopLevel);
+				if (buttonIndex == 0) mode = Mode.Browse;
+				else if (buttonIndex == 1) MoveSelectionTo(null);
+			}
+		}
+
+		static void DrawConfirmDeletePage(Bounds2D content)
+		{
+			Vector2 topLeft = DrawTitle("DELETE " + (SelectedChipName ?? selectedFolder.Name), string.Empty, content);
+			MenuHelper.DrawText(confirmMessage, topLeft + Vector2.down * 0.5f, Anchor.TopLeft, confirmMessageCol);
+			int buttonIndex = MenuHelper.DrawButtonPair("CANCEL", "DELETE", new Vector2(topLeft.x, UI.PrevBounds.Bottom), content.Width, true);
+
+			if (buttonIndex == 0) mode = Mode.Browse;
+			else if (buttonIndex == 1 || KeyboardShortcuts.ConfirmShortcutTriggered)
+			{
+				if (SelectedChipName != null) DeleteSelectedChip();
+				else DeleteSelectedFolder();
+				mode = Mode.Browse;
+			}
+		}
+
+		// Returns top left of the region below the title
+		static Vector2 DrawTitle(string title, string info, Bounds2D content)
+		{
+			const float height = 2.6f;
+			MenuHelper.DrawLeftAlignTextWithBackground(title, content.TopLeft, new Vector2(content.Width, height), Anchor.TopLeft, titleTextCol, titleBackgroundCol, true);
+
+			// Draw info on the right, cutting off the start if there's not enough space
+			float charWidth = UI.CalculateTextSize("M", ActiveUITheme.FontSizeRegular, ActiveUITheme.FontRegular).x;
+			int maxInfoLength = Mathf.Max(3, (int)((content.Width - 4) / charWidth) - title.Length);
+			if (info.Length > maxInfoLength) info = "..." + info.Substring(info.Length - maxInfoLength + 3);
+			MenuHelper.DrawText(info, content.TopRight + new Vector2(-1, -height / 2), Anchor.TextCentreRight, dimTextCol);
+
+			return content.TopLeft + Vector2.down * (height + SectionSpacing);
+		}
+
+		// ---- Buttons ----
+
+		static int DrawButtons(string[] names, Vector2 pos, float width, Anchor anchor, bool useInteractableStates = false)
+		{
+			ReadOnlySpan<bool> states = useInteractableStates ? interactableStates.AsSpan(0, names.Length) : null;
+			return UI.HorizontalButtonGroup(names, states, ActiveUITheme.ButtonTheme, pos, new Vector2(width, ButtonHeight), DefaultButtonSpacing, 0, anchor);
+		}
+
+		static void DrawChipActionButtons(string chipName, bool isBuiltin, bool chipExists, Vector2 topLeft, float width)
+		{
+			interactableStates[0] = chipExists && project.ViewedChip.CanAddSubchip(chipName);
+			interactableStates[1] = chipExists && !isBuiltin;
+			interactableStates[2] = chipExists && !isBuiltin;
+			int buttonIndex = DrawButtons(buttonNames_chipAction, topLeft, width, Anchor.TopLeft, true);
+
+			if (buttonIndex == 0) // use
+			{
+				project.controller.StartPlacing(project.chipLibrary.GetChipDescription(chipName));
+				ExitLibrary();
+			}
+			else if (buttonIndex == 1) // open
+			{
+				chipToOpenName = chipName;
+				if (project.ActiveChipHasUnsavedChanges()) UnsavedChangesPopup.OpenPopup(OpenChipIfConfirmed);
+				else OpenChipIfConfirmed(true);
+			}
+			else if (buttonIndex == 2) // delete
+			{
+				(string message, bool warn) = CreateDeleteChipMessage(chipName);
+				StartConfirmingDelete(message, warn ? warningColHigh : warningColMedium);
+			}
+		}
+
+		// Buttons for starring and moving the item selected in the folders tab
+		static void DrawOrganizeButtons(string name, bool isFolder, bool canMoveUp, bool canMoveDown, bool canMoveToFolder, Vector2 topLeft, float width)
+		{
+			bool isStarred = project.description.IsStarred(name, isFolder);
+			buttonNames_organize[0] = isStarred ? "UN-STAR" : "STAR";
+			interactableStates[0] = true;
+			interactableStates[1] = canMoveUp;
+			interactableStates[2] = canMoveDown;
+			interactableStates[3] = canMoveToFolder;
+			int buttonIndex = DrawButtons(buttonNames_organize, topLeft, width, Anchor.TopLeft, true);
+
+			if (buttonIndex == 0) project.SetStarred(name, !isStarred, isFolder);
+			else if (buttonIndex == 3) mode = Mode.Move;
+			else if (buttonIndex != -1)
+			{
+				int direction = buttonIndex == 1 ? -1 : 1;
+				if (isFolder) CollectionHelper.MoveAmongSiblings(folders, selectedFolder, direction);
+				else
 				{
-					defaultCollection.Chips.Add(chip.Name);
+					int targetIndex = selectedChipIndex + direction;
+					(selectedFolder.Chips[selectedChipIndex], selectedFolder.Chips[targetIndex]) = (selectedFolder.Chips[targetIndex], selectedFolder.Chips[selectedChipIndex]);
+					selectedChipIndex = targetIndex;
+				}
+			}
+		}
+
+		static void DrawStarredOrganizeButtons(Vector2 topLeft, float width)
+		{
+			int index = selectedStarredIndex;
+			interactableStates[0] = true;
+			interactableStates[1] = index > 0;
+			interactableStates[2] = index < starredList.Count - 1;
+			int buttonIndex = DrawButtons(buttonNames_organizeStarred, topLeft, width, Anchor.TopLeft, true);
+
+			if (buttonIndex == 0)
+			{
+				project.SetStarred(starredList[index].Name, false, starredList[index].IsCollection);
+				ClampStarredSelection();
+			}
+			else if (buttonIndex != -1)
+			{
+				int targetIndex = buttonIndex == 1 ? index - 1 : index + 1;
+				(starredList[index], starredList[targetIndex]) = (starredList[targetIndex], starredList[index]);
+				selectedStarredIndex = targetIndex;
+			}
+		}
+
+		// ---- Pin names and notes ----
+
+		static void SetDisplayedChip(ChipDescription chip)
+		{
+			if (chip == displayedChip) return;
+
+			StopTyping();
+			SaveModifiedChip();
+			displayedChip = chip;
+			diagram = new PinoutDiagram(chip);
+			pinTable = new PinTableEntry[diagram.Pins.Length];
+			for (int i = 0; i < pinTable.Length; i++)
+			{
+				PinInstance pin = diagram.Pins[i];
+				string type = pin.IsSourcePin ? "OUT" : "IN";
+				if (pin.bitCount != PinBitCount.Bit1) type += " x" + (int)pin.bitCount;
+				pinTable[i] = new PinTableEntry(i, diagram.PinNumbers[i], pin.Name, type);
+			}
+
+			Array.Sort(pinTable, (a, b) => diagram.PinNumbers[a.PinIndex].CompareTo(diagram.PinNumbers[b.PinIndex]));
+			UI.GetScrollbarState(ID_PinsScrollbar).scrollY = 0;
+
+			selectedPinIndex = -1;
+			pinUnderMouseInTable = -1;
+			inputsNeedRefresh = true;
+			UpdateDisplayedNotes();
+		}
+
+		// Select pin to edit the name and notes of (or deselect if already selected)
+		static void SelectPin(int pinIndex, bool editNotes = false)
+		{
+			StopTyping();
+			selectedPinIndex = pinIndex == selectedPinIndex ? -1 : pinIndex;
+			chipSizeBeforeRenamingPin = displayedChip.Size;
+			inputsNeedRefresh = true;
+
+			bool canEdit = selectedPinIndex != -1 && !project.chipLibrary.IsBuiltinChip(displayedChip.Name);
+			focusPinNameInput = canEdit && !editNotes;
+			focusNotesInput = canEdit && editNotes;
+		}
+
+		static PinDescription GetSelectedPin() => PinLayoutHelper.GetPin(displayedChip, selectedPinIndex);
+
+		static string GetSelectedNotes() => (selectedPinIndex == -1 ? displayedChip.Notes : GetSelectedPin().Notes) ?? string.Empty;
+
+		static void SetSelectedPinName(string name)
+		{
+			project.RenamePinOfSavedChip(displayedChip, GetSelectedPin().ID, name, chipSizeBeforeRenamingPin);
+			chipWithUnsavedChanges = displayedChip;
+
+			diagram = new PinoutDiagram(displayedChip);
+			pinTable[Array.FindIndex(pinTable, p => p.PinIndex == selectedPinIndex)].Name = name;
+		}
+
+		static void SetSelectedNotes(string notes)
+		{
+			if (string.IsNullOrWhiteSpace(notes)) notes = null;
+			SetNotes(displayedChip, notes);
+
+			// The chip that's open for editing keeps track of its last saved version, and this may be a different instance to the one in the library
+			ChipDescription openChip = project.ViewedChip.LastSavedDescription;
+			if (openChip != null && openChip != displayedChip && openChip.NameMatch(displayedChip.Name)) SetNotes(openChip, notes);
+
+			chipWithUnsavedChanges = displayedChip;
+			UpdateDisplayedNotes();
+
+			void SetNotes(ChipDescription chip, string newNotes)
+			{
+				if (selectedPinIndex == -1) chip.Notes = newNotes;
+				else
+				{
+					int pinID = PinLayoutHelper.GetPin(displayedChip, selectedPinIndex).ID;
+					SetPinNotes(chip.InputPins, pinID, newNotes);
+					SetPinNotes(chip.OutputPins, pinID, newNotes);
 				}
 			}
 
-			// Reset state
-			ResetPopupState();
-
-			selectedStarredItemIndex = Mathf.Min(selectedStarredItemIndex, project.description.StarredList.Count - 1);
-		}
-
-		public static void Reset()
-		{
-			selectedStarredItemIndex = -1;
-			selectedCollectionIndex = 0;
-			selectedChipInCollectionIndex = -1;
-			ResetPopupState();
-		}
-
-		static void DeleteSelectedCollection()
-		{
-			ChipCollection defaultCollection = GetDefaultCollection();
-			ChipCollection collectionToDelete = collections[selectedCollectionIndex];
-
-			foreach (string chipName in collectionToDelete.Chips)
+			static void SetPinNotes(PinDescription[] pins, int pinID, string newNotes)
 			{
-				defaultCollection.Chips.Add(chipName);
+				for (int i = 0; i < pins.Length; i++)
+				{
+					if (pins[i].ID == pinID) pins[i].Notes = newNotes;
+				}
+			}
+		}
+
+		static void UpdateDisplayedNotes()
+		{
+			const int maxCharsPerLine = 57;
+			const int maxCharsPerLine_Pin = 28;
+			displayedNotes = Format(displayedChip.Notes, maxCharsPerLine);
+
+			for (int i = 0; i < pinTable.Length; i++)
+			{
+				string notes = Format(PinLayoutHelper.GetPin(displayedChip, pinTable[i].PinIndex).Notes, maxCharsPerLine_Pin);
+				pinTable[i].Notes = notes;
+				pinTable[i].RowHeight = RowHeight;
+				if (notes != null) pinTable[i].RowHeight += UI.CalculateTextSize(notes, PinNotesFontSize, ActiveUITheme.FontRegular).y + PinRowPadding;
 			}
 
-			project.SetStarred(collectionToDelete.Name, false, true, false);
-			collections.RemoveAt(selectedCollectionIndex);
-			selectedCollectionIndex = Mathf.Max(0, selectedCollectionIndex - 1);
+			static string Format(string notes, int lineLength) => string.IsNullOrWhiteSpace(notes) ? null : UI.LineBreakByCharCount(notes, lineLength).TrimEnd();
+		}
+
+		static void SaveModifiedChip()
+		{
+			if (chipWithUnsavedChanges == null) return;
+
+			// Make sure that chip hasn't been deleted or replaced by a new version in the meantime
+			if (project.chipLibrary.TryGetChipDescription(chipWithUnsavedChanges.Name, out ChipDescription chip) && chip == chipWithUnsavedChanges)
+			{
+				Saver.SaveChip(chip, project.description.ProjectName);
+			}
+
+			chipWithUnsavedChanges = null;
+		}
+
+		// ---- Selection ----
+
+		static void Select(ChipCollection folder, int chipIndex)
+		{
+			selectedFolder = folder;
+			selectedChipIndex = chipIndex;
+		}
+
+		// Select folder (or a chip inside of it), and make sure that it's visible
+		static void ShowInFolders(ChipCollection folder, int chipIndex)
+		{
+			showStarred = false;
+			Select(folder, chipIndex);
+			if (chipIndex != -1) folder.IsToggledOpen = true;
+
+			while ((folder = CollectionHelper.GetParent(folders, folder)) != null)
+			{
+				folder.IsToggledOpen = true;
+			}
+
+			scrollToSelection = true;
+		}
+
+		static void ClampStarredSelection() => selectedStarredIndex = Mathf.Min(selectedStarredIndex, starredList.Count - 1);
+
+		// ---- Moving and deleting ----
+
+		static bool CanMoveSelectionTo(ChipCollection folder)
+		{
+			if (selectedChipIndex != -1) return folder != selectedFolder;
+			return !CollectionHelper.IsSameOrInside(folders, folder, selectedFolder) && folder != CollectionHelper.GetParent(folders, selectedFolder);
+		}
+
+		// Move selected chip or folder into the given folder (or to the top level if null)
+		static void MoveSelectionTo(ChipCollection folder)
+		{
+			mode = Mode.Browse;
+
+			if (selectedChipIndex == -1)
+			{
+				selectedFolder.Parent = folder?.Name;
+				ShowInFolders(selectedFolder, -1);
+			}
+			else
+			{
+				folder.Chips.Add(SelectedChipName);
+				selectedFolder.Chips.RemoveAt(selectedChipIndex);
+				ShowInFolders(folder, folder.Chips.Count - 1);
+			}
+		}
+
+		static void StartConfirmingDelete(string message, Color messageCol)
+		{
+			const int maxCharsPerLine = 57;
+			confirmMessage = UI.LineBreakByCharCount(message, maxCharsPerLine).TrimEnd();
+			confirmMessageCol = messageCol;
+			mode = Mode.ConfirmDelete;
+		}
+
+		static void DeleteSelectedChip()
+		{
+			project.DeleteChip(SelectedChipName);
+			displayedChip = null;
+
+			if (selectedFolder != null) selectedChipIndex = Mathf.Min(selectedChipIndex, selectedFolder.Chips.Count - 1);
+			ClampStarredSelection();
+		}
+
+		static void DeleteSelectedFolder()
+		{
+			ChipCollection parent = CollectionHelper.GetParent(folders, selectedFolder);
+			(parent ?? GetDefaultFolder()).Chips.AddRange(selectedFolder.Chips);
+
+			foreach (ChipCollection subfolder in CollectionHelper.GetChildren(folders, selectedFolder))
+			{
+				subfolder.Parent = parent?.Name;
+			}
+
+			project.SetStarred(selectedFolder.Name, false, true, false);
+			ClampStarredSelection();
+
+			int index = folders.IndexOf(selectedFolder);
+			folders.RemoveAt(index);
+			Select(parent ?? folders[Mathf.Max(0, index - 1)], -1);
 
 			project.SaveCurrentProjectDescription();
 		}
 
-		static ChipCollection GetDefaultCollection() => collections.FirstOrDefault(c => ChipDescription.NameMatch(c.Name, defaultOtherChipsCollectionName));
-
-		static bool ValidateCollectionNameInput(string name)
+		static void StartNamingFolder(Mode namingMode)
 		{
-			return name.Length <= 24;
+			mode = namingMode;
+			UI.GetInputFieldState(ID_NameInput).SetText(namingMode == Mode.RenameFolder ? selectedFolder.Name : string.Empty);
 		}
 
-		static bool IsValidCollectionName(string name)
+		static bool IsDefaultFolder(ChipCollection folder) => ChipDescription.NameMatch(folder.Name, DefaultFolderName);
+
+		static ChipCollection GetDefaultFolder() => CollectionHelper.Find(folders, DefaultFolderName);
+
+		// ---- Opening and closing ----
+
+		// Open the library with the given chip selected
+		public static void OpenAtChip(string chipName)
 		{
-			if (!ValidateCollectionNameInput(name)) return false;
+			chipToShowOnOpen = chipName;
+			UIDrawer.SetActiveMenu(UIDrawer.MenuType.ChipLibrary);
+		}
 
-			if (string.IsNullOrWhiteSpace(name)) return false;
+		public static void OnMenuOpened()
+		{
+			wasOpenedThisFrame = true;
+			mode = Mode.Browse;
+			displayedChip = null; // may have been modified since last time the menu was open, so needs to be refreshed
 
-			for (int i = 0; i < collections.Count; i++)
+			// Ensure the mandatory "OTHER" folder exists
+			if (GetDefaultFolder() == null) folders.Add(new ChipCollection(DefaultFolderName));
+
+			// Automatically add any chips not in a folder to the "OTHER" folder
+			HashSet<string> chipsInFolders = new(folders.SelectMany(c => c.Chips), ChipDescription.NameComparer);
+
+			foreach (ChipDescription chip in project.chipLibrary.allChips)
 			{
-				ChipCollection collection = collections[i];
-				if (i == selectedCollectionIndex) continue;
-
-				if (ChipDescription.NameMatch(collection.Name, name)) return false;
+				if (!chipsInFolders.Contains(chip.Name)) GetDefaultFolder().Chips.Add(chip.Name);
 			}
 
-			return true;
+			// Make sure selection is still valid
+			ClampStarredSelection();
+			if (!folders.Contains(selectedFolder)) Select(null, -1);
+			else selectedChipIndex = Mathf.Min(selectedChipIndex, selectedFolder.Chips.Count - 1);
+
+			if (chipToShowOnOpen != null)
+			{
+				foreach (ChipCollection folder in folders)
+				{
+					int chipIndex = folder.Chips.FindIndex(name => ChipDescription.NameMatch(name, chipToShowOnOpen));
+					if (chipIndex == -1) continue;
+
+					ShowInFolders(folder, chipIndex);
+					break;
+				}
+
+				chipToShowOnOpen = null;
+			}
 		}
 
-		static ButtonTheme GetButtonTheme(bool isCollection, bool isSelected) =>
-			isCollection
-				? isSelected ? ActiveUITheme.ChipLibraryCollectionToggleOn : ActiveUITheme.ChipLibraryCollectionToggleOff
-				: isSelected
-					? ActiveUITheme.ChipLibraryChipToggleOn
-					: ActiveUITheme.ChipLibraryChipToggleOff;
+		public static void Reset()
+		{
+			mode = Mode.Browse;
+			showStarred = false;
+			Select(null, -1);
+			selectedStarredIndex = -1;
+			chipToShowOnOpen = null;
+			displayedChip = null;
+			chipWithUnsavedChanges = null;
+		}
 
 		static void OpenChipIfConfirmed(bool confirm)
 		{
@@ -689,51 +957,89 @@ namespace DLS.Graphics
 
 		static void ExitLibrary()
 		{
+			StopTyping();
+			SaveModifiedChip();
 			project.UpdateAndSaveProjectDescription();
 			UIDrawer.SetActiveMenu(UIDrawer.MenuType.None);
 		}
 
-		static (string msg, bool warn) CreateDeleteConfirmationMessage(string chipName)
+		static (string message, bool warn) CreateDeleteChipMessage(string chipName)
 		{
 			List<string> parentNames = project.chipLibrary.GetDirectParentChips(chipName).Select(c => c.Name).ToList();
-			bool usedInCurrentChip = Project.ActiveProject.ViewedChip.GetSubchips().Any(s => s.Description.NameMatch(chipName));
+			bool usedInCurrentChip = project.ViewedChip.GetSubchips().Any(s => s.Description.NameMatch(chipName));
 
 			if (usedInCurrentChip)
 			{
-				parentNames.Remove(Project.ActiveProject.ViewedChip.ChipName);
+				parentNames.Remove(project.ViewedChip.ChipName);
 				parentNames.Insert(0, "the CURRENT CHIP");
 			}
 
 			string message = "Are you sure you want to delete this chip? ";
 			bool warn = parentNames.Count > 0;
 
-			if (Project.ActiveProject.ViewedChip.LastSavedDescription?.NameMatch(chipName) == true)
+			if (project.ViewedChip.LastSavedDescription?.NameMatch(chipName) == true)
 			{
 				message = "Are you sure you want to delete the chip that you are CURRENTLY EDITING? ";
 				warn = true;
 			}
 
-			if (parentNames.Count == 0) message += "It is not used anywhere.";
-			else message += CreateChipInUseWarningMessage(parentNames);
-
-			string formattedMessage = UI.LineBreakByCharCount(message, deleteMessageMaxCharsPerLine);
-			return (formattedMessage, warn);
-
-			string CreateChipInUseWarningMessage(List<string> chipsUsingCurrentChip)
+			message += parentNames.Count switch
 			{
-				int numUses = chipsUsingCurrentChip.Count;
-				string usage = "It is used by";
-				if (numUses == 1) return $"{usage} {FormatChipName(0)}.";
-				if (numUses == 2) return $"{usage} {FormatChipName(0)} and {FormatChipName(1)}.";
-				if (numUses > 2) return $"{usage} {FormatChipName(0)} and {numUses - 1} others.";
-				return string.Empty;
+				0 => "It is not used anywhere.",
+				1 => $"It is used by {FormatChipName(0)}.",
+				2 => $"It is used by {FormatChipName(0)} and {FormatChipName(1)}.",
+				_ => $"It is used by {FormatChipName(0)} and {parentNames.Count - 1} others."
+			};
 
-				string FormatChipName(int index)
-				{
-					bool useQuotes = !(index == 0 && usedInCurrentChip);
-					string formatted = useQuotes ? $"\"{chipsUsingCurrentChip[index]}\"" : chipsUsingCurrentChip[index];
-					return formatted;
-				}
+			return (message, warn);
+
+			string FormatChipName(int index) => index == 0 && usedInCurrentChip ? parentNames[index] : $"\"{parentNames[index]}\"";
+		}
+
+		// ---- Types ----
+
+		enum Mode
+		{
+			Browse,
+			CreateFolder,
+			CreateSubfolder,
+			RenameFolder,
+			Move,
+			ConfirmDelete
+		}
+
+		readonly struct Row
+		{
+			public readonly ChipCollection Folder;
+			public readonly int ChipIndex; // -1 if this row is for the folder itself
+			public readonly int Depth;
+
+			public Row(ChipCollection folder, int chipIndex, int depth)
+			{
+				Folder = folder;
+				ChipIndex = chipIndex;
+				Depth = depth;
+			}
+		}
+
+		// Strings are cached here to avoid allocating when drawing
+		struct PinTableEntry
+		{
+			public readonly int PinIndex;
+			public readonly string Number;
+			public string Name;
+			public readonly string Type;
+			public string Notes;
+			public float RowHeight;
+
+			public PinTableEntry(int pinIndex, int number, string name, string type)
+			{
+				PinIndex = pinIndex;
+				Number = number.ToString();
+				Name = name;
+				Type = type;
+				Notes = null;
+				RowHeight = ChipLibraryMenu.RowHeight;
 			}
 		}
 	}

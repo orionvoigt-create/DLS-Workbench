@@ -215,6 +215,50 @@ namespace DLS.Game
 			CameraController.NotifyChipNameChanged(saveChipDescription.Name);
 		}
 
+		// Change the name of a pin on a chip that has already been saved, and update everything that is currently displaying it.
+		// The chip is enlarged if the name doesn't fit (but will never be smaller than the given size). Note: the chip still needs to be written to its save file afterwards.
+		public void RenamePinOfSavedChip(ChipDescription chip, int pinID, string newName, Vector2 minSize)
+		{
+			Rename(chip);
+
+			foreach (DevChipInstance devChip in chipViewStack)
+			{
+				// Chip is open for editing (or viewing)
+				if (devChip.LastSavedDescription != null && devChip.LastSavedDescription.NameMatch(chip.Name))
+				{
+					if (devChip.LastSavedDescription != chip) Rename(devChip.LastSavedDescription);
+
+					foreach (DevPinInstance devPin in devChip.Elements.OfType<DevPinInstance>())
+					{
+						if (devPin.ID == pinID) devPin.Pin.Name = newName;
+					}
+				}
+
+				// Chip has been placed inside of the open chip
+				foreach (SubChipInstance subChip in devChip.GetSubchips())
+				{
+					if (!subChip.Description.NameMatch(chip.Name)) continue;
+					if (subChip.Description != chip) Rename(subChip.Description);
+					subChip.UpdatePinLayout();
+				}
+			}
+
+			void Rename(ChipDescription desc)
+			{
+				RenamePin(desc.InputPins);
+				RenamePin(desc.OutputPins);
+				desc.Size = Vector2.Max(minSize, PinLayoutHelper.CalculateMinChipSize(desc));
+			}
+
+			void RenamePin(PinDescription[] pins)
+			{
+				for (int i = 0; i < pins.Length; i++)
+				{
+					if (pins[i].ID == pinID) pins[i].Name = newName;
+				}
+			}
+		}
+
 		public bool ActiveChipHasUnsavedChanges()
 		{
 			// If chip has no last saved description, then has unsaved changes if any elements have been placed inside it
@@ -607,6 +651,12 @@ namespace DLS.Game
 		{
 			ChipCollection collection = description.ChipCollections[collectionIndex];
 			RenameStarred(nameNew, collection.Name, true, false);
+
+			foreach (ChipCollection other in description.ChipCollections)
+			{
+				if (other.Parent != null && ChipDescription.NameMatch(other.Parent, collection.Name)) other.Parent = nameNew;
+			}
+
 			collection.Name = nameNew;
 			collection.UpdateDisplayStrings();
 

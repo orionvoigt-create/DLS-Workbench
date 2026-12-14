@@ -358,7 +358,7 @@ namespace Seb.Vis.UI
 
 			if (IsRendering)
 			{
-				Vector2 textCentreLeft_ss = ss.centre + Vector2.right * (-ss.size.x / 2 + textPad * scale);
+				Vector2 textCentreLeft_ss = ss.centre + Vector2.right * (-ss.size.x / 2 + (textPad - state.scrollX) * scale);
 				Draw.Quad(ss.centre, ss.size, theme.bgCol);
 
 				// Focus input
@@ -455,6 +455,13 @@ namespace Seb.Vis.UI
 						if (InputHelper.CtrlIsHeld && InputHelper.IsKeyDownThisFrame(KeyCode.A)) state.SelectAll();
 					}
 				}
+
+				// Scroll sideways to keep caret in view if the text is too long to fit
+				float visibleWidth = size.x - textPad * 2;
+				float caretX = Draw.CalculateTextBoundsSize(state.text.AsSpan(0, state.cursorBeforeCharIndex), theme.fontSize, theme.font).x;
+				float maxScrollX = Mathf.Max(0, Draw.CalculateTextBoundsSize(state.text, theme.fontSize, theme.font).x - visibleWidth);
+				state.scrollX = state.focused ? Mathf.Min(Mathf.Clamp(state.scrollX, caretX - visibleWidth, caretX), maxScrollX) : 0;
+				textCentreLeft_ss.x = ss.centre.x - ss.size.x / 2 + (textPad - state.scrollX) * scale;
 
 				// Draw text
 				using (CreateMaskScope(centre, size))

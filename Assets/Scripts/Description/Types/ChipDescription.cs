@@ -1,4 +1,5 @@
 using System;
+using Newtonsoft.Json;
 using UnityEngine;
 
 namespace DLS.Description
@@ -13,6 +14,7 @@ namespace DLS.Description
 		public string DLSVersion;
 		public string Name;
 		public NameDisplayLocation NameLocation;
+		public PinLabelMode PinLabels;
 		public ChipType ChipType;
 		public Vector2 Size;
 		public Color Colour;
@@ -21,6 +23,10 @@ namespace DLS.Description
 		public SubChipDescription[] SubChips;
 		public WireDescription[] Wires;
 		public DisplayDescription[] Displays;
+
+		// What the chip does, in the player's own words (null if nothing has been written)
+		[JsonProperty(NullValueHandling = NullValueHandling.Ignore)]
+		public string Notes;
 
 		// ---- Convenience Functions ----
 		public bool HasDisplay() => Displays != null && Displays.Length > 0;
@@ -33,5 +39,13 @@ namespace DLS.Description
 		Centre,
 		Top,
 		Hidden
+	}
+
+	public enum PinLabelMode
+	{
+		Unset, // Chip was saved before this setting existed (replaced when the chip is loaded, see UpgradeHelper)
+		OnChip, // Names are printed on the chip next to each pin
+		OnChipNumbered, // Same as above, but with pin numbers as well
+		Popup // Names are not printed on the chip. Instead, they pop up next to it depending on the player's preferences
 	}
 }

@@ -23,7 +23,6 @@ namespace DLS.Game
 
 		public readonly uint[] InternalData;
 		public readonly bool IsBus;
-		public readonly Vector2 MinSize;
 
 		public readonly string MultiLineName;
 		public readonly PinInstance[] OutputPins;
@@ -40,11 +39,11 @@ namespace DLS.Game
 			Label = subChipDesc.Label;
 			IsBus = ChipTypeHelper.IsBusType(ChipType);
 			MultiLineName = CreateMultiLineName(description.Name);
-			MinSize = CalculateMinChipSize(description.InputPins, description.OutputPins, description.Name);
 
 			InputPins = CreatePinInstances(description.InputPins, true);
 			OutputPins = CreatePinInstances(description.OutputPins, false);
 			AllPins = InputPins.Concat(OutputPins).ToArray();
+			UpdatePinLayout();
 			LoadOutputPinColours(subChipDesc.OutputPinColourInfo);
 
 			// Displays
@@ -86,8 +85,6 @@ namespace DLS.Game
 					pins[i] = new PinInstance(desc, address, this, !isInputPin);
 				}
 
-				CalculatePinLayout(pins);
-
 				return pins;
 			}
 		}
@@ -95,6 +92,9 @@ namespace DLS.Game
 		public int LinkedBusPairID => IsBus ? (int)InternalData[0] : -1;
 		public bool BusIsFlipped => IsBus && InternalData.Length > 1 && InternalData[1] == 1;
 		public Vector2 Size => Description.Size;
+		public Vector2 MinSize => PinLayoutHelper.CalculateMinChipSize(Description);
+		public bool HasPrintedPinNames { get; private set; }
+		public PinLayoutHelper.LabelInsets LabelInsets { get; private set; }
 		public Vector2 Position { get; set; }
 
 		public Vector2 MoveStartPosition { get; set; }
@@ -112,9 +112,16 @@ namespace DLS.Game
 		{
 			get
 			{
-				if (InputPins.Length != 0) return InputPins[0].GetWorldPos();
-				if (OutputPins.Length != 0) return OutputPins[0].GetWorldPos();
-				return Position;
+				if (AllPins.Length == 0) return Position;
+
+				// Wires leave horizontally from pins on the left/right edges, and vertically from pins on the top/bottom edges.
+				// So, we want the former to be aligned with the grid on the y axis, and the latter on the x axis.
+				Vector2 snapPoint = AllPins[0].GetWorldPos();
+				PinInstance verticalEdgePin = Array.Find(AllPins, p => p.IsOnVerticalEdge);
+				PinInstance horizontalEdgePin = Array.Find(AllPins, p => !p.IsOnVerticalEdge);
+				if (verticalEdgePin != null) snapPoint.y = verticalEdgePin.GetWorldPos().y;
+				if (horizontalEdgePin != null) snapPoint.x = horizontalEdgePin.GetWorldPos().x;
+				return snapPoint;
 			}
 		}
 
@@ -134,47 +141,22 @@ namespace DLS.Game
 			InternalData[0] = c;
 		}
 
+		// Update pins to match the layout, names, and label settings currently stored in the chip description
 		public void UpdatePinLayout()
 		{
-			CalculatePinLayout(InputPins);
-			CalculatePinLayout(OutputPins);
-		}
+			PinLayoutHelper.PinPlacement[] placements = PinLayoutHelper.CalculateLayout(Description);
+			int[] pinNumbers = Description.PinLabels == PinLabelMode.OnChipNumbered ? PinLayoutHelper.CalculatePinNumbers(placements) : null;
 
-		void CalculatePinLayout(PinInstance[] pins)
-		{
-			// If only one pin, it should be placed in the centre
-			if (pins.Length == 1)
+			for (int i = 0; i < AllPins.Length; i++)
 			{
-				pins[0].LocalPosY = 0;
-				return;
+				AllPins[i].Name = PinLayoutHelper.GetPin(Description, i).Name;
+				AllPins[i].Side = placements[i].Side;
+				AllPins[i].EdgeOffset = placements[i].EdgeOffset;
+				AllPins[i].NumberLabel = pinNumbers?[i].ToString();
 			}
 
-			float chipTop = Size.y / 2;
-			float startY = chipTop;
-
-			(float chipHeight, float[] pinGridY) info = CalculateDefaultPinLayout(pins.Select(s => s.bitCount).ToArray());
-
-			// ---- First pass: layout pins without any spacing between them ----
-			for (int i = 0; i < pins.Length; i++)
-			{
-				PinInstance pin = pins[i];
-
-				float pinGridY = info.pinGridY[i];
-				pin.LocalPosY = startY + pinGridY * DrawSettings.GridSize;
-			}
-
-
-			// ---- Second pass: evenly distribute the remaining space between the pins ----
-			float spaceRemaining = Size.y - info.chipHeight;
-
-			if (spaceRemaining > 0)
-			{
-				float spacingBetweenPins = spaceRemaining / (pins.Length - 1);
-				for (int i = 1; i < pins.Length; i++)
-				{
-					pins[i].LocalPosY -= spacingBetweenPins * i;
-				}
-			}
+			HasPrintedPinNames = PinLayoutHelper.ShouldPrintPinNames(Description);
+			LabelInsets = PinLayoutHelper.CalculateLabelInsets(Description);
 		}
 
 		// Min chip height based on input and output pins
@@ -194,13 +176,7 @@ namespace DLS.Game
 
 			for (int i = 0; i < pins.Length; i++)
 			{
-				PinBitCount pinBitCount = pins[i];
-				int pinGridHeight = pinBitCount switch
-				{
-					PinBitCount.Bit1 => 2,
-					PinBitCount.Bit4 => 3,
-					_ => 4
-				};
+				int pinGridHeight = PinLayoutHelper.PinCellCount(pins[i]);
 
 				pinGridYVals[i] = gridY - pinGridHeight / 2f;
 				gridY -= pinGridHeight;
@@ -265,27 +241,32 @@ namespace DLS.Game
 
 		Bounds2D CreateBoundingBox(float pad)
 		{
-			float pinWidthPad = 0;
-			float offsetX = 0;
+			Vector2 halfSize = (Size + Vector2.one * (DrawSettings.ChipOutlineWidth + pad)) / 2;
+			Vector2 min = Position - halfSize;
+			Vector2 max = Position + halfSize;
+
+			// Extend bounds on the sides that have pins sticking out
 			bool inputsHidden = ChipTypeHelper.IsBusOriginType(ChipType);
-			float flipX = BusIsFlipped ? -1 : 1;
+			bool left = false, right = false, top = false, bottom = false;
 
-			if (InputPins.Length > 0 && !inputsHidden)
+			foreach (PinInstance pin in AllPins)
 			{
-				pinWidthPad += DrawSettings.PinRadius;
-				offsetX -= DrawSettings.PinRadius / 2 * flipX;
+				if (inputsHidden && !pin.IsSourcePin) continue;
+				left |= pin.Side == PinSide.Left;
+				right |= pin.Side == PinSide.Right;
+				top |= pin.Side == PinSide.Top;
+				bottom |= pin.Side == PinSide.Bottom;
 			}
 
-			if (OutputPins.Length > 0)
-			{
-				pinWidthPad += DrawSettings.PinRadius;
-				offsetX += DrawSettings.PinRadius / 2 * flipX;
-			}
+			if (left) min.x -= DrawSettings.PinRadius;
+			if (right) max.x += DrawSettings.PinRadius;
+			if (top) max.y += DrawSettings.PinRadius;
+			if (bottom) min.y -= DrawSettings.PinRadius;
 
-			Vector2 padFinal = new(pinWidthPad + DrawSettings.ChipOutlineWidth + pad, DrawSettings.ChipOutlineWidth + pad);
-			return Bounds2D.CreateFromCentreAndSize(Position + Vector2.right * offsetX, Size + padFinal);
+			return new Bounds2D(min, max);
 		}
 
+		// Min size for a chip with the classic pin layout, and no on-chip pin labels (otherwise see PinLayoutHelper.CalculateMinChipSize)
 		public static Vector2 CalculateMinChipSize(PinDescription[] inputPins, PinDescription[] outputPins, string unformattedName)
 		{
 			float minHeightForPins = MinChipHeightForPins(inputPins, outputPins);
@@ -314,7 +295,7 @@ namespace DLS.Game
 		}
 
 		// Split chip name into two lines (if contains a space character)
-		static string CreateMultiLineName(string name)
+		public static string CreateMultiLineName(string name)
 		{
 			// If name is short, or contains no spaces, then just keep on single line
 			if (name.Length <= 6 || !name.Contains(' ')) return name;

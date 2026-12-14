@@ -19,9 +19,12 @@ namespace DLS.Game
 		public uint State; // sim state
 		public uint PlayerInputState; // dev input pins only
 		public PinColour Colour;
-		bool faceRight;
-		public float LocalPosY;
 		public string Name;
+
+		// Edge of the parent chip that this pin is on, and its offset from the centre of that edge
+		public PinSide Side;
+		public float EdgeOffset;
+		public string NumberLabel; // Null if pin numbers aren't displayed
 
 
 		public PinInstance(PinDescription desc, PinAddress address, IMoveable parent, bool isSourcePin)
@@ -34,11 +37,15 @@ namespace DLS.Game
 			Colour = desc.Colour;
 
 			IsBusPin = parent is SubChipInstance subchip && subchip.IsBus;
-			faceRight = isSourcePin;
+			Side = isSourcePin ? PinSide.Right : PinSide.Left;
 			PinState.SetAllDisconnected(ref State);
 		}
 
-		public Vector2 ForwardDir => faceRight ? Vector2.right : Vector2.left;
+		// What the player has written about this pin in the library (null if nothing)
+		public string Notes => parent is SubChipInstance subChip ? PinLayoutHelper.GetPin(subChip.Description, Array.IndexOf(subChip.AllPins, this)).Notes : null;
+
+		public bool IsOnVerticalEdge => PinLayoutHelper.IsVerticalEdge(Side);
+		public Vector2 ForwardDir => PinLayoutHelper.GetOutwardDir(Side);
 
 
 		public Vector2 GetWorldPos()
@@ -49,11 +56,10 @@ namespace DLS.Game
 					return devPin.PinPosition;
 				case SubChipInstance subchip:
 				{
-					Vector2 chipSize = subchip.Size;
-					Vector2 chipPos = subchip.Position;
-
-					float xLocal = (chipSize.x / 2 + DrawSettings.ChipOutlineWidth / 2 - DrawSettings.SubChipPinInset) * (faceRight ? 1 : -1);
-					return chipPos + new Vector2(xLocal, LocalPosY);
+					Vector2 edgeDst = subchip.Size / 2 + Vector2.one * (DrawSettings.ChipOutlineWidth / 2 - DrawSettings.SubChipPinInset);
+					Vector2 edgeCentre = Vector2.Scale(ForwardDir, edgeDst);
+					Vector2 offsetAlongEdge = IsOnVerticalEdge ? new Vector2(0, EdgeOffset) : new Vector2(EdgeOffset, 0);
+					return subchip.Position + edgeCentre + offsetAlongEdge;
 				}
 				default:
 					throw new Exception("Parent type not supported");
@@ -62,7 +68,7 @@ namespace DLS.Game
 
 		public void SetBusFlip(bool flipped)
 		{
-			faceRight = IsSourcePin ^ flipped;
+			Side = IsSourcePin ^ flipped ? PinSide.Right : PinSide.Left;
 		}
 
 		public Color GetColLow() => DrawSettings.ActiveTheme.StateLowCol[(int)Colour];

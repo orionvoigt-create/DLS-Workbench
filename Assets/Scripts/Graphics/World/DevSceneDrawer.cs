@@ -7,6 +7,7 @@ using Seb.Helpers;
 using Seb.Types;
 using Seb.Vis;
 using Seb.Vis.Text.Rendering;
+using Seb.Vis.UI;
 using UnityEngine;
 using static DLS.Graphics.DrawSettings;
 using ChipTypeHelper = DLS.Description.ChipTypeHelper;
@@ -105,7 +106,8 @@ namespace DLS.Graphics
 				}
 				else if (element is SubChipInstance subchip)
 				{
-					if (drawAllSubchipPinNames)
+					// (if names are printed on the chip itself then there's no need to display them again)
+					if (drawAllSubchipPinNames && !subchip.HasPrintedPinNames)
 					{
 						foreach (PinInstance subChipPin in subchip.AllPins)
 						{
@@ -121,10 +123,18 @@ namespace DLS.Graphics
 			if (InteractionState.ElementUnderMouse is PinInstance highlightedPin && controller.CanInteractWithPin)
 			{
 				bool drawHighlightedPinName = false;
-				drawHighlightedPinName |= highlightedPin.parent is SubChipInstance && Project.ActiveProject.description.Prefs_ChipPinNamesDisplayMode == PreferencesMenu.DisplayMode_OnHover;
+				drawHighlightedPinName |= highlightedPin.parent is SubChipInstance { HasPrintedPinNames: false } && Project.ActiveProject.description.Prefs_ChipPinNamesDisplayMode == PreferencesMenu.DisplayMode_OnHover;
 				drawHighlightedPinName |= highlightedPin.parent is DevPinInstance && Project.ActiveProject.description.Prefs_MainPinNamesDisplayMode == PreferencesMenu.DisplayMode_OnHover;
 
-				if (drawHighlightedPinName)
+				// If player has written something about this pin, show that as well
+				string notes = highlightedPin.Notes;
+
+				if (!string.IsNullOrEmpty(notes))
+				{
+					Draw.StartLayer(Vector2.zero, 1, false);
+					DrawPinNotes(highlightedPin, notes);
+				}
+				else if (drawHighlightedPinName)
 				{
 					Draw.StartLayer(Vector2.zero, 1, false);
 					DrawPinLabel(highlightedPin);
@@ -195,14 +205,73 @@ namespace DLS.Graphics
 			string text = pin.Name;
 			if (string.IsNullOrWhiteSpace(text)) return;
 
-			const float offsetX = PinRadius + 0.05f;
+			const float offset = PinRadius + 0.05f;
 			FontType font = FontBold;
 
 			Vector2 size = Draw.CalculateTextBoundsSize(text, FontSizePinLabel, font) + LabelBackgroundPadding;
-			Vector2 centre = pin.GetWorldPos() + pin.ForwardDir * (size.x / 2 + offsetX);
+			Vector2 centre = pin.GetWorldPos() + pin.ForwardDir * (size.x / 2 + offset);
 
-			Draw.Quad(centre, size, ActiveTheme.PinLabelCol);
-			Draw.Text(font, text, FontSizePinLabel, centre, Anchor.TextFirstLineCentre, Color.white);
+			if (pin.IsOnVerticalEdge)
+			{
+				Draw.Quad(centre, size, ActiveTheme.PinLabelCol);
+				Draw.Text(font, text, FontSizePinLabel, centre, Anchor.TextFirstLineCentre, Color.white);
+			}
+			else
+			{
+				Draw.Quad(centre, new Vector2(size.y, size.x), ActiveTheme.PinLabelCol);
+				Draw.TextVertical(font, text, FontSizePinLabel, centre, Anchor.TextFirstLineCentre, Color.white);
+			}
+		}
+
+		// Draw box next to pin containing its name, along with the player's notes about it
+		static void DrawPinNotes(PinInstance pin, string notes)
+		{
+			const float offset = PinRadius + 0.05f;
+			const float lineSpacing = 0.05f;
+			const int maxCharsPerLine = 30;
+
+			string text = UI.LineBreakByCharCount(notes, maxCharsPerLine).TrimEnd();
+			Vector2 nameSize = string.IsNullOrWhiteSpace(pin.Name) ? Vector2.zero : Draw.CalculateTextBoundsSize(pin.Name, FontSizePinLabel, FontBold) + Vector2.up * lineSpacing;
+			Vector2 textSize = Draw.CalculateTextBoundsSize(text, FontSizeOnChipPinLabel, FontRegular);
+
+			Vector2 size = new Vector2(Mathf.Max(nameSize.x, textSize.x), nameSize.y + textSize.y) + LabelBackgroundPadding * 1.5f;
+			Vector2 centre = pin.GetWorldPos() + Vector2.Scale(pin.ForwardDir, size / 2 + Vector2.one * offset);
+
+			// Keep inside of the screen
+			Camera cam = InputHelper.WorldCam;
+			Vector2 maxOffset = Vector2.Max(Vector2.zero, new Vector2(cam.orthographicSize * cam.aspect, cam.orthographicSize) - size / 2);
+			Vector2 camPos = cam.transform.position;
+			centre = camPos + Vector2.Max(-maxOffset, Vector2.Min(maxOffset, centre - camPos));
+
+			Vector2 textTopLeft = centre + new Vector2(-size.x, size.y) / 2 + new Vector2(LabelBackgroundPadding.x, -LabelBackgroundPadding.y) * 0.75f;
+			Draw.Quad(centre, size, new Color(0, 0, 0, 0.9f));
+			Draw.Text(FontBold, pin.Name, FontSizePinLabel, textTopLeft, Anchor.TopLeft, Color.white);
+			Draw.Text(FontRegular, text, FontSizeOnChipPinLabel, textTopLeft + Vector2.down * nameSize.y, Anchor.TopLeft, new Color(0.8f, 0.8f, 0.8f));
+		}
+
+		// Draw names (and optionally numbers) of pins inside the body of the chip, right next to each pin
+		static void DrawOnChipPinLabels(SubChipInstance chip, Color col)
+		{
+			Color numberCol = new(col.r, col.g, col.b, 0.6f);
+
+			foreach (PinInstance pin in chip.AllPins)
+			{
+				// Inner edge of chip body at the location of this pin
+				Vector2 edge = pin.GetWorldPos() - pin.ForwardDir * (ChipOutlineWidth / 2 - SubChipPinInset);
+				Vector2 pos = edge - pin.ForwardDir * OnChipPinLabelPadding;
+
+				// Text starts at the edge for pins on the left/bottom, and ends at the edge for pins on the right/top
+				Anchor anchor = pin.Side is PinSide.Left or PinSide.Bottom ? Anchor.TextCentreLeft : Anchor.TextCentreRight;
+
+				DrawLabel(pin.NumberLabel, FontSizePinNumber, pos, numberCol);
+				DrawLabel(pin.Name, FontSizeOnChipPinLabel, pos - pin.ForwardDir * chip.LabelInsets.NumberColumn, col);
+
+				void DrawLabel(string text, float fontSize, Vector2 labelPos, Color labelCol)
+				{
+					if (pin.IsOnVerticalEdge) Draw.Text(FontBold, text, fontSize, labelPos, anchor, labelCol);
+					else Draw.TextVertical(FontBold, text, fontSize, labelPos, anchor, labelCol);
+				}
+			}
 		}
 
 		public static void DrawSubChipLabel(SubChipInstance chip)
@@ -278,7 +347,9 @@ namespace DLS.Graphics
 			// Use low grey text col for chips with close to zero saturation (I think it maybe looks better, but not quite sure...)
 			float sat = ColHelper.Saturation(chipCol);
 			Color textColLowSat = useBlackText ? ColHelper.Darken(chipCol, 0.5f) : ColHelper.Brighten(chipCol, 0.25f);
-			nameTextCol = Color.Lerp(textColLowSat, nameTextCol, Mathf.InverseLerp(0, 0.1f, sat));
+			bool hasOnChipPinLabels = subchip.HasPrintedPinNames;
+			// (pin names are small though, so if those are displayed then always use high contrast to keep them readable)
+			if (!hasOnChipPinLabels) nameTextCol = Color.Lerp(textColLowSat, nameTextCol, Mathf.InverseLerp(0, 0.1f, sat));
 
 
 			// Draw pins
@@ -305,22 +376,30 @@ namespace DLS.Graphics
 				}
 			}
 
+			// Draw pin names
+			if (hasOnChipPinLabels) DrawOnChipPinLabels(subchip, nameTextCol);
+
 			// Draw name
 			if (isKeyChip || desc.NameLocation != NameDisplayLocation.Hidden)
 			{
+				// Region of chip that is not taken up by pin names
+				PinLayoutHelper.LabelInsets insets = subchip.LabelInsets;
+				Vector2 nameRegionCentre = pos + new Vector2(insets.Left - insets.Right, insets.Bottom - insets.Top) / 2;
+				Vector2 nameRegionSize = subchip.Size - new Vector2(insets.Left + insets.Right, insets.Bottom + insets.Top);
+
 				// Display on single line if name fits comfortably, otherwise use 'formatted' version (split across multiple lines)
 				string displayName = isKeyChip ? subchip.activationKeyString : subchip.MultiLineName;
-				if (Draw.CalculateTextBoundsSize(subchip.Description.Name, FontSizeChipName, FontBold).x < subchip.Size.x - PinRadius * 2.5f)
+				if (Draw.CalculateTextBoundsSize(subchip.Description.Name, FontSizeChipName, FontBold).x < nameRegionSize.x - PinRadius * 2.5f)
 				{
 					displayName = subchip.Description.Name;
 				}
 
 				bool nameCentre = desc.NameLocation == NameDisplayLocation.Centre || isKeyChip;
 				Anchor textAnchor = nameCentre ? Anchor.TextCentre : Anchor.CentreTop;
-				Vector2 textPos = nameCentre ? pos : pos + Vector2.up * (subchip.Size.y / 2 - GridSize / 2);
+				Vector2 textPos = nameCentre ? nameRegionCentre : nameRegionCentre + Vector2.up * (nameRegionSize.y / 2 - GridSize / 2);
 
 				// Draw background band behind text if placed at top (so it doesn't look out of place..)
-				if (desc.NameLocation == NameDisplayLocation.Top)
+				if (desc.NameLocation == NameDisplayLocation.Top && !hasOnChipPinLabels)
 				{
 					Color bgBandCol = GetChipDisplayBorderCol(chipCol);
 					Vector2 topLeft = pos + new Vector2(-desc.Size.x / 2, desc.Size.y / 2);
@@ -445,6 +524,9 @@ namespace DLS.Graphics
 			return bounds;
 		}
 
+
+		public static float CalculateOnChipPinLabelWidth(string name) => Draw.CalculateTextBoundsSize(name, FontSizeOnChipPinLabel, FontBold).x;
+		public static float CalculatePinNumberWidth(string number) => Draw.CalculateTextBoundsSize(number, FontSizePinNumber, FontBold).x;
 
 		public static Vector2 CalculateChipNameBounds(string name) => Draw.CalculateTextBoundsSize(name, FontSizeChipName, FontBold, ChipNameLineSpacing);
 
@@ -873,10 +955,10 @@ namespace DLS.Graphics
 		static void DrawMultiBitPin(PinInstance pin)
 		{
 			Vector2 pinPos = pin.GetWorldPos();
-			Vector2 pinSelectionBoundsPos = pinPos + Vector2.right * ((pin.IsSourcePin ? 1 : -1) * 0.02f);
+			Vector2 pinSelectionBoundsPos = pinPos + pin.ForwardDir * 0.02f;
 			const float pinWidth = PinRadius * 2 * 0.95f;
 			float pinHeight = SubChipInstance.PinHeightFromBitCount(pin.bitCount);
-			Vector2 pinSize = new(pinWidth, pinHeight);
+			Vector2 pinSize = pin.IsOnVerticalEdge ? new Vector2(pinWidth, pinHeight) : new Vector2(pinHeight, pinWidth);
 
 			bool mouseOverPin = !InteractionState.MouseIsOverUI && InputHelper.MouseInsideBounds_World(pinSelectionBoundsPos, pinSize);
 

@@ -1,5 +1,6 @@
 using DLS.Description;
 using DLS.Game;
+using DLS.Graphics;
 using UnityEngine;
 
 namespace DLS.SaveSystem
@@ -23,9 +24,34 @@ namespace DLS.SaveSystem
 					UpdateChipPre_2_1_5(chipDesc);
 					chipDesc.DLSVersion = version_2_1_4.ToString();
 				}
+
+				if (chipDesc.PinLabels == PinLabelMode.Unset) UpdateChipWithoutPinLabels(chipDesc);
 			}
 		}
 
+		// Print pin names on chips that were saved before there was a setting for it
+		static void UpdateChipWithoutPinLabels(ChipDescription chipDesc)
+		{
+			UseNotesAsNames(chipDesc.InputPins, PinLayoutHelper.DefaultInputPinName);
+			UseNotesAsNames(chipDesc.OutputPins, PinLayoutHelper.DefaultOutputPinName);
+
+			// (a display would most likely cover up the names)
+			chipDesc.PinLabels = chipDesc.HasDisplay() ? PinLabelMode.Popup : PinLabelMode.OnChip;
+			chipDesc.Size = Vector2.Max(chipDesc.Size, PinLayoutHelper.CalculateMinChipSize(chipDesc));
+
+			// The library used to only have a text field for the notes of a pin, and not for its name.
+			// So, if a pin still has the default name but also has some (short) notes, then those are most likely intended to be the name.
+			static void UseNotesAsNames(PinDescription[] pins, string defaultName)
+			{
+				for (int i = 0; i < pins.Length; i++)
+				{
+					if (pins[i].Name != defaultName || string.IsNullOrWhiteSpace(pins[i].Notes) || !PinEditMenu.ValidatePinNameInput(pins[i].Notes)) continue;
+
+					pins[i].Name = pins[i].Notes;
+					pins[i].Notes = null;
+				}
+			}
+		}
 
 		static void UpdateChipPre_2_1_5(ChipDescription chipDesc)
 		{

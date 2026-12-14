@@ -137,7 +137,7 @@ Shader "Vis/Draw"
                     float2 vertexLocal = v.vertex.xy * (size + antialisingPadding);
                     worldVertPos = float3(worldCentre + vertexLocal, 0);
                     o.posLocal = vertexLocal;
-                    o.sizeData = radius;
+                    o.sizeData = radius * LayerScale;
 
                     if (instance.type == POINT_OUTLINE_TYPE)
                     {
@@ -152,7 +152,7 @@ Shader "Vis/Draw"
                     float2 vertexLocal = v.vertex.xy * (size + antialisingPadding);
                     worldVertPos = float3(worldCentre + vertexLocal, 0);
                     o.posLocal = vertexLocal;
-                    o.sizeData = instance.b.xy;
+                    o.sizeData = instance.b.xy * LayerScale;
 
                     if (instance.type == 4) o.col = instance.param; // Override col to store hue value
                 }

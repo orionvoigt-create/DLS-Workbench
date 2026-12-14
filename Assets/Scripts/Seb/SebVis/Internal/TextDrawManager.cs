@@ -38,13 +38,14 @@ namespace Seb.Vis
 			for (int i = startIndex; i < startIndex + count; i++)
 			{
 				TextDrawData data = allDrawData[i];
-				TextRenderer.LayoutSettings layoutSettings = new(data.fontSize * layerInfo.scale, data.lineSpacing * layerInfo.scale, 1 * layerInfo.scale, 1 * layerInfo.scale);
-				Vector2 pos = data.pos + layerInfo.offset;
-				Vector2 maskMin = data.maskMin + layerInfo.offset;
-				Vector2 maskMax = data.maskMax + layerInfo.offset;
+				// Apply layer transformation in the same way as it's done for shapes (note: spacing values are relative to the font size, so don't need to be scaled)
+				TextRenderer.LayoutSettings layoutSettings = new(data.fontSize * layerInfo.scale, data.lineSpacing, 1, 1);
+				Vector2 pos = data.pos * layerInfo.scale + layerInfo.offset;
+				Vector2 maskMin = data.maskMin * layerInfo.scale + layerInfo.offset;
+				Vector2 maskMax = data.maskMax * layerInfo.scale + layerInfo.offset;
 
 				ReadOnlySpan<char> text = data.useCharArray ? data.charArray.AsSpan(0, data.textLength) : data.text.AsSpan();
-				renderer.AddTextGroup(text, data.fontData, layoutSettings, pos, data.col, layerInfo.useScreenSpace, maskMin, maskMax, data.anchor);
+				renderer.AddTextGroup(text, data.fontData, layoutSettings, pos, data.col, layerInfo.useScreenSpace, maskMin, maskMax, data.anchor, data.vertical);
 			}
 
 			renderer.Render(cmd);

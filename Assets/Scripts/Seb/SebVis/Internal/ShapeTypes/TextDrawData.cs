@@ -19,9 +19,11 @@ namespace Seb.Vis.Internal
 		public readonly Color col;
 		public readonly Vector2 maskMin;
 		public readonly Vector2 maskMax;
+		public readonly bool vertical;
 
-		public TextDrawData(FontData fontData, string text, float fontSize, float lineSpacing, Vector2 pos, Anchor anchor, Color col, Vector2 maskMin, Vector2 maskMax)
+		public TextDrawData(FontData fontData, string text, float fontSize, float lineSpacing, Vector2 pos, Anchor anchor, Color col, Vector2 maskMin, Vector2 maskMax, bool vertical = false)
 		{
+			this.vertical = vertical;
 			this.text = text;
 			charArray = null;
 			useCharArray = false;
@@ -39,6 +41,7 @@ namespace Seb.Vis.Internal
 
 		public TextDrawData(FontData fontData, char[] text, int textLength, float fontSize, float lineSpacing, Vector2 pos, Anchor anchor, Color col, Vector2 maskMin, Vector2 maskMax)
 		{
+			vertical = false;
 			this.text = string.Empty;
 			charArray = text;
 			useCharArray = true;

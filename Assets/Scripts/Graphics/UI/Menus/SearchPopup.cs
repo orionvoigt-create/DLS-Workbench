@@ -148,15 +148,21 @@ namespace DLS.Graphics
 			HashSet<string> startsWith_Lenient = new(allChipNames.Where(s => LenientString(s).StartsWith(searchString_Lenient, ChipDescription.NameComparison)));
 			// Priority 3) exact match from anywhere in name
 			HashSet<string> contains = new(allChipNames.Where(s => s.Contains(searchString, ChipDescription.NameComparison)));
+			// Priority 4) match from anywhere in the chip's description
+			HashSet<string> notesContains = new(allChipNames.Where(s => Project.ActiveProject.chipLibrary.GetChipDescription(s).Notes?.Contains(searchString, ChipDescription.NameComparison) == true));
 			// Todo: fuzzy search?
 
 			startsWith_Lenient.ExceptWith(startsWith);
 			contains.ExceptWith(startsWith);
 			contains.ExceptWith(startsWith_Lenient);
+			notesContains.ExceptWith(startsWith);
+			notesContains.ExceptWith(startsWith_Lenient);
+			notesContains.ExceptWith(contains);
 
 			List<string> all = ToSortedList(startsWith);
 			all.AddRange(ToSortedList(startsWith_Lenient));
 			all.AddRange(ToSortedList(contains));
+			all.AddRange(ToSortedList(notesContains));
 			filteredChipNames = all.ToArray();
 
 			static string LenientString(string s)

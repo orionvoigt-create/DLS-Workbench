@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using DLS.Description;
 using DLS.Game;
 using Seb.Helpers;
@@ -45,6 +46,8 @@ namespace DLS.Graphics
 		static int toggleMenuFrame;
 		static int collectionInteractFrame;
 		static ChipCollection activeCollection;
+		static ChipCollection popupCollection; // either the active collection, or one that's nested inside of it
+		static readonly List<PopupItem> popupItems = new();
 		static Vector2 collectionPopupBottomLeft;
 		static Bounds2D barBounds_ScreenSpace;
 
@@ -220,6 +223,7 @@ namespace DLS.Graphics
 							{
 								collectionPopupBottomLeft = new Vector2(UI.PrevBounds.Left, barHeight);
 								activeCollection = newActiveCollection == activeCollection ? null : newActiveCollection;
+								popupCollection = activeCollection;
 								collectionInteractFrame = Time.frameCount;
 								closeActiveCollectionMultiModeExit = false;
 							}
@@ -250,12 +254,15 @@ namespace DLS.Graphics
 
 		static void DrawCollectionsPopup()
 		{
-			if (activeCollection == null || activeCollection.Chips.Count <= 0) return;
+			if (activeCollection == null) return;
+
+			CreatePopupItems();
+			if (popupItems.Count == 0) return;
 
 			DrawSettings.UIThemeDLS theme = DrawSettings.ActiveUITheme;
 			Project project = Project.ActiveProject;
 
-			int firstButtonIndex = activeCollection.Chips.Count - 1;
+			int firstButtonIndex = popupItems.Count - 1;
 			int pressedIndex = -1;
 			Vector2 layoutOrigin = collectionPopupBottomLeft + new Vector2(0, 0);
 			bool expandLeft = layoutOrigin.x > UI.HalfWidth;
@@ -274,8 +281,7 @@ namespace DLS.Graphics
 
 					for (int i = firstButtonIndex; i >= 0; i--)
 					{
-						string chipName = activeCollection.Chips[i];
-						UI.Button(chipName, DrawSettings.ActiveUITheme.ChipButton, buttonLayoutPos, new Vector2(0, buttonHeight), false, true, false, Anchor.BottomLeft, false, 0);
+						UI.Button(popupItems[i].Label, DrawSettings.ActiveUITheme.ChipButton, buttonLayoutPos, new Vector2(0, buttonHeight), false, true, false, Anchor.BottomLeft, false, 0);
 						buttonLayoutPos = UI.PrevBounds.TopLeft + Vector2.up * buttonSpacing;
 
 						// Stop if approaching top of screen (we'll draw the rest of the collection starting on a new line)
@@ -306,9 +312,13 @@ namespace DLS.Graphics
 
 			if (!openedContextMenu)
 			{
-				if (pressedIndex != -1)
+				if (pressedIndex != -1 && popupItems[pressedIndex].Collection != null)
 				{
-					project.controller.StartPlacing(project.chipLibrary.GetChipDescription(activeCollection.Chips[pressedIndex]));
+					popupCollection = popupItems[pressedIndex].Collection;
+				}
+				else if (pressedIndex != -1)
+				{
+					project.controller.StartPlacing(project.chipLibrary.GetChipDescription(popupItems[pressedIndex].Label));
 					if (KeyboardShortcuts.MultiModeHeld)
 					{
 						closeActiveCollectionMultiModeExit = true;
@@ -325,6 +335,29 @@ namespace DLS.Graphics
 			}
 		}
 
+		// Popup contains all nested collections, followed by all chips.
+		// If currently looking inside a nested collection, there's also a button at the very bottom for going back to its parent.
+		static void CreatePopupItems()
+		{
+			List<ChipCollection> allCollections = Project.ActiveProject.description.ChipCollections;
+			popupItems.Clear();
+
+			foreach (ChipCollection nested in CollectionHelper.GetChildren(allCollections, popupCollection))
+			{
+				popupItems.Add(new PopupItem(nested.BottomBarName_Enter, nested));
+			}
+
+			foreach (string chipName in popupCollection.Chips)
+			{
+				popupItems.Add(new PopupItem(chipName, null));
+			}
+
+			if (popupCollection != activeCollection)
+			{
+				popupItems.Add(new PopupItem(popupCollection.BottomBarName_Back, CollectionHelper.GetParent(allCollections, popupCollection)));
+			}
+		}
+
 		static int DrawCollectionsPopupPartial(Vector2 bottomLeftCurr, float maxWidth, int startIndex, int count, ref bool openedContextMenu)
 		{
 			int pressedIndex = -1;
@@ -337,15 +370,16 @@ namespace DLS.Graphics
 			for (int i = startIndex; i >= endIndex; i--)
 			{
 				const float offsetX = 0.55f;
-				string chipName = activeCollection.Chips[i];
-				bool enabled = viewedChip.CanAddSubchip(chipName);
-				if (UI.Button(chipName, theme, bottomLeftCurr, new Vector2(maxWidth, buttonHeight), enabled, false, false, Anchor.BottomLeft, true, offsetX, ignoreInputs))
+				PopupItem item = popupItems[i];
+				bool isChip = item.Collection == null;
+				bool enabled = !isChip || viewedChip.CanAddSubchip(item.Label);
+				if (UI.Button(item.Label, theme, bottomLeftCurr, new Vector2(maxWidth, buttonHeight), enabled, false, false, Anchor.BottomLeft, true, offsetX, ignoreInputs))
 				{
 					pressedIndex = i;
 				}
-				else if (InputHelper.IsMouseDownThisFrame(MouseButton.Right) && UI.MouseInsideBounds(UI.PrevBounds))
+				else if (isChip && InputHelper.IsMouseDownThisFrame(MouseButton.Right) && UI.MouseInsideBounds(UI.PrevBounds))
 				{
-					ContextMenu.OpenBottomBarContextMenu(chipName, false, true);
+					ContextMenu.OpenBottomBarContextMenu(item.Label, false, true);
 					openedContextMenu = true;
 				}
 
@@ -423,6 +457,18 @@ namespace DLS.Graphics
 			chipBarTotalWidthLastFrame = 0;
 			isDraggingChipBar = false;
 			activeCollection = null;
+		}
+
+		readonly struct PopupItem
+		{
+			public readonly string Label;
+			public readonly ChipCollection Collection; // collection to show when pressed (null if this item is a chip)
+
+			public PopupItem(string label, ChipCollection collection)
+			{
+				Label = label;
+				Collection = collection;
+			}
 		}
 	}
 }
