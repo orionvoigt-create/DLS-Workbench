@@ -1,7 +1,66 @@
-# Digital-Logic-Sim
-A minimalistic digital logic simulator, which I created as part of my video series: [Exploring How Computers Work](https://www.youtube.com/playlist?list=PLFt_AvWsXl0dPhqVsKt1Ni_46ARyiCGSq).
-<br>You can find the latest builds over [here](https://sebastian.itch.io/digital-logic-sim).<br>
+# Digital Logic Sim: Pinout
 
-Note: Pull requests are welcome, but please be aware that I'm far more likely to merge performance/ux improvements and bug fixes than new built-in chips or features. I do hope to provide some form of mod support in the future, but don't have any concrete plans for it right now. If you'd like to ask or discuss anything relating to development with me/others, check out [Discussions/Dev](https://github.com/SebLague/Digital-Logic-Sim/discussions/categories/dev).
+A modified version of [Sebastian Lague's Digital Logic Sim](https://github.com/SebLague/Digital-Logic-Sim) in which saved chips work like real ICs: every pin can go on any side of the chip and has its own label, and the library shows a datasheet-style pinout for each chip.
 
-[![IMAGE ALT TEXT HERE](https://raw.githubusercontent.com/SebLague/Images/master/Exploring%20how%20computers%20work.jpg)](http://www.youtube.com/watch?v=QZwneRb-zqA)
+![A 4-bit counter built from labelled chips](docs/images/counter.png)
+
+## Download
+
+Get the latest version from the [Releases page](../../releases/latest):
+
+- **Digital-Logic-Sim-Pinout-Windows.zip**: the game. Extract it and run `Digital-Logic-Sim-Pinout.exe`.
+- **Pinout-Chips.zip**: a project with ready-made chips (gates, adders, flip-flops, registers, RAM, counters).
+
+Windows may warn that the game is from an unknown publisher, because it isn't signed. Choose **More info**, then **Run anyway**.
+
+**Your saves are separate from the original game's.** The first time you run this version, it copies your projects over from the original game. The originals are only read, never changed. Chips you make in one version afterwards don't show up in the other.
+
+**To use the example chips:** extract `Pinout-Chips.zip`, then put the `Pinout Chips` folder in this one (start the game once first, so that it exists):
+
+```
+%USERPROFILE%\AppData\LocalLow\SebastianLague\Digital-Logic-Sim-Pinout\Projects
+```
+
+## What's different from the original
+
+### Pins and labels
+- **Pins on any side.** In the Customize screen, drag a pin to any edge of the chip. The others move out of the way, and the chip grows if it needs to.
+- **Labels printed on the chip**, all the time, with no hovering. Pin numbers are optional, and run counterclockwise from the top left like on a real IC.
+- **Bars, subscripts and superscripts**: a bar over a label for active-low signals (Ctrl+B), D₁ (Ctrl+Shift+Minus) and X² (Ctrl+Shift+Plus).
+- **Numbers and labels while editing.** Every input and output pin shows both, and a right-click changes them.
+- **Built-in chips can be labelled too**, including NAND. These labels are stored with the project.
+
+### Library
+- **Folders inside folders.**
+- **A datasheet page for every chip**, with its pinout, a numbered pin list, a description and notes for each pin.
+- **SAVE IN**: choose the folder for a chip when you save it.
+- **Starred folders stay open**, so you can place several chips in a row.
+
+![The library, showing the pinout of a 4-bit counter](docs/images/library.png)
+
+### Building circuits
+- **Connect anything to anything**: input to input, output to output, and wire to wire.
+- **Replace chip**: right-click a chip to swap it for another one with the same number of inputs and outputs. The wires stay connected.
+- **Scroll to change the spacing** between several chips while you're placing them.
+
+![Choosing a chip to replace a 3-input AND with](docs/images/replace-chip.png)
+
+### Fixes
+- Undoing a deleted wire or bus brings back the wires that were attached to it.
+- Fixed a rare crash in the simulation while a project is loading.
+
+See the [change list](CHANGELOG.md) for details. The commits go through the changes one by one, starting from the unmodified original.
+
+## Building it yourself
+
+1. Install Unity **6000.0.46f1**.
+2. Open this folder as a project in Unity Hub.
+3. Choose **File > Build Profiles**, and build the scene `Assets/Build/DLS.unity` for Windows.
+
+## Credits
+
+Digital Logic Sim was created by [Sebastian Lague](https://github.com/SebLague) as part of his series [Exploring How Computers Work](https://www.youtube.com/playlist?list=PLFt_AvWsXl0dPhqVsKt1Ni_46ARyiCGSq). The original is [on GitHub](https://github.com/SebLague/Digital-Logic-Sim) and [on itch.io](https://sebastian.itch.io/digital-logic-sim). This is an unofficial modification, and isn't made or supported by him.
+
+The changes in this version were written with Claude Code.
+
+Released under the [MIT License](LICENSE), like the original. Some included parts have their own licenses, which are next to them in the source: Newtonsoft.Json and some of the fonts.
