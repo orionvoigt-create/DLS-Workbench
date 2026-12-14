@@ -3,7 +3,7 @@
   "DLSVersion_LastSaved": "2.1.6",
   "DLSVersion_EarliestCompatible": "2.0.0",
   "CreationTime": "2026-09-13T12:17:56.847-05:00",
-  "LastSaveTime": "2026-12-13T22:06:59.599-06:00",
+  "LastSaveTime": "2026-12-13T22:32:14.009-06:00",
   "Prefs_MainPinNamesDisplayMode": 2,
   "Prefs_MainPinLabelsDisplayMode": 0,
   "Prefs_ChipPinNamesDisplayMode": 2,
@@ -139,13 +139,13 @@
     },
     {
       "Chips":["7-SEGMENT","DOT DISPLAY","RGB DISPLAY","LED"],
-      "IsToggledOpen":true,
+      "IsToggledOpen":false,
       "Name":"DISPLAY",
       "Parent":"OTHER"
     },
     {
       "Chips":["ROM 256×16"],
-      "IsToggledOpen":true,
+      "IsToggledOpen":false,
       "Name":"MEMORY",
       "Parent":"OTHER"
     },
@@ -239,13 +239,13 @@
     },
     {
       "Chips":["8-bit binary counter","4-bit binary counter","1-to-7-Counter","11-Bit Program Counter"],
-      "IsToggledOpen":true,
+      "IsToggledOpen":false,
       "Name":"Binary Counters",
       "Parent":"OTHER"
     },
     {
       "Chips":["3-to-8 Decoder","Hex to 7-Segment"],
-      "IsToggledOpen":true,
+      "IsToggledOpen":false,
       "Name":"Decoders",
       "Parent":"OTHER"
     }

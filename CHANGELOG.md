@@ -2,6 +2,13 @@
 
 Everything that's different from the original [Digital Logic Sim](https://github.com/SebLague/Digital-Logic-Sim) 2.1.6, newest first.
 
+## 1.0.3 (14 December 2026)
+
+Only the example chips have changed. The game is the same as in 1.0.
+
+### 8-bit MPU
+- The 8-bit MPU now runs programs: it reads them from a ROM, has two registers, 16 bytes of RAM and the 8-Bit ALU, and can jump. The ROM comes with a program that counts up. [How to program it](docs/8-bit-mpu.md)
+
 ## 1.0.2 (13 December 2026)
 
 Only the example chips have changed. The game is the same as in 1.0.

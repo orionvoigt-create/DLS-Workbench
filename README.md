@@ -9,7 +9,7 @@ A modified version of [Sebastian Lague's Digital Logic Sim](https://github.com/S
 Get the latest version from the [Releases page](../../releases/latest):
 
 - **Digital-Logic-Sim-Pinout-Windows.zip**: the game. Extract it and run `Digital-Logic-Sim-Pinout.exe`.
-- **Pinout-Chips.zip**: a project with ready-made chips (gates, adders, ALUs, flip-flops, registers, RAM, counters, decoders).
+- **Pinout-Chips.zip**: a project with ready-made chips (gates, adders, ALUs, flip-flops, registers, RAM, counters, decoders, and a small [8-bit processor](docs/8-bit-mpu.md)).
 
 Windows may warn that the game is from an unknown publisher, because it isn't signed. Choose **More info**, then **Run anyway**.
 
