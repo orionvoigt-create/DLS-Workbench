@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using DLS.Description;
 using DLS.Graphics;
+using DLS.Simulation;
 using UnityEngine;
 
 namespace DLS.Game
@@ -80,7 +81,20 @@ namespace DLS.Game
 		public int WirePointCount => WirePoints.Count;
 		public bool IsFullyConnected => SourcePin != null && TargetPin != null;
 
-		public bool IsBusWire => IsFullyConnected && SourcePin.IsBusPin && TargetPin.IsBusPin;
+		// Is this the line between the two ends of a bus?
+		public bool IsBusWire => IsFullyConnected && SourcePin.IsBusPin && TargetPin.IsBusPin && ((SubChipInstance)SourcePin.parent).LinkedBusPairID == TargetPin.parent.ID;
+
+		// Does this wire join pins together, rather than just carrying a signal from a source to a target? This is the case for wires going from
+		// input to input, or from output to output (the 'source' is then simply the pin at the start of the wire), and for extra wires on the end of a bus.
+		public bool IsJoiningWire => IsFullyConnected && (SourcePin.IsSourcePin == TargetPin.IsSourcePin || (TargetPin.IsBusPin && !TargetPin.IsSourcePin && !IsBusWire && ChipTypeHelper.IsBusTerminusType(((SubChipInstance)TargetPin.parent).ChipType)));
+
+		// Signal shared by all pins that are joined together with this wire (only used if HasJoinedSignal is true, otherwise the signal comes from the source pin)
+		public bool HasJoinedSignal;
+		public uint JoinedState;
+		public PinColour JoinedColour;
+		public uint SignalState => HasJoinedSignal ? JoinedState : SourcePin.State;
+		public PinColour SignalColour => HasJoinedSignal ? JoinedColour : SourcePin.Colour;
+
 		public ConnectionInfo FirstConnectionInfo => SourcePin == null ? TargetConnectionInfo : SourceConnectionInfo;
 
 		// If this wire was connect to/from another wire, then that wire can be accessed here (otherwise is null)
@@ -90,6 +104,18 @@ namespace DLS.Game
 		// This is because the bus wire connects from the bus origin to the bus terminus, but this is for graphical purposes only...
 		// When a wire is connected to the bus, we actually want to connect it to either the input or output of the bus origin (and ignore the terminus entirely).
 		static PinInstance GetBusCorrectedTargetPin(WireInstance wire) => wire.IsBusWire ? ((SubChipInstance)wire.SourcePin.parent).InputPins[0] : wire.TargetPin;
+
+		// Get the pin that should be used when connecting something to this wire, given the pin at the other end of the new connection
+		public PinInstance GetPinForConnectionFrom(PinInstance otherPin)
+		{
+			// Signals going to a bus must enter through its input (other buses are joined to the output instead, so that signals can be shared in both directions)
+			if (IsBusWire) return otherPin.IsSourcePin && !otherPin.IsBusPin ? TargetPin_BusCorrected : SourcePin;
+
+			// If wire only connects target pins, then a source can connect to either one of them
+			if (!SourcePin.IsSourcePin && otherPin.IsSourcePin) return TargetPin;
+
+			return SourcePin;
+		}
 
 		void InitCommon()
 		{
@@ -117,17 +143,16 @@ namespace DLS.Game
 			PinInstance endPin = connection.pin;
 			WirePoints[^1] = endPin.GetWorldPos();
 
-			// If wire connection started out at another wire, it is not known (until now when we have the end pin) whether that
-			// initial connection should be to the source or target pin of that wire (so correct if needed)
+			// If wire connection started out at another wire, it is not known (until now when we have the end pin) which pin of that wire
+			// the initial connection should be to (so correct if needed)
 			ConnectionInfo correctedFirstConnection = FirstConnectionInfo;
-			if (FirstConnectionInfo.pin.IsSourcePin == endPin.IsSourcePin) // same type, must fix
-			{
-				Debug.Assert(FirstConnectionInfo.IsConnectedAtWire, "Connection is source->source or target->target, but connection didn't start from wire?!");
-				if (endPin.IsSourcePin) correctedFirstConnection.pin = GetBusCorrectedTargetPin(FirstConnectionInfo.connectedWire);
-				else correctedFirstConnection.pin = FirstConnectionInfo.connectedWire.SourcePin;
-			}
+			if (correctedFirstConnection.IsConnectedAtWire) correctedFirstConnection.pin = correctedFirstConnection.connectedWire.GetPinForConnectionFrom(endPin);
 
-			if (endPin.IsSourcePin)
+			// When joining two pins of the same type the direction doesn't matter, except that if the wire connects to another wire, that should be at the source end
+			bool isSameType = correctedFirstConnection.pin.IsSourcePin == endPin.IsSourcePin;
+			bool endIsSource = isSameType ? connection.IsConnectedAtWire : endPin.IsSourcePin;
+
+			if (endIsSource)
 			{
 				// If started placing wire from the target pin, flip the wire points around so always flow from source to target
 				WirePoints.Reverse();
@@ -304,15 +329,24 @@ namespace DLS.Game
 			}
 			else
 			{
-				// Connecting to target pin via another wire, it is only allowed if that other wire is a bus wire.
-				// If the bus wire is being deleted, we don't need to bother removing the dependency because all connected wires will be deleted along with it.
-				if (!ConnectedWire.IsBusWire) throw new Exception("Connected to target pin via non-bus wire??");
+				// If a bus wire is being deleted, we don't need to bother removing the dependency because all connected wires will be deleted along with it.
+				if (dependency.IsBusWire) return;
+
+				// Otherwise the other wire only connects target pins, so continue along it to the target pin
+				WirePoints[^1] = GetWirePoint(WirePointCount - 1);
+				for (int i = TargetConnectionInfo.wireConnectionSegmentIndex + 1; i < dependency.WirePointCount; i++)
+				{
+					WirePoints.Add(dependency.GetWirePoint(i));
+				}
+
+				originalWireConnectionPoint = dependency.originalWireConnectionPoint;
+				TargetConnectionInfo = dependency.TargetConnectionInfo;
 			}
 		}
 
 		public Color GetColour(int bitIndex)
 		{
-			Color col = IsFullyConnected ? SourcePin.GetStateCol(bitIndex, false, false) : DrawSettings.ActiveTheme.StateDisconnectedCol;
+			Color col = IsFullyConnected ? GetSignalColour(bitIndex) : DrawSettings.ActiveTheme.StateDisconnectedCol;
 
 			if (bitCount != PinBitCount.Bit1 && bitIndex % 2 == 0)
 			{
@@ -322,6 +356,15 @@ namespace DLS.Game
 			}
 
 			return col;
+		}
+
+		Color GetSignalColour(int bitIndex)
+		{
+			if (!HasJoinedSignal) return SourcePin.GetStateCol(bitIndex, false, false);
+
+			uint state = PinState.GetBitTristatedValue(JoinedState, bitIndex);
+			if (state == PinState.LogicDisconnected) return DrawSettings.ActiveTheme.StateDisconnectedCol;
+			return DrawSettings.GetStateColour(state == PinState.LogicHigh, (uint)JoinedColour);
 		}
 
 		public static Vector2 ClosestPointOnLineSegment(Vector2 p, Vector2 a1, Vector2 a2)

@@ -73,7 +73,7 @@ namespace DLS.Game
 		public bool CanCompleteWireConnection(WireInstance wireToConnectTo, out PinInstance endPin)
 		{
 			// If we're joining this wire to an existing wire, choose the appropriate source/target pin from that wire to connect to
-			endPin = WireToPlace.FirstPin.IsSourcePin ? wireToConnectTo.TargetPin_BusCorrected : wireToConnectTo.SourcePin;
+			endPin = wireToConnectTo.GetPinForConnectionFrom(WireToPlace.FirstPin);
 			return CanCompleteWireConnection(endPin, wireToConnectTo);
 		}
 
@@ -81,37 +81,22 @@ namespace DLS.Game
 		{
 			if (!IsCreatingWire) return false;
 
-			PinInstance startPin = WireToPlace.FirstPin;
-			bool connectingFromWire = WireToPlace.FirstConnectionInfo.IsConnectedAtWire;
-			bool connectingToWire = wireToConnectTo != null;
-			WireInstance wireConnection = wireToConnectTo ?? WireToPlace.FirstConnectionInfo.connectedWire;
+			WireInstance wireToConnectFrom = WireToPlace.FirstConnectionInfo.connectedWire;
 
-			// Don't allow wire-to-wire connections (ambiguous where to get signal source from, and where to carry it to)
-			if (connectingFromWire && connectingToWire) return false;
+			// Don't allow wire-to-wire connections (each wire can currently only be attached to one other wire)
+			if (wireToConnectFrom != null && wireToConnectTo != null) return false;
 
-			// (Maybe temporary restriction?): Don't allow sourcePin-to-wire connections (unless the wire is a bus wire).
-			// This is because if the two source pins have different states, then the wire would need to be coloured differently
-			// from the connection point onwards (depending on which of the conflicting states is chosen)
-			if (connectingFromWire || connectingToWire)
+			PinInstance startPin = wireToConnectFrom?.GetPinForConnectionFrom(endPin) ?? WireToPlace.FirstPin;
+			if (endPin.bitCount != startPin.bitCount) return false;
+
+			// Any two pins can be connected, as long as they aren't connected already by the wire that we're connecting to (or are just the same pin)
+			if (startPin == endPin) return false;
+			WireInstance wireConnection = wireToConnectTo ?? wireToConnectFrom;
+			if (wireConnection != null && wireConnection.IsJoiningWire)
 			{
-				PinInstance pinConnection = connectingToWire ? startPin : endPin;
-				if (pinConnection.IsSourcePin && !wireConnection.IsBusWire) return false;
+				PinInstance pinConnection = wireToConnectTo != null ? startPin : endPin;
+				if (pinConnection == wireConnection.SourcePin || pinConnection == wireConnection.TargetPin) return false;
 			}
-
-			// Ensure connection is between a source and a target pin
-			// (note: if connection starts or ends at a wire then it's valid regardless, since we can just pick source/target pin from that wire as needed)
-			bool hasSourceAndTarget = startPin.IsSourcePin != endPin.IsSourcePin || connectingFromWire || connectingToWire;
-			if (!hasSourceAndTarget || endPin.bitCount != startPin.bitCount) return false;
-
-			// Only allow connecting bus origin and terminus if they are linked together (i.e. were created together at same time; rather than any random pair)
-			// Note: could consider lifting this restriction, but need to investigate impact on simulation...
-			if (startPin.IsBusPin && endPin.IsBusPin)
-			{
-				SubChipInstance busA = (SubChipInstance)endPin.parent;
-				SubChipInstance busB = (SubChipInstance)startPin.parent;
-				return busA.LinkedBusPairID == busB.ID;
-			}
-
 
 			return true;
 		}

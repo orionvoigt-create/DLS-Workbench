@@ -22,6 +22,8 @@ namespace DLS.Game
 		DevPinInstance[] inputPins_cached = Array.Empty<DevPinInstance>();
 		bool elementsModifiedSinceLastArrayUpdate;
 		int pinNumbersHash;
+		bool hasJoiningWires;
+		bool isDisplayingJoinedSignals; // only used from the sim thread
 
 		public SimChip SimChip;
 		bool hasSimChip;
@@ -281,10 +283,18 @@ namespace DLS.Game
 			if (insert) Wires.Insert(insertIndex, wire);
 			else Wires.Add(wire);
 
+			hasJoiningWires |= wire.IsJoiningWire;
+
 			if (!isLoading)
 			{
-				Simulator.AddConnection(SimChip, wire.SourcePin.Address, wire.TargetPin.Address);
+				if (hasJoiningWires) UpdateAllConnectionsInSim();
+				else Simulator.AddConnection(SimChip, wire.SourcePin.Address, wire.TargetPin.Address);
 			}
+		}
+
+		void UpdateAllConnectionsInSim()
+		{
+			Simulator.SetConnections(SimChip, Wires.Select(w => (w.SourcePin.Address, w.TargetPin.Address)).ToArray());
 		}
 
 		void AddElement(IMoveable element)
@@ -313,10 +323,14 @@ namespace DLS.Game
 			bool success = Wires.Remove(wireToDelete);
 			if (!success) return; // Wire already deleted
 
+			bool hadJoiningWires = hasJoiningWires;
+			hasJoiningWires = Wires.Any(w => w.IsJoiningWire);
+
 			// Remove from simulation
 			if (hasSimChip)
 			{
-				Simulator.RemoveConnection(SimChip, wireToDelete.SourcePin.Address, wireToDelete.TargetPin.Address);
+				if (hadJoiningWires) UpdateAllConnectionsInSim();
+				else Simulator.RemoveConnection(SimChip, wireToDelete.SourcePin.Address, wireToDelete.TargetPin.Address);
 			}
 
 			// If deleting bus line, automatically delete all other connecting wires
@@ -498,6 +512,8 @@ namespace DLS.Game
 						}
 					}
 				}
+
+				if (hasJoiningWires || isDisplayingJoinedSignals) UpdateJoinedWiresFromSim(simChip);
 			}
 			catch (Exception e)
 			{
@@ -507,6 +523,29 @@ namespace DLS.Game
 					Debug.Log("Ignoring exception when updating display from sim state: " + e.Message + "\nStack Trace: " + e.StackTrace);
 				}
 			}
+		}
+
+		// When pins are joined together, the wires between them should all display the signal they share
+		void UpdateJoinedWiresFromSim(SimChip simChip)
+		{
+			bool anyJoined = false;
+
+			foreach (WireInstance wire in Wires)
+			{
+				SimPin joinPin = simChip.GetSimPinFromAddress(wire.SourcePin.Address).JoinPin;
+
+				if (joinPin != null)
+				{
+					anyJoined = true;
+					wire.JoinedState = joinPin.State;
+					if (joinPin.latestSourceID != -1) wire.JoinedColour = TryFindPinFromSimPinSource(simChip, joinPin).Colour;
+				}
+
+				wire.HasJoinedSignal = joinPin != null;
+			}
+
+			// Keep updating until all wires are back to displaying the signal of their source pin
+			isDisplayingJoinedSignals = anyJoined;
 		}
 
 		PinInstance TryFindPinFromSimPinSource(SimChip simChip, SimPin simPin)

@@ -951,7 +951,7 @@ namespace DLS.Graphics
 				highlighted |= controller.wireToEdit != null && controller.wireEditPointIndex == i;
 				highlighted &= canInteract;
 
-				Color editPointCol = highlighted ? wire.SourcePin.GetColHigh() : wire.SourcePin.GetColLow();
+				Color editPointCol = DrawSettings.GetStateColour(highlighted, (uint)wire.SignalColour);
 
 				Draw.Point(p, rBG, Color.white);
 				Draw.Point(p, r, editPointCol);
@@ -1089,7 +1089,7 @@ namespace DLS.Graphics
 			if (wire.IsBusWire) return int.MaxValue - 2;
 
 			// Draw wires carrying high signal above those carrying low signal (for single bit wires)
-			bool wireIsHigh = wire.bitCount == PinBitCount.Bit1 && PinState.FirstBitHigh(wire.SourcePin.State);
+			bool wireIsHigh = wire.bitCount == PinBitCount.Bit1 && PinState.FirstBitHigh(wire.SignalState);
 			int drawPriority_signalHigh = wireIsHigh ? 1000 : 0;
 
 			// Draw multi-bit wires above single bit wires

@@ -23,6 +23,11 @@ namespace DLS.Simulation
 		public int numInputConnections;
 		public int numInputsReceivedThisFrame;
 
+		// If this pin has been joined to other pins of the same type (input to input, or output to output), then all pins that are connected together share a single signal.
+		// This is done with a hidden pin: it receives the signals from all of the source pins, and passes the result on to all of the target pins.
+		public SimPin JoinPin; // the hidden pin (null if this pin hasn't been joined to others)
+		public SimPin[] JoinedTargetPins; // used on the hidden pin only (otherwise null)
+
 		public SimPin(int id, bool isInput, SimChip parentChip)
 		{
 			this.parentChip = parentChip;
@@ -94,6 +99,21 @@ namespace DLS.Simulation
 			if (isInput && numInputsReceivedThisFrame == numInputConnections)
 			{
 				parentChip.numInputsReady++;
+			}
+
+			if (JoinedTargetPins != null) UpdateJoinedTargetPins();
+		}
+
+		void UpdateJoinedTargetPins()
+		{
+			bool hasReceivedAllInputs = numInputsReceivedThisFrame == numInputConnections;
+
+			foreach (SimPin target in JoinedTargetPins)
+			{
+				target.State = State;
+				target.latestSourceID = latestSourceID;
+				target.latestSourceParentChipID = latestSourceParentChipID;
+				if (hasReceivedAllInputs && target.isInput) target.parentChip.numInputsReady++;
 			}
 		}
 	}

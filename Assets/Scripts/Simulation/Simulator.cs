@@ -549,10 +549,7 @@ namespace DLS.Simulation
 
 
 			// Create connections
-			for (int i = 0; i < chipDesc.Wires.Length; i++)
-			{
-				simChip.AddConnection(chipDesc.Wires[i].SourcePinAddress, chipDesc.Wires[i].TargetPinAddress);
-			}
+			simChip.SetConnections(chipDesc.Wires);
 
 			return simChip;
 		}
@@ -618,6 +615,18 @@ namespace DLS.Simulation
 			modificationQueue.Enqueue(command);
 		}
 
+		// Replace all connections (needed if there are any wires joining pins of the same type)
+		public static void SetConnections(SimChip simChip, (PinAddress, PinAddress)[] connections)
+		{
+			SimModifyCommand command = new()
+			{
+				type = SimModifyCommand.ModificationType.SetConnections,
+				modifyTarget = simChip,
+				connections = connections
+			};
+			modificationQueue.Enqueue(command);
+		}
+
 		public static void RemoveSubChip(SimChip simChip, int id)
 		{
 			SimModifyCommand command = new()
@@ -655,6 +664,10 @@ namespace DLS.Simulation
 					{
 						cmd.modifyTarget.RemoveConnection(cmd.sourcePinAddress, cmd.targetPinAddress); //
 					}
+					else if (cmd.type == SimModifyCommand.ModificationType.SetConnections)
+					{
+						cmd.modifyTarget.SetConnectionsWithJoinedPins(cmd.connections);
+					}
 					else if (cmd.type == SimModifyCommand.ModificationType.AddPin)
 					{
 						cmd.modifyTarget.AddPin(cmd.simPinToAdd, cmd.pinIsInputPin);
@@ -683,6 +696,7 @@ namespace DLS.Simulation
 				RemoveSubChip,
 				AddConnection,
 				RemoveConnection,
+				SetConnections,
 				AddPin,
 				RemovePin
 			}
@@ -695,6 +709,7 @@ namespace DLS.Simulation
 			public uint[] subChipInternalData;
 			public PinAddress sourcePinAddress;
 			public PinAddress targetPinAddress;
+			public (PinAddress, PinAddress)[] connections;
 			public SimPin simPinToAdd;
 			public bool pinIsInputPin;
 			public int removePinID;
