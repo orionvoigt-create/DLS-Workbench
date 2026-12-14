@@ -157,8 +157,13 @@ namespace DLS.Game
 			}
 		}
 
-		// shift scroll reserved for adjusting spacing when placing multiple elements
-		static bool CanMiddleMouseZoom() => !(InputHelper.ShiftIsHeld && Project.ActiveProject.controller.IsPlacingElements) && InputHelper.IsMouseInGameWindow();
+		static bool CanMiddleMouseZoom()
+		{
+			// Scrolling may instead be used for adjusting spacing when placing multiple elements
+			ChipInteractionController controller = Project.ActiveProject.controller;
+			if (controller.ScrollAdjustsSpacing || (InputHelper.ShiftIsHeld && controller.IsPlacingElements)) return false;
+			return InputHelper.IsMouseInGameWindow();
+		}
 
 		static void MovePosition(Vector2 delta)
 		{

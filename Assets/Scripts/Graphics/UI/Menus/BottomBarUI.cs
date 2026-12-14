@@ -41,7 +41,8 @@ namespace DLS.Graphics
 		static float chipBarTotalWidthLastFrame;
 		static bool isDraggingChipBar;
 		static float mouseDragPrev;
-		static bool closeActiveCollectionMultiModeExit;
+		static bool canScrollChipBar;
+		static bool wasPlacingElementsLastFrame;
 
 		static int toggleMenuFrame;
 		static int collectionInteractFrame;
@@ -50,6 +51,9 @@ namespace DLS.Graphics
 		static readonly List<PopupItem> popupItems = new();
 		static Vector2 collectionPopupBottomLeft;
 		static Bounds2D barBounds_ScreenSpace;
+
+		// True if scrolling will move the chip bar
+		public static bool WillUseScrollInput => canScrollChipBar && MouseIsOverBar();
 
 		static bool MenuButtonsAndShortcutsEnabled => Project.ActiveProject.CanEditViewedChip;
 
@@ -130,11 +134,6 @@ namespace DLS.Graphics
 			// Also if middle mouse is held, as may be dragging the bar so don't want to select buttons
 			bool ignoreInputs = ContextMenu.HasFocus() || InputHelper.IsMouseHeld(MouseButton.Middle);
 			bool isRightClick = InputHelper.IsMouseDownThisFrame(MouseButton.Right);
-			if (closeActiveCollectionMultiModeExit && !KeyboardShortcuts.MultiModeHeld)
-			{
-				closeActiveCollectionMultiModeExit = false;
-				activeCollection = null;
-			}
 
 			UI.DrawPanel(bounds_UISpace, theme.StarredBarCol);
 
@@ -184,6 +183,7 @@ namespace DLS.Graphics
 				float chipButtonsRegionStartX = UI.PrevBounds.Right + buttonSpacing;
 				float chipButtonRegionWidth = UI.Width - chipButtonsRegionStartX;
 
+				canScrollChipBar = chipBarTotalWidthLastFrame > chipButtonRegionWidth;
 				scrollX = Mathf.Clamp(scrollX, Mathf.Min(0, chipButtonRegionWidth - chipBarTotalWidthLastFrame), 0);
 				float buttonPosX = chipButtonsRegionStartX + scrollX;
 				float firstButtonLeft = buttonPosX;
@@ -225,7 +225,6 @@ namespace DLS.Graphics
 								activeCollection = newActiveCollection == activeCollection ? null : newActiveCollection;
 								popupCollection = activeCollection;
 								collectionInteractFrame = Time.frameCount;
-								closeActiveCollectionMultiModeExit = false;
 							}
 						}
 						else
@@ -249,6 +248,7 @@ namespace DLS.Graphics
 
 
 			DrawCollectionsPopup();
+			wasPlacingElementsLastFrame = project.controller.IsPlacingElements;
 		}
 
 
@@ -268,6 +268,7 @@ namespace DLS.Graphics
 			bool expandLeft = layoutOrigin.x > UI.HalfWidth;
 			bool isFirstPartial = true;
 			bool openedContextMenu = false;
+			bool mouseIsOverPopup = false;
 
 			while (firstButtonIndex >= 0)
 			{
@@ -301,6 +302,7 @@ namespace DLS.Graphics
 				Bounds2D panelBounds = Bounds2D.Grow(collectionBounds, buttonSpacing * 2);
 				panelBounds = new Bounds2D(new Vector2(panelBounds.Min.x, barHeight), panelBounds.Max);
 				UI.DrawPanel(panelBounds, theme.StarredBarCol);
+				mouseIsOverPopup |= UI.MouseInsideBounds(panelBounds);
 				int buttonIndex = DrawCollectionsPopupPartial(collectionBounds.BottomLeft, collectionBounds.Width, firstButtonIndex, numButtonsToDraw, ref openedContextMenu);
 				if (buttonIndex != -1) pressedIndex = buttonIndex;
 
@@ -318,21 +320,27 @@ namespace DLS.Graphics
 				}
 				else if (pressedIndex != -1)
 				{
+					// Note: collection stays open so that more chips can be taken from it
 					project.controller.StartPlacing(project.chipLibrary.GetChipDescription(popupItems[pressedIndex].Label));
-					if (KeyboardShortcuts.MultiModeHeld)
-					{
-						closeActiveCollectionMultiModeExit = true;
-					}
-					else
-					{
-						activeCollection = null;
-					}
 				}
-				else if (KeyboardShortcuts.CancelShortcutTriggered || (InputHelper.IsAnyMouseButtonDownThisFrame_IgnoreConsumed() && Time.frameCount != collectionInteractFrame) || UIDrawer.ActiveMenu != UIDrawer.MenuType.None)
+				else if (ShouldCloseCollectionsPopup(mouseIsOverPopup))
 				{
 					activeCollection = null;
 				}
 			}
+		}
+
+		static bool ShouldCloseCollectionsPopup(bool mouseIsOverPopup)
+		{
+			if (KeyboardShortcuts.CancelShortcutTriggered || UIDrawer.ActiveMenu != UIDrawer.MenuType.None) return true;
+			if (!InputHelper.IsAnyMouseButtonDownThisFrame_IgnoreConsumed() || Time.frameCount == collectionInteractFrame) return false;
+
+			// Don't close if clicked in between the buttons
+			if (mouseIsOverPopup && !ContextMenu.HasFocus()) return false;
+
+			// Don't close when placing the chips (or moving the camera while doing so), since might want to take more chips from the collection afterwards.
+			bool placingOrMovingCamera = InputHelper.IsMouseDownThisFrame(MouseButton.Left) || InputHelper.IsMouseDownThisFrame(MouseButton.Middle);
+			return !(wasPlacingElementsLastFrame && placingOrMovingCamera && !MouseIsOverBar());
 		}
 
 		// Popup contains all nested collections, followed by all chips.
@@ -456,6 +464,8 @@ namespace DLS.Graphics
 			scrollX = 0;
 			chipBarTotalWidthLastFrame = 0;
 			isDraggingChipBar = false;
+			canScrollChipBar = false;
+			wasPlacingElementsLastFrame = false;
 			activeCollection = null;
 		}
 

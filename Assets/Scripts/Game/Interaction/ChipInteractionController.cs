@@ -45,6 +45,10 @@ namespace DLS.Game
 		bool CanInteract => !IsMovingSelection && !UIDrawer.InInputBlockingMenu() && !IsCreatingSelectionBox && !InteractionState.MouseIsOverUI;
 		public bool IsCreatingWire => WireToPlace != null;
 		public bool IsPlacingElements => isPlacingNewElements;
+
+		// When placing multiple elements at a time, scrolling adjusts the vertical spacing between them instead of zooming (unless ctrl is held).
+		// This is disabled if elements were duplicated, since then we want to preserve relative positions.
+		public bool ScrollAdjustsSpacing => HasControl && isPlacingNewElements && !newElementsAreDuplicatedElements && !InputHelper.CtrlIsHeld && (InputHelper.ShiftIsHeld || IsPlacingMultipleElements()) && !BottomBarUI.WillUseScrollInput;
 		public bool IsPlacingElementOrCreatingWire => isPlacingNewElements || IsCreatingWire;
 		public bool IsPlacingOrMovingElementOrCreatingWire => isPlacingNewElements || IsMovingSelection || IsCreatingWire || isMovingWireEditPoint;
 		public bool CanInteractWithPin => CanInteract;
@@ -243,13 +247,26 @@ namespace DLS.Game
 			if (InputHelper.IsMouseUpThisFrame(MouseButton.Left)) HandleLeftMouseUp();
 			if (InputHelper.IsMouseDownThisFrame(MouseButton.Right)) HandleRightMouseDown();
 
-			// Shift + scroll to increase vertical spacing between elements when placing multiple at a time
-			// (disabled if elements were duplicated since then we want to preserve relative positions)
-			if (isPlacingNewElements && !newElementsAreDuplicatedElements && InputHelper.ShiftIsHeld)
+			if (ScrollAdjustsSpacing)
 			{
-				itemPlacementCurrVerticalSpacing += InputHelper.MouseScrollDelta.y * DrawSettings.GridSize;
-				itemPlacementCurrVerticalSpacing = Mathf.Max(0, itemPlacementCurrVerticalSpacing);
+				const float scrollSensitivity = DrawSettings.GridSize * 0.5f;
+				const float maxScrollPerFrame = 1; // quick swipes on a touchpad can give very large values
+				float scrollDelta = Mathf.Clamp(InputHelper.MouseScrollDelta.y, -maxScrollPerFrame, maxScrollPerFrame);
+				itemPlacementCurrVerticalSpacing = Mathf.Max(0, itemPlacementCurrVerticalSpacing + scrollDelta * scrollSensitivity);
 			}
+		}
+
+		bool IsPlacingMultipleElements()
+		{
+			int count = 0;
+			foreach (IMoveable element in SelectedElements)
+			{
+				// The two ends of a bus are placed together, so only count one of them
+				bool isBusTerminus = element is SubChipInstance s && ChipTypeHelper.IsBusTerminusType(s.ChipType);
+				if (!isBusTerminus) count++;
+			}
+
+			return count > 1;
 		}
 
 		List<IMoveable> GetNonIncludedLinkedBusElements(List<IMoveable> elements)
