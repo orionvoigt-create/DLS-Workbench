@@ -2,6 +2,16 @@
 
 Everything that's different from the original [Digital Logic Sim](https://github.com/SebLague/Digital-Logic-Sim) 2.1.6, newest first.
 
+## 1.1.1 (15 December 2026)
+
+Only the example chips have changed. The game is the same as in 1.1.
+
+### 8-bit MPU
+- The 8-bit MPU can now work with chips around it. It has a two-way data bus (D8 to D1), an address bus (A8 to A1), and RD and WR outputs. [How to connect it](docs/8-bit-mpu.md#connecting-other-chips)
+- Addresses 00 to 0F are still the RAM inside. Addresses 10 to FF now go outside, so `4010` sends R1 out and `2010` reads a value in. Before, they used the RAM inside as well.
+- The chip has 20 pins, numbered like a real one.
+- It needs version 1.1 of the game, because it uses two-way pins.
+
 ## 1.1 (14 December 2026)
 
 ### Two-way pins
