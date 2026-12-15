@@ -3,7 +3,7 @@
   "DLSVersion_LastSaved": "2.1.6",
   "DLSVersion_EarliestCompatible": "2.0.0",
   "CreationTime": "2026-09-13T12:17:56.847-05:00",
-  "LastSaveTime": "2026-12-14T09:39:43.490-06:00",
+  "LastSaveTime": "2026-12-15T01:49:50.813-06:00",
   "Prefs_MainPinNamesDisplayMode": 2,
   "Prefs_MainPinLabelsDisplayMode": 0,
   "Prefs_ChipPinNamesDisplayMode": 2,
@@ -66,7 +66,9 @@
     "11-Bit Program Counter",
     "1-Bit ALU",
     "8-Bit ALU",
-    "2-Digit Hex Display"
+    "2-Digit Hex Display",
+    "8-Bit 3-State Buffer",
+    "MPU Board"
   ],
   "StarredList":[
     {
@@ -122,7 +124,7 @@
       "Parent":"OTHER"
     },
     {
-      "Chips":["IN-1","IN-4","IN-8","OUT-1","OUT-4","OUT-8"],
+      "Chips":["IN-1","IN-4","IN-8","OUT-1","OUT-4","OUT-8","I/O-1","I/O-4","I/O-8"],
       "IsToggledOpen":false,
       "Name":"IN/OUT"
     },
@@ -133,7 +135,7 @@
       "Parent":"OTHER"
     },
     {
-      "Chips":["BUS-1","BUS-4","BUS-8"],
+      "Chips":["BUS-1","BUS-4","BUS-8","8-Bit 3-State Buffer"],
       "IsToggledOpen":false,
       "Name":"BUS",
       "Parent":"OTHER"
@@ -151,7 +153,7 @@
       "Parent":"OTHER"
     },
     {
-      "Chips":["BUZZER","ALU","D LATCH","8-bit MPU","1-Bit ALU","8-Bit ALU"],
+      "Chips":["BUZZER","ALU","D LATCH","8-bit MPU","1-Bit ALU","8-Bit ALU","MPU Board"],
       "IsToggledOpen":true,
       "Name":"OTHER"
     },

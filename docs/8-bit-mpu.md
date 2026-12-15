@@ -56,12 +56,42 @@ RESET, WR and RD are active low, so they have a bar over their name on the chip.
 
 **Output:** connect D8 to D1 to the D pins of a register, WR through a NOT to its WE, and both chips to the same CLK. `4010` then puts R1 in that register. The picture shows it with a display.
 
-**Input:** put a 3-STATE BUFFER between each input and its data pin, and turn the buffers on with RD through a NOT. `2010` then reads the inputs into R1, and `3010` into R2.
+**Input:** put an **8-Bit 3-State Buffer** between the inputs and the data pins, and connect RD through a NOT to its OE. `2010` then reads the inputs into R1, and `3010` into R2.
 
 **More than one chip:** give each chip its own addresses, so that only one reacts. For example, AND the NOT's output with A5 for the WE of a RAM, and with A6 for the WE of a register. The RAM is then at `10` to `1F`, and the register at `20`. Do the same with RD for everything that sends.
 
 Always use the same CLK for the outside chips. Don't use WR as a clock.
 
+## MPU Board
+A ready-made circuit around the MPU: 16 more bytes of RAM, an output display, an input and a clock.
+
+![The MPU Board running its program](images/mpu-board.png)
+
+1. Open **MPU Board** and click the lights of INPUT to choose a number.
+2. Turn RUN on, wait until the clock has gone on and off once, then turn RESET on.
+
+The program that's in the ROM adds INPUT to a total, over and over, and shows the total on the display. Change INPUT while it runs to count in other steps. To go through it by hand, leave RUN off and turn STEP on and off.
+
+A circuit this big runs slowly. To speed it up, set **Steps per clock tick** to 100 in the preferences.
+
+| Address | What's there |
+|---|---|
+| `10` to `1F` | RAM |
+| `20` | Output display (write) |
+| `40` | INPUT (read) |
+
+To run another program, change the ROM inside **8-bit MPU**, save it, and open the board again.
+
+```
+2400
+4010
+2010
+3040
+2800
+4010
+4020
+8002
+```
 ## Example: 6 x 7
 Ends with 42 in R1 after about 70 clocks, so the R1 display shows `2A`.
 

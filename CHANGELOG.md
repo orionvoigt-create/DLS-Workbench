@@ -2,6 +2,16 @@
 
 Everything that's different from the original [Digital Logic Sim](https://github.com/SebLague/Digital-Logic-Sim) 2.1.6, newest first.
 
+## 1.1.2 (15 December 2026)
+
+Only the example chips have changed. The game is the same as in 1.1.
+
+### New chips
+- **MPU Board**: the 8-bit MPU with RAM, an output display, an input and a clock around it, ready to run. [How to use it](docs/8-bit-mpu.md#mpu-board)
+- **8-Bit 3-State Buffer**: lets eight bits onto a shared bus, or keeps them off it. Use it to connect inputs or a RAM to a data bus.
+
+### 8-bit MPU
+- The ROM now has the board's program: it adds the input to a total and shows it. The old program that counts up was `2400 3401 2800 8002`.
 ## 1.1.1 (15 December 2026)
 
 Only the example chips have changed. The game is the same as in 1.1.
