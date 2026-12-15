@@ -99,6 +99,12 @@ namespace DLS.Graphics
 			dividerMenuEntry
 		}.Concat(pinColEntries).ToArray();
 
+		static readonly MenuEntry[] entries_twoWayDevPin = new[]
+		{
+			entries_inputDevPin[0],
+			new(Format("FLIP"), FlipDevPin, CanEditCurrentChip)
+		}.Concat(entries_inputDevPin.Skip(1)).ToArray();
+
 		static readonly MenuEntry[] entries_outputDevPin =
 		{
 			entries_inputDevPin[0],
@@ -175,7 +181,7 @@ namespace DLS.Graphics
 				bool openSubChipContextMenu = hoverElement is SubChipInstance && !inCustomizeMenu;
 				bool openDevPinContextMenu = (hoverElement is PinInstance pin && pin.parent is DevPinInstance) || hoverElement is DevPinInstance;
 				bool openWireContextMenu = hoverElement is WireInstance;
-				bool openSubchipOutputPinContextMenu = hoverElement is PinInstance pin2 && pin2.parent is SubChipInstance && pin2.IsSourcePin && !pin2.IsBusPin && !inCustomizeMenu;
+				bool openSubchipOutputPinContextMenu = hoverElement is PinInstance pin2 && pin2.parent is SubChipInstance && (pin2.IsSourcePin || pin2.IsTwoWay) && !pin2.IsBusPin && !inCustomizeMenu;
 
 				if (openSubChipContextMenu || openDevPinContextMenu || openWireContextMenu || openSubchipOutputPinContextMenu)
 				{
@@ -214,7 +220,7 @@ namespace DLS.Graphics
 						headerName = CreatePinHeaderName(activePin);
 						interactionContextName = activePin.Name;
 						Project.ActiveProject.controller.Select(activePin.parent, false);
-						activeContextMenuEntries = activePin.IsSourcePin ? entries_inputDevPin : entries_outputDevPin;
+						activeContextMenuEntries = activePin.IsTwoWay ? entries_twoWayDevPin : activePin.IsSourcePin ? entries_inputDevPin : entries_outputDevPin;
 					}
 					else if (openWireContextMenu)
 					{
@@ -377,10 +383,15 @@ namespace DLS.Graphics
 		static bool CanSetCol()
 		{
 			if (!Project.ActiveProject.CanEditViewedChip || UIDrawer.ActiveMenu == UIDrawer.MenuType.ChipCustomization) return false;
-			if (interactionContext is PinInstance pin) return pin.IsSourcePin;
+			if (interactionContext is PinInstance pin) return pin.IsSourcePin || pin.IsTwoWay;
 			if (interactionContext is SubChipInstance subchip) return subchip.ChipType == ChipType.DisplayLED;
 
 			return false;
+		}
+
+		static void FlipDevPin()
+		{
+			((DevPinInstance)((PinInstance)interactionContext).parent).Flip();
 		}
 
 		static void FlipBus()

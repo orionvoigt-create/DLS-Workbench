@@ -360,11 +360,14 @@ namespace DLS.Game
 			}
 		}
 
+		// All pins that can send a signal, for which the colour can thus be chosen by the player
+		public IEnumerable<PinInstance> GetSendingPins() => OutputPins.Concat(InputPins.Where(p => p.IsTwoWay));
+
 		void LoadOutputPinColours(OutputPinColourInfo[] cols)
 		{
 			if (cols == null) return;
 
-			foreach (PinInstance pin in OutputPins)
+			foreach (PinInstance pin in GetSendingPins())
 			{
 				foreach (OutputPinColourInfo colInfo in cols)
 				{

@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using System.Linq;
 using DLS.Description;
 
@@ -31,7 +32,10 @@ namespace DLS.Game
 					ChipType.In_8Bit,
 					ChipType.Out_1Bit,
 					ChipType.Out_4Bit,
-					ChipType.Out_8Bit
+					ChipType.Out_8Bit,
+					ChipType.InOut_1Bit,
+					ChipType.InOut_4Bit,
+					ChipType.InOut_8Bit
 				),
 				CreateChipCollection("MERGE/SPLIT",
 					ChipType.Merge_1To4Bit,
@@ -56,6 +60,21 @@ namespace DLS.Game
 					ChipType.Rom_256x16
 				)
 			};
+		}
+
+		// Two-way pins didn't exist yet when older projects were created, so add them to the folder where the other input/output pins are
+		public static void AddMissingTwoWayPins(List<ChipCollection> collections)
+		{
+			ChipType[] twoWayPins = { ChipType.InOut_1Bit, ChipType.InOut_4Bit, ChipType.InOut_8Bit };
+
+			foreach (string pinName in twoWayPins.Select(ChipTypeHelper.GetName))
+			{
+				if (collections.Any(c => Contains(c, pinName))) continue;
+				ChipCollection folder = collections.Find(c => Contains(c, ChipTypeHelper.GetName(ChipType.Out_8Bit)));
+				folder?.Chips.Add(pinName); // (if there's no such folder, then the library will put it in the default one)
+			}
+
+			static bool Contains(ChipCollection collection, string chipName) => collection.Chips.Any(c => ChipDescription.NameMatch(c, chipName));
 		}
 
 		static ChipCollection CreateChipCollection(string name, params ChipType[] chipTypes)

@@ -82,7 +82,8 @@ namespace DLS.Game
 
 		// Does this wire join pins together, rather than just carrying a signal from a source to a target? This is the case for wires going from
 		// input to input, or from output to output (the 'source' is then simply the pin at the start of the wire), and for extra wires on the end of a bus.
-		public bool IsJoiningWire => IsFullyConnected && (SourcePin.IsSourcePin == TargetPin.IsSourcePin || (TargetPin.IsBusPin && !TargetPin.IsSourcePin && !IsBusWire && ChipTypeHelper.IsBusTerminusType(((SubChipInstance)TargetPin.parent).ChipType)));
+		// Wires on two-way pins can carry signals in either direction, so this applies to those as well.
+		public bool IsJoiningWire => IsFullyConnected && (SourcePin.IsTwoWay || TargetPin.IsTwoWay || SourcePin.IsSourcePin == TargetPin.IsSourcePin || (TargetPin.IsBusPin && !TargetPin.IsSourcePin && !IsBusWire && ChipTypeHelper.IsBusTerminusType(((SubChipInstance)TargetPin.parent).ChipType)));
 
 		// Signal shared by all pins that are joined together with this wire (only used if HasJoinedSignal is true, otherwise the signal comes from the source pin)
 		public bool HasJoinedSignal;

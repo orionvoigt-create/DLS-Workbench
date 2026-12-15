@@ -35,6 +35,9 @@ namespace DLS.Description
 		Out_1Bit,
 		Out_4Bit,
 		Out_8Bit,
+		InOut_1Bit, // (two-way pins)
+		InOut_4Bit,
+		InOut_8Bit,
 
 		Key,
 

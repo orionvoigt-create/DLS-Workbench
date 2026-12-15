@@ -66,6 +66,20 @@ namespace DLS.Simulation
 			Set(ref state, bitStates, 0);
 		}
 
+		// Combine two signals on the same wire. Where they're in conflict, the given flag decides which way it goes (high if true, otherwise low)
+		public static uint Combine(uint a, uint b, bool resolveConflictsHigh)
+		{
+			uint or = a | b;
+			uint and = a & b;
+			ushort disconnectedInEither = GetTristateFlags(or);
+			ushort bits = (ushort)(resolveConflictsHigh ? or : and);
+			bits = (ushort)((bits & ~disconnectedInEither) | (GetBitStates(or) & disconnectedInEither)); // (disconnected bits are always zero, so this takes the other value)
+
+			uint state = 0;
+			Set(ref state, bits, GetTristateFlags(and));
+			return state;
+		}
+
 		public static void SetAllDisconnected(ref uint state) => Set(ref state, 0, ushort.MaxValue);
 	}
 }

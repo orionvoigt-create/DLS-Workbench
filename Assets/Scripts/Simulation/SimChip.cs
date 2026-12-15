@@ -53,6 +53,11 @@ namespace DLS.Simulation
 				}
 			}
 
+			for (int i = 0; i < InputPins.Length; i++)
+			{
+				if (desc.InputPins[i].IsTwoWay) AddOtherHalf(InputPins[i]);
+			}
+
 			// ---- Initialize internal state ----
 			const int addressSize_8Bit = 256;
 
@@ -205,12 +210,21 @@ namespace DLS.Simulation
 		}
 
 
-		public void AddPin(SimPin pin, bool isInput)
+		// The output half of a two-way pin comes after all the regular output pins
+		void AddOtherHalf(SimPin inputHalf)
+		{
+			inputHalf.CreateOtherHalf();
+			Array.Resize(ref OutputPins, OutputPins.Length + 1);
+			OutputPins[^1] = inputHalf.OtherHalf;
+		}
+
+		public void AddPin(SimPin pin, bool isInput, bool isTwoWay = false)
 		{
 			if (isInput)
 			{
 				Array.Resize(ref InputPins, InputPins.Length + 1);
 				InputPins[^1] = pin;
+				if (isTwoWay) AddOtherHalf(pin);
 			}
 			else
 			{
@@ -219,7 +233,7 @@ namespace DLS.Simulation
 			}
 		}
 
-		static SimPin CreateSimPinFromDescription(PinDescription desc, bool isInput, SimChip parent) => new(desc.ID, isInput, parent);
+		static SimPin CreateSimPinFromDescription(PinDescription desc, bool isInput, SimChip parent) => new(desc.ID, isInput, parent, desc.BitCount);
 
 		public void RemovePin(int removePinID)
 		{
@@ -247,7 +261,7 @@ namespace DLS.Simulation
 		}
 
 		// Replace all the connections inside of this chip. Unlike AddConnection and RemoveConnection, this supports joining pins of the same type.
-		// All pins that are connected together with such a wire share a single signal. Anything else is connected in the regular way.
+		// All pins that are connected together with such a wire share a single signal (this goes for wires on two-way pins as well). Anything else is connected in the regular way.
 		public void SetConnectionsWithJoinedPins((PinAddress a, PinAddress b)[] wires)
 		{
 			// ---- Clear existing connections ----
@@ -281,17 +295,16 @@ namespace DLS.Simulation
 				connections.Add((pinA, pinB));
 				List<SimPin> groupA = GetGroup(pinA);
 				List<SimPin> groupB = GetGroup(pinB);
-				if (groupA == groupB) continue;
-
-				groupA.AddRange(groupB);
-				foreach (SimPin pin in groupB) groupByPin[pin] = groupA;
+				MergeGroups(groupA, groupB);
 			}
+
+			HashSet<SimPin> mergedBusOutputs = MergeBusesWithTwoWayPins();
 
 			// ---- Create connections ----
 			HashSet<List<SimPin>> joinedGroups = new();
 			foreach ((SimPin a, SimPin b) in connections)
 			{
-				if (IsSource(a) == IsSource(b) || IsExtraBusTerminusConnection(a, b)) joinedGroups.Add(groupByPin[a]);
+				if (IsTwoWay(a) || IsTwoWay(b) || IsSource(a) == IsSource(b) || IsExtraBusTerminusConnection(a, b)) joinedGroups.Add(groupByPin[a]);
 			}
 
 			foreach ((SimPin a, SimPin b) in connections)
@@ -301,13 +314,15 @@ namespace DLS.Simulation
 
 			foreach (List<SimPin> group in joinedGroups)
 			{
-				SimPin joinPin = new(-1, false, this);
-				joinPin.JoinedTargetPins = group.Where(p => !IsSource(p)).ToArray();
+				bool hasTwoWayPin = group.Any(IsTwoWay);
+				SimPin[] targetPins = group.Where(p => !IsSource(p)).ToArray();
+				SimPin[] sourcePinsIfTwoWay = hasTwoWayPin ? group.Where(p => IsSource(p) && !mergedBusOutputs.Contains(p)).ToArray() : null;
+				SimPin joinPin = SimPin.CreateJoinPin(this, targetPins, sourcePinsIfTwoWay);
 
 				foreach (SimPin pin in group)
 				{
-					pin.JoinPin = joinPin;
-					if (!IsSource(pin)) continue;
+					pin.SetJoinPin(this, joinPin);
+					if (!IsSource(pin) || mergedBusOutputs.Contains(pin)) continue;
 					pin.ConnectedTargetPins = new[] { joinPin };
 					joinPin.numInputConnections++;
 				}
@@ -317,6 +332,14 @@ namespace DLS.Simulation
 				foreach (SimPin pin in joinPin.JoinedTargetPins)
 				{
 					pin.numInputConnections = 1;
+
+					if (hasTwoWayPin)
+					{
+						// Has to wait for each source separately (except that the two halves of a pin obviously don't wait for one another)
+						pin.numInputConnections = joinPin.numInputConnections - (IsTwoWay(pin) ? 1 : 0);
+						if (pin.numInputConnections == 0) continue;
+					}
+
 					if (pin.parentChip != this) pin.parentChip.numConnectedInputs++;
 				}
 			}
@@ -328,7 +351,42 @@ namespace DLS.Simulation
 				foreach (SimPin pin in subChip.InputPins) ResetIfUnconnected(pin);
 			}
 
+			SimNet.NotifyConnectionsChanged();
 			return;
+
+			void MergeGroups(List<SimPin> groupA, List<SimPin> groupB)
+			{
+				if (groupA == groupB) return;
+				groupA.AddRange(groupB);
+				foreach (SimPin pin in groupB) groupByPin[pin] = groupA;
+			}
+
+			// A bus only passes on signals from its input to its output. That isn't enough if there's a two-way pin on it, so in that case treat both ends of it as a single pin.
+			// Returns the output pins of those buses (since these are no longer needed as a source).
+			HashSet<SimPin> MergeBusesWithTwoWayPins()
+			{
+				HashSet<SimPin> merged = new();
+				bool foundAny;
+
+				do
+				{
+					foundAny = false;
+					foreach (SimChip subChip in SubChips)
+					{
+						if (!ChipTypeHelper.IsBusOriginType(subChip.ChipType) || merged.Contains(subChip.OutputPins[0])) continue;
+
+						List<SimPin> inputGroup = GetGroup(subChip.InputPins[0]);
+						List<SimPin> outputGroup = GetGroup(subChip.OutputPins[0]);
+						if (!inputGroup.Any(IsTwoWay) && !outputGroup.Any(IsTwoWay)) continue;
+
+						MergeGroups(inputGroup, outputGroup);
+						merged.Add(subChip.OutputPins[0]);
+						foundAny = true; // (there may now be a two-way pin on another bus that's connected to this one)
+					}
+				} while (foundAny);
+
+				return merged;
+			}
 
 			List<SimPin> GetGroup(SimPin pin)
 			{
@@ -336,6 +394,12 @@ namespace DLS.Simulation
 				{
 					group = new List<SimPin> { pin };
 					groupByPin.Add(pin, group);
+
+					if (IsTwoWay(pin))
+					{
+						group.Add(pin.OtherHalf);
+						groupByPin.Add(pin.OtherHalf, group);
+					}
 				}
 
 				return group;
@@ -353,16 +417,16 @@ namespace DLS.Simulation
 				return false;
 			}
 
-			static void ClearSource(SimPin pin)
+			void ClearSource(SimPin pin)
 			{
 				pin.ConnectedTargetPins = Array.Empty<SimPin>();
-				pin.JoinPin = null;
+				pin.SetJoinPin(this, null);
 			}
 
-			static void ClearTarget(SimPin pin)
+			void ClearTarget(SimPin pin)
 			{
 				pin.numInputConnections = 0;
-				pin.JoinPin = null;
+				pin.SetJoinPin(this, null);
 			}
 
 			static void ResetIfUnconnected(SimPin pin)
@@ -376,6 +440,8 @@ namespace DLS.Simulation
 
 		// Does this pin send a signal to other pins inside of this chip? (input pins of this chip, and output pins of its subchips)
 		bool IsSource(SimPin pin) => pin.parentChip == this ? pin.isInput : !pin.isInput;
+
+		static bool IsTwoWay(SimPin pin) => pin.OtherHalf != null;
 
 		static bool IsBusTerminus(SimPin pin) => ChipTypeHelper.IsBusTerminusType(pin.parentChip.ChipType);
 
@@ -396,7 +462,7 @@ namespace DLS.Simulation
 				SimPin sourcePin = GetSimPinFromAddress(sourcePinAddress);
 				(SimPin targetPin, SimChip targetChip) = GetSimPinFromAddressWithChip(targetPinAddress);
 
-				if (IsSource(sourcePin) == IsSource(targetPin)) return false;
+				if (IsTwoWay(sourcePin) || IsTwoWay(targetPin) || IsSource(sourcePin) == IsSource(targetPin)) return false;
 				if (targetPin.numInputConnections > 0 && IsBusTerminus(targetPin)) return false;
 
 				Array.Resize(ref sourcePin.ConnectedTargetPins, sourcePin.ConnectedTargetPins.Length + 1);

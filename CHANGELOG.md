@@ -2,6 +2,21 @@
 
 Everything that's different from the original [Digital Logic Sim](https://github.com/SebLague/Digital-Logic-Sim) 2.1.6, newest first.
 
+## 1.1 (14 December 2026)
+
+### Two-way pins
+- **I/O-1, I/O-4 and I/O-8** are new pins that can both send and receive, like the data pins of a real memory chip or processor. They're in the IN/OUT folder, also in projects you already have. [How to use them](docs/io-pins.md)
+- On the finished chip, an I/O pin can go on any side and has a label and number like any other pin. The library lists it as I/O.
+- While editing a chip, click the pin's light to send 1, then 0, then nothing. Click its arrow to start or stop sending.
+- Right-click the pin and choose **Flip** to make it face the other way.
+- **Replace chip** only offers chips with the same number of I/O pins.
+
+### Speed
+- Large circuits run a little faster.
+
+### Your existing chips
+Chips that don't use I/O pins work and are saved the same as before. Chips that do use them won't work in the original game.
+
 ## 1.0.4 (14 December 2026)
 
 Only the example chips have changed. The game is the same as in 1.0.

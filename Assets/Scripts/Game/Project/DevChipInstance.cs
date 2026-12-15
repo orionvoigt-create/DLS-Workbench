@@ -240,7 +240,7 @@ namespace DLS.Game
 			foreach (IMoveable element in Elements)
 			{
 				if (element is not DevPinInstance devPin) continue;
-				hash = HashCode.Combine(hash, devPin.ID, devPin.Position, (int)devPin.LayoutSide, devPin.LayoutSlot, devPin.Pin.Name);
+				hash = HashCode.Combine(hash, devPin.ID, devPin.Position, (int)devPin.LayoutSide, devPin.LayoutSlot, devPin.Pin.Name, devPin.IsFlipped);
 			}
 
 			if (hash == pinNumbersHash) return;
@@ -269,7 +269,7 @@ namespace DLS.Game
 			AddElement(pin);
 			if (!isLoadingFromFile)
 			{
-				Simulator.AddPin(SimChip, pin.ID, pin.IsInputPin);
+				Simulator.AddPin(SimChip, pin.ID, pin.IsInputPin, pin.IsTwoWay, pin.BitCount);
 			}
 		}
 
@@ -493,9 +493,19 @@ namespace DLS.Game
 				{
 					if (element is DevPinInstance devPin)
 					{
-						if (devPin.IsInputPin && !updateInputPins) continue;
+						if (devPin.IsInputPin && !devPin.IsTwoWay && !updateInputPins) continue;
 
 						SimPin simPin = simChip.GetSimPinFromAddress(devPin.Pin.Address);
+
+						if (devPin.IsTwoWay)
+						{
+							// Display whatever is on the wire, no matter which side it's coming from
+							SimPin joinPin = simPin.GetJoinPin(simChip);
+							devPin.Pin.State = (joinPin ?? simPin).State;
+							devPin.Pin.ReceivedColour = joinPin == null || joinPin.latestSourceID == -1 ? null : TryFindPinFromSimPinSource(simChip, joinPin).Colour;
+							continue;
+						}
+
 						devPin.Pin.State = simPin.State;
 
 						if (devPin.IsInputPin || simPin.latestSourceID == -1) continue;
@@ -544,7 +554,7 @@ namespace DLS.Game
 
 			foreach (WireInstance wire in Wires)
 			{
-				SimPin joinPin = simChip.GetSimPinFromAddress(wire.SourcePin.Address).JoinPin;
+				SimPin joinPin = simChip.GetSimPinFromAddress(wire.SourcePin.Address).GetJoinPin(simChip);
 
 				if (joinPin != null)
 				{

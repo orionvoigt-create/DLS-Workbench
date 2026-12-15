@@ -18,6 +18,7 @@ namespace DLS.Game
 	public static class PinLayoutHelper
 	{
 		public const string DefaultInputPinName = "IN";
+		public const string DefaultTwoWayPinName = "I/O";
 		public const string DefaultOutputPinName = "OUT";
 
 		// Ordered counterclockwise from top left, since this is how the pins of real chips are numbered
@@ -64,23 +65,26 @@ namespace DLS.Game
 			}
 			else
 			{
-				CalculateClassicLayout(desc.InputPins, desc.Size.y, PinSide.Left, placements, 0);
-				CalculateClassicLayout(desc.OutputPins, desc.Size.y, PinSide.Right, placements, desc.InputPins.Length);
+				CalculateClassicLayout(desc, PinSide.Left, placements);
+				CalculateClassicLayout(desc, PinSide.Right, placements);
 			}
 
 			return placements;
 		}
 
-		static void CalculateClassicLayout(PinDescription[] pins, float chipHeight, PinSide side, PinPlacement[] placements, int startIndex)
+		static void CalculateClassicLayout(ChipDescription desc, PinSide side, PinPlacement[] placements)
 		{
+			int[] pins = GetClassicPins(desc, side);
+			float chipHeight = desc.Size.y;
+
 			// If only one pin, it should be placed in the centre
 			if (pins.Length == 1)
 			{
-				placements[startIndex] = new PinPlacement(side, 0);
+				placements[pins[0]] = new PinPlacement(side, 0);
 				return;
 			}
 
-			(float minHeight, float[] pinGridY) = SubChipInstance.CalculateDefaultPinLayout(pins.Select(p => p.BitCount).ToArray());
+			(float minHeight, float[] pinGridY) = SubChipInstance.CalculateDefaultPinLayout(pins.Select(i => GetPin(desc, i).BitCount).ToArray());
 
 			// Evenly distribute any remaining space between the pins
 			float spaceRemaining = Mathf.Max(0, chipHeight - minHeight);
@@ -88,8 +92,19 @@ namespace DLS.Game
 			for (int i = 0; i < pins.Length; i++)
 			{
 				float spacing = spaceRemaining / (pins.Length - 1) * i;
-				placements[startIndex + i] = new PinPlacement(side, chipHeight / 2 + pinGridY[i] * GridSize - spacing);
+				placements[pins[i]] = new PinPlacement(side, chipHeight / 2 + pinGridY[i] * GridSize - spacing);
 			}
+		}
+
+		// Get indices of all pins on the given side (from top to bottom) when using the classic layout
+		static int[] GetClassicPins(ChipDescription desc, PinSide side)
+		{
+			IEnumerable<int> pins = Enumerable.Range(0, PinCount(desc)).Where(i => GetSide(desc, i) == side);
+
+			// Both lists of pins are in order already, but two-way pins that have been flipped belong somewhere in between the output pins
+			if (desc.InputPins.Any(p => p.IsFlipped)) pins = pins.OrderByDescending(i => GetPin(desc, i).Position.y);
+
+			return pins.ToArray();
 		}
 
 		// Pin numbers run counterclockwise from the top left (starting at 1), like on a real chip
@@ -213,7 +228,7 @@ namespace DLS.Game
 		public static bool ShouldPrintPinNames(ChipDescription desc) => desc.PinLabels switch
 		{
 			PinLabelMode.OnChipNumbered => true,
-			PinLabelMode.OnChip => desc.InputPins.Any(p => IsNamed(p, DefaultInputPinName)) || desc.OutputPins.Any(p => IsNamed(p, DefaultOutputPinName)),
+			PinLabelMode.OnChip => desc.InputPins.Any(p => IsNamed(p, p.IsTwoWay ? DefaultTwoWayPinName : DefaultInputPinName)) || desc.OutputPins.Any(p => IsNamed(p, DefaultOutputPinName)),
 			_ => false
 		};
 
@@ -261,7 +276,8 @@ namespace DLS.Game
 		{
 			if (!ShouldPrintPinNames(desc) && !HasCustomLayout(desc))
 			{
-				return SubChipInstance.CalculateMinChipSize(desc.InputPins, desc.OutputPins, desc.Name);
+				return SubChipInstance.CalculateMinChipSize(GetDescriptions(PinSide.Left), GetDescriptions(PinSide.Right), desc.Name);
+				PinDescription[] GetDescriptions(PinSide side) => GetClassicPins(desc, side).Select(i => GetPin(desc, i)).ToArray();
 			}
 
 			LabelInsets insets = CalculateLabelInsets(desc);
@@ -432,9 +448,9 @@ namespace DLS.Game
 
 		static PinSide GetSide(ChipDescription desc, int pinIndex)
 		{
-			PinSide side = GetPin(desc, pinIndex).Side;
-			if (side != PinSide.Auto) return side;
-			return pinIndex < desc.InputPins.Length ? PinSide.Left : PinSide.Right;
+			PinDescription pin = GetPin(desc, pinIndex);
+			if (pin.Side != PinSide.Auto) return pin.Side;
+			return pinIndex < desc.InputPins.Length && !pin.IsFlipped ? PinSide.Left : PinSide.Right;
 		}
 
 		public static PinDescription GetPin(ChipDescription desc, int pinIndex) => pinIndex < desc.InputPins.Length ? desc.InputPins[pinIndex] : desc.OutputPins[pinIndex - desc.InputPins.Length];

@@ -71,9 +71,11 @@ namespace DLS.Graphics
 
 		static string CreateInfoString()
 		{
-			int numInputs = subChip.InputPins.Length;
+			int numTwoWay = subChip.InputPins.Count(p => p.IsTwoWay);
+			int numInputs = subChip.InputPins.Length - numTwoWay;
 			int numOutputs = subChip.OutputPins.Length;
 			string pins = $"{numInputs} {(numInputs == 1 ? "input" : "inputs")} and {numOutputs} {(numOutputs == 1 ? "output" : "outputs")}";
+			if (numTwoWay > 0) pins = $"{numInputs} in, {numOutputs} out and {numTwoWay} I/O";
 
 			return fittingChips.Count == 0 ? $"No others with {pins}" : $"Chips with {pins}";
 		}

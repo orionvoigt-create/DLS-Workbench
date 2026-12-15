@@ -691,7 +691,7 @@ namespace DLS.Graphics
 			for (int i = 0; i < pinTable.Length; i++)
 			{
 				PinInstance pin = diagram.Pins[i];
-				string type = pin.IsSourcePin ? "OUT" : "IN";
+				string type = pin.IsTwoWay ? "I/O" : pin.IsSourcePin ? "OUT" : "IN";
 				if (pin.bitCount != PinBitCount.Bit1) type += " x" + (int)pin.bitCount;
 				pinTable[i] = new PinTableEntry(i, diagram.PinNumbers[i], pin.Name, type);
 			}

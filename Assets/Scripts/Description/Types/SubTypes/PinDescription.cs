@@ -16,6 +16,14 @@ namespace DLS.Description
 		public PinSide Side;
 		public int SideSlot;
 
+		// Two-way pins can both send and receive. They're stored along with the input pins.
+		[JsonProperty(DefaultValueHandling = DefaultValueHandling.Ignore)]
+		public bool IsTwoWay;
+
+		// Two-way pins can be flipped to face the other way while editing, in which case they're on the right of the finished chip by default
+		[JsonProperty(DefaultValueHandling = DefaultValueHandling.Ignore)]
+		public bool IsFlipped;
+
 		// What the pin does, in the player's own words (null if nothing has been written)
 		[JsonProperty(NullValueHandling = NullValueHandling.Ignore)]
 		public string Notes;
@@ -30,6 +38,8 @@ namespace DLS.Description
 			ValueDisplayMode = valueDisplayMode;
 			Side = PinSide.Auto;
 			SideSlot = 0;
+			IsTwoWay = false;
+			IsFlipped = false;
 			Notes = null;
 		}
 	}

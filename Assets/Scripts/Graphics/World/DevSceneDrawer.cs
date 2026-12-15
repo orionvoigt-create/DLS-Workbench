@@ -759,6 +759,7 @@ namespace DLS.Graphics
 			Draw.Point(devPin.StateDisplayPosition, DevPinStateDisplayRadius, stateCol);
 
 			// Draw pin and handle
+			if (devPin.IsTwoWay) DrawDirectionArrow(devPin);
 			DrawPin(devPin.Pin);
 			DrawPinHandle(devPin, devPin.HandlePosition, devPin.GetHandleSize());
 		}
@@ -815,10 +816,30 @@ namespace DLS.Graphics
 			}
 
 			// Draw pin and handle
+			if (devPin.IsTwoWay) DrawDirectionArrow(devPin);
 			DrawPin(devPin.Pin);
 			DrawPinHandle(devPin, devPin.HandlePosition, devPin.GetHandleSize());
 		}
 
+
+		// Show whether the player is currently sending to a two-way pin, or receiving from it (click to change)
+		static void DrawDirectionArrow(DevPinInstance devPin)
+		{
+			bool isSending = canEditViewedChip && devPin.Pin.IsPlayerSending;
+			bool isHovering = controller.CanInteractWithPinStateDisplay && devPin.PointIsOnDirectionArrow(InputHelper.MousePosWorld);
+
+			if (isHovering)
+			{
+				InteractionState.NotifyUnspecifiedElementUnderMouse();
+				if (InputHelper.IsMouseDownThisFrame(MouseButton.Left)) controller.ToggleDevPinDirection(devPin);
+			}
+
+			Vector2 dir = isSending ? devPin.faceDir : -devPin.faceDir;
+			Vector2 tip = devPin.DirectionArrowPosition + dir * (DevPinDirectionArrowRadius * 0.7f);
+			Vector2 back = devPin.DirectionArrowPosition - dir * (DevPinDirectionArrowRadius * 0.7f);
+			Vector2 side = Vector2.up * DevPinDirectionArrowRadius;
+			Draw.Triangle(tip, back + side, back - side, isHovering ? ActiveTheme.PinHighlightCol : ActiveTheme.PinCol);
+		}
 
 		static void DrawPinHandle(IInteractable item, Vector2 pos, Vector2 size)
 		{

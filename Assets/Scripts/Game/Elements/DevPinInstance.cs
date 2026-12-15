@@ -14,9 +14,10 @@ namespace DLS.Game
 		public readonly char[] decimalDisplayCharBuffer = new char[16];
 
 		// Size/Layout info
-		public readonly Vector2 faceDir;
+		public Vector2 faceDir => new(IsInputPin ^ IsFlipped ? 1 : -1, 0);
 
-		public readonly bool IsInputPin;
+		public readonly bool IsInputPin; // (also true for two-way pins)
+		public readonly bool IsTwoWay;
 		public readonly string Name;
 		public readonly PinInstance Pin;
 		public readonly Vector2Int StateGridDimensions;
@@ -28,11 +29,14 @@ namespace DLS.Game
 		public PinSide LayoutSide;
 		public int LayoutSlot;
 
+		ushort lastValueSentByPlayer; // (two-way pins only)
+
 		public DevPinInstance(PinDescription pinDescription, bool isInput)
 		{
 			Name = pinDescription.Name;
 			ID = pinDescription.ID;
 			IsInputPin = isInput;
+			IsTwoWay = pinDescription.IsTwoWay;
 			Position = pinDescription.Position;
 			BitCount = pinDescription.BitCount;
 
@@ -40,9 +44,9 @@ namespace DLS.Game
 			pinValueDisplayMode = pinDescription.ValueDisplayMode;
 			LayoutSide = pinDescription.Side;
 			LayoutSlot = pinDescription.SideSlot;
+			if (pinDescription.IsFlipped) Flip();
 
 			// Calculate layout info
-			faceDir = new Vector2(IsInputPin ? 1 : -1, 0);
 			StateGridDimensions = BitCount switch
 			{
 				PinBitCount.Bit1 => new Vector2Int(1, 1),
@@ -65,10 +69,31 @@ namespace DLS.Game
 			get
 			{
 				int gridDst = BitCount is PinBitCount.Bit1 or PinBitCount.Bit4 ? 6 : 9;
+				if (IsTwoWay) gridDst += 2; // leave some space for the arrow
 				return HandlePosition + faceDir * (GridSize * gridDst);
 			}
 		}
 
+
+		// Two-way pins have an arrow between the state display and the pin, showing whether the player is currently sending (pointing at the pin), or receiving
+		public Vector2 DirectionArrowPosition
+		{
+			get
+			{
+				float start = StateDisplayPosition.x + faceDir.x * StateGridSize.x / 2;
+				float end = PinPosition.x - faceDir.x * PinRadius;
+				return new Vector2((start + end) / 2, HandlePosition.y);
+			}
+		}
+
+		// Face the other way (only for two-way pins, since the others always have inputs coming in from the left and outputs going out to the right)
+		public bool IsFlipped { get; private set; }
+
+		public void Flip()
+		{
+			IsFlipped = !IsFlipped;
+			Pin.Side = faceDir.x > 0 ? PinSide.Right : PinSide.Left;
+		}
 
 		public Vector2 Position { get; set; }
 		public Vector2 MoveStartPosition { get; set; }
@@ -125,8 +150,31 @@ namespace DLS.Game
 
 		public void ToggleState(int bitIndex)
 		{
-			PinState.Toggle(ref Pin.PlayerInputState, bitIndex);
+			if (IsTwoWay && !Pin.IsPlayerSending)
+			{
+				// Start sending to a two-way pin
+				PinState.Set(ref Pin.PlayerInputState, (ushort)(1 << bitIndex), 0);
+			}
+			else if (IsTwoWay && BitCount == PinBitCount.Bit1 && !PinState.FirstBitHigh(Pin.PlayerInputState))
+			{
+				// With just a single bit, simply click through all of the options: high, low, and not sending anything
+				PinState.SetAllDisconnected(ref Pin.PlayerInputState);
+			}
+			else PinState.Toggle(ref Pin.PlayerInputState, bitIndex);
 		}
+
+		// Start or stop sending to a two-way pin
+		public void ToggleDirection()
+		{
+			if (Pin.IsPlayerSending)
+			{
+				lastValueSentByPlayer = PinState.GetBitStates(Pin.PlayerInputState);
+				PinState.SetAllDisconnected(ref Pin.PlayerInputState);
+			}
+			else PinState.Set(ref Pin.PlayerInputState, lastValueSentByPlayer, 0);
+		}
+
+		public bool PointIsOnDirectionArrow(Vector2 point) => IsTwoWay && Maths.PointInCircle2D(point, DirectionArrowPosition, DevPinDirectionArrowRadius);
 
 		public bool PointIsInInteractionBounds(Vector2 point) => PointIsInHandleBounds(point) || PointIsInStateIndicatorBounds(point);
 

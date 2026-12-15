@@ -42,6 +42,9 @@ namespace DLS.Description
 			{ ChipType.Out_1Bit, "OUT-1" },
 			{ ChipType.Out_4Bit, "OUT-4" },
 			{ ChipType.Out_8Bit, "OUT-8" },
+			{ ChipType.InOut_1Bit, "I/O-1" },
+			{ ChipType.InOut_4Bit, "I/O-4" },
+			{ ChipType.InOut_8Bit, "I/O-8" },
 			{ ChipType.Key, "KEY" },
 			// ---- Buses ----
 			{ ChipType.Bus_1Bit, "BUS-1" },
@@ -73,8 +76,19 @@ namespace DLS.Description
 			};
 		}
 
-		public static ChipType GetPinType(bool isInput, PinBitCount numBits)
+		public static ChipType GetPinType(bool isInput, bool isTwoWay, PinBitCount numBits)
 		{
+			if (isTwoWay)
+			{
+				return numBits switch
+				{
+					PinBitCount.Bit1 => ChipType.InOut_1Bit,
+					PinBitCount.Bit4 => ChipType.InOut_4Bit,
+					PinBitCount.Bit8 => ChipType.InOut_8Bit,
+					_ => throw new Exception("No two-way pin type found for bitcount: " + numBits)
+				};
+			}
+
 			if (isInput)
 			{
 				return numBits switch
@@ -95,6 +109,7 @@ namespace DLS.Description
 			};
 		}
 
+		// (a two-way pin is both an input and an output)
 		public static (bool isInput, bool isOutput, PinBitCount numBits) IsInputOrOutputPin(ChipType type)
 		{
 			return type switch
@@ -105,6 +120,9 @@ namespace DLS.Description
 				ChipType.Out_4Bit => (false, true, PinBitCount.Bit4),
 				ChipType.In_8Bit => (true, false, PinBitCount.Bit8),
 				ChipType.Out_8Bit => (false, true, PinBitCount.Bit8),
+				ChipType.InOut_1Bit => (true, true, PinBitCount.Bit1),
+				ChipType.InOut_4Bit => (true, true, PinBitCount.Bit4),
+				ChipType.InOut_8Bit => (true, true, PinBitCount.Bit8),
 				_ => (false, false, PinBitCount.Bit1)
 			};
 		}

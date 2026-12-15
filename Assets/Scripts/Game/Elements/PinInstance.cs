@@ -13,12 +13,14 @@ namespace DLS.Game
 		public readonly PinBitCount bitCount;
 		public readonly bool IsBusPin;
 		public readonly bool IsSourcePin;
+		public readonly bool IsTwoWay; // can both send and receive (this is in addition to being a source or target pin)
 
 		// Pin may be attached to a chip or a devPin as its parent
 		public readonly IMoveable parent;
 		public uint State; // sim state
 		public uint PlayerInputState; // dev input pins only
 		public PinColour Colour;
+		public PinColour? ReceivedColour; // colour of the signal on a two-way dev pin (null if there isn't anything connected to it)
 		public string Name;
 
 		// Edge of the parent chip that this pin is on, and its offset from the centre of that edge
@@ -34,15 +36,20 @@ namespace DLS.Game
 			Name = desc.Name;
 			Address = address;
 			IsSourcePin = isSourcePin;
+			IsTwoWay = desc.IsTwoWay;
 			Colour = desc.Colour;
 
 			IsBusPin = parent is SubChipInstance subchip && subchip.IsBus;
 			Side = isSourcePin ? PinSide.Right : PinSide.Left;
 			PinState.SetAllDisconnected(ref State);
+			if (IsTwoWay) PinState.SetAllDisconnected(ref PlayerInputState);
 		}
 
 		// What the player has written about this pin in the library (null if nothing)
 		public string Notes => parent is SubChipInstance subChip ? PinLayoutHelper.GetPin(subChip.Description, Array.IndexOf(subChip.AllPins, this)).Notes : null;
+
+		// The player can always control an input pin, but a two-way pin only when choosing to send something to it
+		public bool IsPlayerSending => !IsTwoWay || PinState.GetTristateFlags(PlayerInputState) == 0;
 
 		public bool IsOnVerticalEdge => PinLayoutHelper.IsVerticalEdge(Side);
 		public Vector2 ForwardDir => PinLayoutHelper.GetOutwardDir(Side);
@@ -76,11 +83,11 @@ namespace DLS.Game
 
 		public Color GetStateCol(int bitIndex, bool hover = false, bool canUsePlayerState = true)
 		{
-			uint pinState = (IsSourcePin && canUsePlayerState) ? PlayerInputState : State; // dev input pin uses player state (so it updates even when sim is paused)
+			uint pinState = (IsSourcePin && canUsePlayerState && IsPlayerSending) ? PlayerInputState : State; // dev input pin uses player state (so it updates even when sim is paused)
 			uint state = PinState.GetBitTristatedValue(pinState, bitIndex);
 
 			if (state == PinState.LogicDisconnected) return DrawSettings.ActiveTheme.StateDisconnectedCol;
-			return DrawSettings.GetStateColour(state == PinState.LogicHigh, (uint)Colour, hover);
+			return DrawSettings.GetStateColour(state == PinState.LogicHigh, (uint)(ReceivedColour ?? Colour), hover);
 			
 		}
 	}

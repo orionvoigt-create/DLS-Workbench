@@ -21,6 +21,9 @@ namespace DLS.Game
 				CreateInputOrOutputPin(ChipType.Out_4Bit),
 				CreateInputOrOutputPin(ChipType.In_8Bit),
 				CreateInputOrOutputPin(ChipType.Out_8Bit),
+				CreateInputOrOutputPin(ChipType.InOut_1Bit),
+				CreateInputOrOutputPin(ChipType.InOut_4Bit),
+				CreateInputOrOutputPin(ChipType.InOut_8Bit),
 				CreateInputKeyChip(),
 				// ---- Basic Chips ----
 				CreateNand(),
@@ -303,11 +306,13 @@ namespace DLS.Game
 		public static ChipDescription CreateInputOrOutputPin(ChipType type)
 		{
 			(bool isInput, bool isOutput, PinBitCount numBits) = ChipTypeHelper.IsInputOrOutputPin(type);
-			string name = isInput ? PinLayoutHelper.DefaultInputPinName : PinLayoutHelper.DefaultOutputPinName;
+			bool isTwoWay = isInput && isOutput;
+			string name = isTwoWay ? PinLayoutHelper.DefaultTwoWayPinName : isInput ? PinLayoutHelper.DefaultInputPinName : PinLayoutHelper.DefaultOutputPinName;
 			PinDescription[] pin = { CreatePinDescription(name, 0, numBits) };
+			pin[0].IsTwoWay = isTwoWay;
 
 			PinDescription[] inputs = isInput ? pin : null;
-			PinDescription[] outputs = isOutput ? pin : null;
+			PinDescription[] outputs = isOutput && !isTwoWay ? pin : null;
 
 			return CreateBuiltinChipDescription(type, Vector2.zero, Color.clear, inputs, outputs);
 		}

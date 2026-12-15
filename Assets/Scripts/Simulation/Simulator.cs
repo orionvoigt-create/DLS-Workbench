@@ -68,7 +68,7 @@ namespace DLS.Simulation
 					SimPin simPin = rootSimChip.GetSimPinFromAddress(input.Pin.Address);
 					PinState.Set(ref simPin.State, input.Pin.PlayerInputState);
 
-					input.Pin.State = input.Pin.PlayerInputState;
+					if (!input.IsTwoWay) input.Pin.State = input.Pin.PlayerInputState; // (two-way pins display the signal on the wire instead)
 				}
 				catch (Exception)
 				{
@@ -554,14 +554,15 @@ namespace DLS.Simulation
 			return simChip;
 		}
 
-		public static void AddPin(SimChip simChip, int pinID, bool isInputPin)
+		public static void AddPin(SimChip simChip, int pinID, bool isInputPin, bool isTwoWay, PinBitCount bitCount)
 		{
 			SimModifyCommand command = new()
 			{
 				type = SimModifyCommand.ModificationType.AddPin,
 				modifyTarget = simChip,
-				simPinToAdd = new SimPin(pinID, isInputPin, simChip),
-				pinIsInputPin = isInputPin
+				simPinToAdd = new SimPin(pinID, isInputPin, simChip, bitCount),
+				pinIsInputPin = isInputPin,
+				pinIsTwoWay = isTwoWay
 			};
 			modificationQueue.Enqueue(command);
 		}
@@ -670,7 +671,7 @@ namespace DLS.Simulation
 					}
 					else if (cmd.type == SimModifyCommand.ModificationType.AddPin)
 					{
-						cmd.modifyTarget.AddPin(cmd.simPinToAdd, cmd.pinIsInputPin);
+						cmd.modifyTarget.AddPin(cmd.simPinToAdd, cmd.pinIsInputPin, cmd.pinIsTwoWay);
 					}
 					else if (cmd.type == SimModifyCommand.ModificationType.RemovePin)
 					{
@@ -712,6 +713,7 @@ namespace DLS.Simulation
 			public (PinAddress, PinAddress)[] connections;
 			public SimPin simPinToAdd;
 			public bool pinIsInputPin;
+			public bool pinIsTwoWay;
 			public int removePinID;
 			public int removeSubChipID;
 		}

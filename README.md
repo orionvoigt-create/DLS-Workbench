@@ -25,6 +25,7 @@ Windows may warn that the game is from an unknown publisher, because it isn't si
 
 ### Pins and labels
 - **Pins on any side.** In the Customize screen, drag a pin to any edge of the chip. The others move out of the way, and the chip grows if it needs to.
+- **Two-way pins**: I/O-1, I/O-4 and I/O-8 can both send and receive, so several chips can share one data bus. [How to use them](docs/io-pins.md)
 - **Labels printed on the chip**, all the time, with no hovering. Pin numbers are optional, and run counterclockwise from the top left like on a real IC.
 - **Bars, subscripts and superscripts**: a bar over a label for active-low signals (Ctrl+B), D₁ (Ctrl+Shift+Minus) and X² (Ctrl+Shift+Plus).
 - **Numbers and labels while editing.** Every input and output pin shows both, and a right-click changes them.

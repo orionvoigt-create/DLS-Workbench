@@ -1,4 +1,5 @@
 using System;
+using DLS.Description;
 
 namespace DLS.Simulation
 {
@@ -8,6 +9,7 @@ namespace DLS.Simulation
 		public readonly SimChip parentChip;
 		public readonly bool isInput;
 		public uint State;
+		readonly ushort bitMask; // the bits of the state that are in use
 
 		public SimPin[] ConnectedTargetPins = Array.Empty<SimPin>();
 
@@ -23,13 +25,27 @@ namespace DLS.Simulation
 		public int numInputConnections;
 		public int numInputsReceivedThisFrame;
 
+		// Extra information about joined and two-way pins (null for all other pins).
+		// This is kept separate since most pins don't need it, and the simulation runs noticeably faster if pins take up less memory.
+		SimPinJoins joins;
+
 		// If this pin has been joined to other pins of the same type (input to input, or output to output), then all pins that are connected together share a single signal.
 		// This is done with a hidden pin: it receives the signals from all of the source pins, and passes the result on to all of the target pins.
-		public SimPin JoinPin; // the hidden pin (null if this pin hasn't been joined to others)
-		public SimPin[] JoinedTargetPins; // used on the hidden pin only (otherwise null)
+		// (Pins can be joined both by the wires inside of the chip that they belong to, and by those on the outside)
+		public SimPin JoinPin_Inside => joins?.JoinPin_Inside; // the hidden pin (null if this pin hasn't been joined to others)
+		public SimPin JoinPin_Outside => joins?.JoinPin_Outside;
 
-		public SimPin(int id, bool isInput, SimChip parentChip)
+		// Used on the hidden pin only (otherwise null)
+		public SimPin[] JoinedTargetPins => joins?.TargetPins;
+		public SimPin[] JoinedSourcePins => joins?.SourcePins; // only if there's a two-way pin among the pins that have been joined together
+
+		// A two-way pin consists of an input half and an output half, which refer to each other here (null for all other pins).
+		// This way, each half is connected in the same way as any other pin: the input half is a target on the outside of the chip, and a source on the inside (and vice versa for the output half).
+		public SimPin OtherHalf => joins?.OtherHalf;
+
+		public SimPin(int id, bool isInput, SimChip parentChip, PinBitCount bitCount = PinBitCount.Bit8)
 		{
+			bitMask = (ushort)((1 << (int)bitCount) - 1);
 			this.parentChip = parentChip;
 			this.isInput = isInput;
 			ID = id;
@@ -40,6 +56,38 @@ namespace DLS.Simulation
 		}
 
 		public bool FirstBitHigh => PinState.FirstBitHigh(State);
+		public bool IsSending => (PinState.GetTristateFlags(State) & bitMask) != bitMask;
+
+		// Turn this input pin into the input half of a two-way pin
+		public void CreateOtherHalf()
+		{
+			SimPin outputHalf = new(ID, false, parentChip);
+			outputHalf.joins = new SimPinJoins { OtherHalf = this };
+			joins = new SimPinJoins { OtherHalf = outputHalf };
+		}
+
+		// Create the hidden pin for a group of pins that have been joined together
+		public static SimPin CreateJoinPin(SimChip chip, SimPin[] targetPins, SimPin[] sourcePinsIfTwoWay)
+		{
+			return new SimPin(-1, false, chip) { joins = new SimPinJoins { TargetPins = targetPins, SourcePins = sourcePinsIfTwoWay } };
+		}
+
+		public void SetNet(SimNet net) => joins.Net = net;
+
+		// Get the hidden pin as seen from the given chip, which is either the chip that this pin belongs to, or the one that contains it
+		public SimPin GetJoinPin(SimChip viewedFrom) => parentChip == viewedFrom ? JoinPin_Inside : JoinPin_Outside;
+
+		public void SetJoinPin(SimChip viewedFrom, SimPin joinPin)
+		{
+			if (joins == null)
+			{
+				if (joinPin == null) return;
+				joins = new SimPinJoins();
+			}
+
+			if (parentChip == viewedFrom) joins.JoinPin_Inside = joinPin;
+			else joins.JoinPin_Outside = joinPin;
+		}
 
 		public void PropagateSignal()
 		{
@@ -53,6 +101,12 @@ namespace DLS.Simulation
 		// Called on sub-chip input pins, or chip dev-pins
 		void ReceiveInput(SimPin source)
 		{
+			if (joins != null && joins.SourcePins != null)
+			{
+				ReceiveInput_TwoWay(source);
+				return;
+			}
+
 			// If this is the first input of the frame, reset the received inputs counter to zero
 			if (lastUpdatedFrameIndex != Simulator.simulationFrame)
 			{
@@ -101,14 +155,36 @@ namespace DLS.Simulation
 				parentChip.numInputsReady++;
 			}
 
-			if (JoinedTargetPins != null) UpdateJoinedTargetPins();
+			if (joins != null && joins.TargetPins != null) UpdateJoinedTargetPins();
+		}
+
+		void ReceiveInput_TwoWay(SimPin source)
+		{
+			if (joins.Net == null || joins.Net.IsOutdated) _ = new SimNet(this);
+			joins.Net.ReceiveInput(source);
+
+			// Keep track of which chips have received everything that the other pins on the wire had to send
+			SimPin otherHalf = source.OtherHalf;
+			foreach (SimPin target in joins.TargetPins)
+			{
+				if (target == otherHalf) continue;
+
+				if (target.lastUpdatedFrameIndex != Simulator.simulationFrame)
+				{
+					target.lastUpdatedFrameIndex = Simulator.simulationFrame;
+					target.numInputsReceivedThisFrame = 0;
+				}
+
+				target.numInputsReceivedThisFrame++;
+				if (target.isInput && target.numInputsReceivedThisFrame == target.numInputConnections) target.parentChip.numInputsReady++;
+			}
 		}
 
 		void UpdateJoinedTargetPins()
 		{
 			bool hasReceivedAllInputs = numInputsReceivedThisFrame == numInputConnections;
 
-			foreach (SimPin target in JoinedTargetPins)
+			foreach (SimPin target in joins.TargetPins)
 			{
 				target.State = State;
 				target.latestSourceID = latestSourceID;
@@ -116,5 +192,17 @@ namespace DLS.Simulation
 				if (hasReceivedAllInputs && target.isInput) target.parentChip.numInputsReady++;
 			}
 		}
+	}
+
+	public class SimPinJoins
+	{
+		public SimPin JoinPin_Inside;
+		public SimPin JoinPin_Outside;
+		public SimPin OtherHalf;
+
+		// For the hidden pin:
+		public SimPin[] TargetPins;
+		public SimPin[] SourcePins;
+		public SimNet Net;
 	}
 }

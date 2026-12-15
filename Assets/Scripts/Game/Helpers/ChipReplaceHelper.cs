@@ -23,7 +23,7 @@ namespace DLS.Game
 			       && devChip.CanAddSubchip(replacement.Name);
 		}
 
-		static bool HaveSameSizes(PinDescription[] a, PinDescription[] b) => a.Length == b.Length && a.Select(p => p.BitCount).OrderBy(n => n).SequenceEqual(b.Select(p => p.BitCount).OrderBy(n => n));
+		static bool HaveSameSizes(PinDescription[] a, PinDescription[] b) => a.Select(p => (p.IsTwoWay, p.BitCount)).OrderBy(n => n).SequenceEqual(b.Select(p => (p.IsTwoWay, p.BitCount)).OrderBy(n => n));
 
 		// Decide which pin of the new chip should take the place of each pin of the old chip. Returns a lookup from old pin ID to new pin ID.
 		public static Dictionary<int, int> MatchPins(ChipDescription oldChip, ChipDescription newChip)
@@ -50,7 +50,7 @@ namespace DLS.Game
 				{
 					if (newPinIDs.ContainsKey(oldPin.ID)) continue;
 
-					int index = remaining.FindIndex(newPin => newPin.BitCount == oldPin.BitCount && belongTogether(oldPin, newPin));
+					int index = remaining.FindIndex(newPin => newPin.BitCount == oldPin.BitCount && newPin.IsTwoWay == oldPin.IsTwoWay && belongTogether(oldPin, newPin));
 					if (index == -1) continue;
 
 					newPinIDs.Add(oldPin.ID, remaining[index].ID);
@@ -70,7 +70,7 @@ namespace DLS.Game
 
 			SubChipDescription desc = DescriptionCreator.CreateBuiltinSubChipDescriptionForPlacement(newChip.ChipType, newChip.Name, id, oldSubChip.Position);
 			desc.Label = oldSubChip.Label;
-			desc.OutputPinColourInfo = oldSubChip.OutputPins.Select(p => new OutputPinColourInfo(p.Colour, newPinIDs[p.Address.PinID])).ToArray();
+			desc.OutputPinColourInfo = oldSubChip.GetSendingPins().Select(p => new OutputPinColourInfo(p.Colour, newPinIDs[p.Address.PinID])).ToArray();
 
 			// The pins may be in different places on the new chip. So, shift it (by less than a grid cell) to keep them lined up with the grid in the same way
 			Vector2 offset = new SubChipInstance(newChip, desc).SnapPoint - oldSubChip.SnapPoint;

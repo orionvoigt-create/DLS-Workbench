@@ -34,6 +34,7 @@ namespace DLS.Graphics
 		public const float GridThickness = 0.0035f;
 		public const float DevPinStateDisplayRadius = 0.2f;
 		public const float DevPinStateDisplayOutline = 0.0175f;
+		public const float DevPinDirectionArrowRadius = 0.14f;
 		public const float DevPinHandleWidth = DevPinStateDisplayRadius * 0.64f;
 		public const float MultiBitPinStateDisplaySquareSize = 0.21f;
 

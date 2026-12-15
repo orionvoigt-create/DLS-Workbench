@@ -84,7 +84,7 @@ namespace DLS.SaveSystem
 				subChip.Label,
 				subChip.Position,
 				// Don't save colour info for bus since it changes based on received input, so would just trigger unnecessary 'unsaved changes' warnings
-				subChip.IsBus ? null : subChip.OutputPins.Select(p => new OutputPinColourInfo(p.Colour, p.Address.PinID)).ToArray(),
+				subChip.IsBus ? null : subChip.GetSendingPins().Select(p => new OutputPinColourInfo(p.Colour, p.Address.PinID)).ToArray(),
 				(uint[])subChip.InternalData?.Clone()
 			);
 		}
@@ -187,7 +187,9 @@ namespace DLS.SaveSystem
 			)
 			{
 				Side = devPin.LayoutSide,
-				SideSlot = devPin.LayoutSlot
+				SideSlot = devPin.LayoutSlot,
+				IsTwoWay = devPin.IsTwoWay,
+				IsFlipped = devPin.IsFlipped
 			};
 
 		static Color RandomInitialChipColour()

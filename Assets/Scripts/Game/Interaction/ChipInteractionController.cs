@@ -176,6 +176,11 @@ namespace DLS.Game
 			if (HasControl) devPin.ToggleState(bitIndex);
 		}
 
+		public void ToggleDevPinDirection(DevPinInstance devPin)
+		{
+			if (HasControl) devPin.ToggleDirection();
+		}
+
 		void HandleKeyboardInput()
 		{
 			// Ignore shortcuts if don't have control
@@ -896,7 +901,7 @@ namespace DLS.Game
 			}
 
 			ChipType chipType;
-			if (elementToPlace is DevPinInstance devPin) chipType = ChipTypeHelper.GetPinType(devPin.IsInputPin, devPin.BitCount);
+			if (elementToPlace is DevPinInstance devPin) chipType = ChipTypeHelper.GetPinType(devPin.IsInputPin, devPin.IsTwoWay, devPin.BitCount);
 			else chipType = ((SubChipInstance)elementToPlace).ChipType;
 
 			// Place bus terminus to right of bus origin
