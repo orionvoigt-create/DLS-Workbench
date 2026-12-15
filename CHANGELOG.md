@@ -2,6 +2,19 @@
 
 Everything that's different from the original [Digital Logic Sim](https://github.com/SebLague/Digital-Logic-Sim) 2.1.6, newest first.
 
+## 1.1.3 (15 December 2026)
+
+Only the example chips have changed. The game is the same as in 1.1.
+
+### 8-bit MPU
+- **Address from a register:** `2100` and `3100` load from the address in R2, and `4100` stores there. A loop can now work through a list in RAM.
+- **Jump if less than:** `9Cnn` jumps if R1 is less than R2.
+- **Call and return:** `82nn` calls a piece of code, and `8100` goes back to the row after the call. Up to four calls can be inside each other.
+- All older instructions, the pins and the program in the ROM are the same. [All instructions](docs/8-bit-mpu.md#instructions), and [three new programs](docs/8-bit-mpu.md#more-programs-for-the-mpu-board)
+
+### New chip
+- **8-Bit Stack**: remembers up to four numbers and gives back the last one first. The MPU uses it for call and return.
+
 ## 1.1.2 (15 December 2026)
 
 Only the example chips have changed. The game is the same as in 1.1.
@@ -12,6 +25,7 @@ Only the example chips have changed. The game is the same as in 1.1.
 
 ### 8-bit MPU
 - The ROM now has the board's program: it adds the input to a total and shows it. The old program that counts up was `2400 3401 2800 8002`.
+
 ## 1.1.1 (15 December 2026)
 
 Only the example chips have changed. The game is the same as in 1.1.

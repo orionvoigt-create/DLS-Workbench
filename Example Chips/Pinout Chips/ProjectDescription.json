@@ -3,7 +3,7 @@
   "DLSVersion_LastSaved": "2.1.6",
   "DLSVersion_EarliestCompatible": "2.0.0",
   "CreationTime": "2026-09-13T12:17:56.847-05:00",
-  "LastSaveTime": "2026-12-15T01:49:50.813-06:00",
+  "LastSaveTime": "2026-12-15T11:36:42.425-06:00",
   "Prefs_MainPinNamesDisplayMode": 2,
   "Prefs_MainPinLabelsDisplayMode": 0,
   "Prefs_ChipPinNamesDisplayMode": 2,
@@ -68,7 +68,8 @@
     "8-Bit ALU",
     "2-Digit Hex Display",
     "8-Bit 3-State Buffer",
-    "MPU Board"
+    "MPU Board",
+    "8-Bit Stack"
   ],
   "StarredList":[
     {
@@ -168,7 +169,7 @@
       "Name":"Registers"
     },
     {
-      "Chips":["1X2 RAM","1X4 RAM","4X2 RAM","8X2K RAM"],
+      "Chips":["1X2 RAM","1X4 RAM","4X2 RAM","8X2K RAM","8-Bit Stack"],
       "IsToggledOpen":true,
       "Name":"RAM"
     },
