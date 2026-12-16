@@ -27,6 +27,7 @@ namespace DLS.Description
 		public bool Prefs_HideWireValues;
 		public bool Prefs_HideWireInfo;
 		public bool Prefs_PlainWireCrossings;
+		public bool Prefs_HideSpeedBar;
 
 		// List of all player-created chips (in order of creation -- oldest first)
 		public string[] AllCustomChipNames;

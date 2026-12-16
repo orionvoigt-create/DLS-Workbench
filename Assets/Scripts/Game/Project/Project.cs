@@ -68,7 +68,8 @@ namespace DLS.Game
 
 		bool hasExited;
 		bool simThreadActive;
-		public bool advanceSingleSimStep;
+		int pendingSteps; // steps and clock ticks that the player has asked for while paused
+		int pendingClockTicks;
 		public int simPausedSingleStepCounter;
 		int mainThreadFrameCount;
 		DevPinInstance[] inputPins = Array.Empty<DevPinInstance>();
@@ -76,6 +77,11 @@ namespace DLS.Game
 		public int stepsPerClockTransition => description.Prefs_SimStepsPerClockTick;
 		public bool simPaused => description.Prefs_SimPaused;
 		public double simAvgTicksPerSec { get; private set; }
+
+		// Is the simulation unable to keep up with the speed that has been chosen?
+		public bool IsTooSlowForTargetSpeed { get; private set; }
+		float lastTimeNotTooSlow;
+		int targetTicksPerSecondOld;
 
 		string clockSpeedText;
 		float clockSpeedTextTime = float.MinValue;
@@ -90,8 +96,7 @@ namespace DLS.Game
 				if (clockSpeedText == null || Mathf.Abs(Time.time - clockSpeedTextTime) > updateInterval)
 				{
 					// Show the speed that has been chosen, unless the simulation is too slow to keep up with it
-					bool isTooSlow = !simPaused && simAvgTicksPerSec > 0 && simAvgTicksPerSec < targetTicksPerSecond * 0.9;
-					double stepsPerSecond = isTooSlow ? simAvgTicksPerSec : targetTicksPerSecond;
+					double stepsPerSecond = IsTooSlowForTargetSpeed ? simAvgTicksPerSec : targetTicksPerSecond;
 					clockSpeedText = FormatFrequency(stepsPerSecond / (stepsPerClockTransition * 2));
 					clockSpeedTextTime = Time.time;
 				}
@@ -143,6 +148,7 @@ namespace DLS.Game
 
 			inputPins = editModeChip.GetInputPins();
 			mainThreadFrameCount++;
+			UpdateIsTooSlow();
 
 			if (Time.unscaledTime > nextUnsavedWorkCheckTime && !controller.IsMovingElementOrWire)
 			{
@@ -204,15 +210,44 @@ namespace DLS.Game
 
 		bool AlwaysDrawPinNames(int prefIndex) => prefIndex == PreferencesMenu.DisplayMode_Always || (prefIndex == PreferencesMenu.DisplayMode_TabToggle && PinNameDisplayIsTabToggledOn);
 
+		void UpdateIsTooSlow()
+		{
+			bool isSlow = !simPaused && simAvgTicksPerSec > 0 && simAvgTicksPerSec < targetTicksPerSecond * 0.9;
+			bool speedChanged = targetTicksPerSecond != targetTicksPerSecondOld;
+			targetTicksPerSecondOld = targetTicksPerSecond;
+			if (!isSlow || speedChanged || Time.time < lastTimeNotTooSlow) lastTimeNotTooSlow = Time.time;
+
+			// The measured speed is an average, so it needs some time to catch up after starting or changing the speed
+			IsTooSlowForTargetSpeed = Time.time - lastTimeNotTooSlow > SimulationPerformanceTimeWindowSec;
+		}
+
+		public void TogglePaused()
+		{
+			description.Prefs_SimPaused = !description.Prefs_SimPaused;
+			SaveCurrentProjectDescription();
+		}
+
+		// Run a single step of the simulation, and stay paused after that
+		public void AdvanceStep()
+		{
+			if (!simPaused) TogglePaused();
+			Interlocked.Increment(ref pendingSteps);
+		}
+
+		// Run until right before the next tick of the clock, and stay paused after that
+		public void AdvanceClockTick()
+		{
+			if (!simPaused) TogglePaused();
+			Interlocked.Increment(ref pendingClockTicks);
+		}
+
 		void HandleProjectInput()
 		{
 			if (UIDrawer.ActiveMenu is UIDrawer.MenuType.None)
 			{
-				// Step to next simulation frame when paused
-				if (simPaused && KeyboardShortcuts.SimNextStepShortcutTriggered)
-				{
-					advanceSingleSimStep = true;
-				}
+				if (KeyboardShortcuts.SimNextStepShortcutTriggered) AdvanceStep();
+				if (KeyboardShortcuts.SimNextClockTickShortcutTriggered) AdvanceClockTick();
+				if (KeyboardShortcuts.HelpShortcutTriggered) UIDrawer.SetActiveMenu(UIDrawer.MenuType.Help);
 
 				if (InputHelper.IsKeyDownThisFrame(KeyCode.Tab))
 				{
@@ -702,6 +737,7 @@ namespace DLS.Game
 			const int performanceTimeWindowMs = (int)(SimulationPerformanceTimeWindowSec * 1000);
 			Queue<long> tickCounterOverTimeWindow = new();
 			int simLastMainThreadSyncFrame = -1;
+			bool wasPaused = simPaused;
 
 			Stopwatch stopwatch = new();
 			Stopwatch stopwatchTotal = Stopwatch.StartNew();
@@ -726,9 +762,19 @@ namespace DLS.Game
 					}
 				}
 
+				// Forget about steps that were still left to do when the player starts the simulation again
+				bool isPaused = simPaused;
+				if (wasPaused && !isPaused)
+				{
+					Interlocked.Exchange(ref pendingSteps, 0);
+					Interlocked.Exchange(ref pendingClockTicks, 0);
+				}
+
+				wasPaused = isPaused;
+
 				// If sim is paused, sleep a bit and then check again
-				// Also handle advancing a single step
-				if (simPaused && !advanceSingleSimStep)
+				// Also handle advancing a single step or clock tick
+				if (isPaused && pendingSteps <= 0 && pendingClockTicks <= 0)
 				{
 					Simulator.UpdateInPausedState();
 					stopwatchTotal.Stop();
@@ -736,12 +782,7 @@ namespace DLS.Game
 					continue;
 				}
 
-				if (advanceSingleSimStep)
-				{
-					simPausedSingleStepCounter++;
-					advanceSingleSimStep = false;
-				}
-				else simPausedSingleStepCounter = 0;
+				simPausedSingleStepCounter = isPaused ? simPausedSingleStepCounter + 1 : 0;
 
 				double targetTickDurationMs = 1000.0 / targetTicksPerSecond;
 				stopwatch.Restart();
@@ -753,13 +794,20 @@ namespace DLS.Game
 				if (simChip == null) continue; // Could potentially be null for a frame when switching between chips
 				Simulator.RunSimulationStep(simChip, inputPins, audioState.simAudio);
 
+				if (isPaused)
+				{
+					if (pendingSteps > 0) Interlocked.Decrement(ref pendingSteps);
+					else if (Simulator.IsLastStepOfClockTick()) Interlocked.Decrement(ref pendingClockTicks);
+					continue; // (no need to wait, since the player wants to see the result)
+				}
+
 				// ---- Wait some amount of time (if needed) to try to hit the target ticks per second ----
 				while (true)
 				{
 					double elapsedMs = stopwatch.ElapsedTicks * (1000.0 / Stopwatch.Frequency);
 					double waitMs = targetTickDurationMs - elapsedMs;
 
-					if (waitMs <= 0) break;
+					if (waitMs <= 0 || simPaused) break;
 
 					// Wait some cycles before checking timer again (todo: better approach?)
 					Thread.SpinWait(10);

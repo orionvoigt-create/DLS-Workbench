@@ -26,6 +26,7 @@ namespace DLS.Graphics
 			$"FIND CHIP    {shortcutTextCol}Ctrl+F",
 			$"LIBRARY      {shortcutTextCol}Ctrl+L",
 			$"PREFS        {shortcutTextCol}Ctrl+P",
+			$"HELP         {shortcutTextCol}F1    ",
 			$"QUIT         {shortcutTextCol}Ctrl+Q"
 		};
 
@@ -34,7 +35,8 @@ namespace DLS.Graphics
 		const int FindChipButtonIndex = 2;
 		const int LibraryButtonIndex = 3;
 		const int OptionsButtonIndex = 4;
-		const int QuitButtonIndex = 5;
+		const int HelpButtonIndex = 5;
+		const int QuitButtonIndex = 6;
 
 		// ---- State ----
 		static float scrollX;
@@ -84,7 +86,7 @@ namespace DLS.Graphics
 			{
 				for (int i = menuButtonNames.Length - 1; i >= 0; i--)
 				{
-					bool buttonEnabled = MenuButtonsAndShortcutsEnabled || i is QuitButtonIndex or OptionsButtonIndex;
+					bool buttonEnabled = MenuButtonsAndShortcutsEnabled || i is QuitButtonIndex or OptionsButtonIndex or HelpButtonIndex;
 					string text = menuButtonNames[i];
 					if (UI.Button(text, theme, pos, size, buttonEnabled, false, false, Anchor.BottomLeft))
 					{
@@ -119,6 +121,7 @@ namespace DLS.Graphics
 				else if (i == FindChipButtonIndex) OpenSearchMenu();
 				else if (i == LibraryButtonIndex) OpenLibraryMenu();
 				else if (i == OptionsButtonIndex) OpenPreferencesMenu();
+				else if (i == HelpButtonIndex) UIDrawer.SetActiveMenu(UIDrawer.MenuType.Help);
 				else if (i == QuitButtonIndex) ExitToMainMenu();
 			}
 		}

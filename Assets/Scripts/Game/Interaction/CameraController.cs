@@ -250,14 +250,16 @@ namespace DLS.Game
 			if (Mathf.Max(bounds.Size.x, bounds.Size.y) < DrawSettings.GridSize) return view;
 
 			// Set cam orthoSize to fit contents of chip on screen
-			view.OrthoSize = Mathf.Max(bounds.Height, bounds.Width * 9 / 16f) * 0.5f;
+			const float uiScreenHeight = UI.Width * 9 / 16f;
+			float topBarHeight = SpeedBarUI.IsVisible(Project.ActiveProject) ? SpeedBarUI.Height : 0;
+			float visibleHeightT = 1 - (BottomBarUI.barHeight + topBarHeight) / uiScreenHeight;
+			view.OrthoSize = Mathf.Max(bounds.Height / visibleHeightT, bounds.Width * 9 / 16f) * 0.5f;
 			view.OrthoSize += view.OrthoSize * 0.1f; // Padding
 			view.OrthoSize = Mathf.Clamp(view.OrthoSize, zoomRange.x, zoomRange.y);
 
-			// Move cam down slightly from bounds centre to account for bottom region of screen blocked by chip bar
-			const float uiScreenHeight = UI.Width * 9 / 16f;
-			float bottomBarWorldHeight = BottomBarUI.barHeight / uiScreenHeight * view.OrthoSize * 2;
-			view.Pos = bounds.Centre + Vector2.down * bottomBarWorldHeight / 2;
+			// Move cam slightly from bounds centre to account for regions at the top and bottom of the screen that are blocked by bars
+			float worldUnitsPerUIUnit = view.OrthoSize * 2 / uiScreenHeight;
+			view.Pos = bounds.Centre + Vector2.down * ((BottomBarUI.barHeight - topBarHeight) * worldUnitsPerUIUnit / 2);
 			return view;
 		}
 

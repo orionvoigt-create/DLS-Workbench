@@ -38,7 +38,7 @@ namespace DLS.Graphics
 			FormatButtonString("New Project"),
 			FormatButtonString("Open Project"),
 			FormatButtonString("Settings"),
-			FormatButtonString("About"),
+			FormatButtonString("Help"),
 			FormatButtonString("Quit")
 		};
 
@@ -73,7 +73,7 @@ namespace DLS.Graphics
 		static int selectedProjectIndex;
 
 		static readonly string authorString = "Created by: Sebastian Lague (unofficial pinout mod)";
-		static readonly string versionString = $"Version: {Main.DLSVersion} ({Main.LastUpdatedString})";
+		static readonly string versionString = $"Pinout mod {Main.ModVersion} (based on version {Main.DLSVersion})";
 		static string SelectedProjectName => allProjectDescriptions[selectedProjectIndex].ProjectName;
 
 		static string FormatButtonString(string s) => capitalize ? s.ToUpper() : s;
@@ -109,8 +109,8 @@ namespace DLS.Graphics
 				case MenuScreen.Settings:
 					DrawSettingsScreen();
 					break;
-				case MenuScreen.About:
-					DrawAboutScreen();
+				case MenuScreen.Help:
+					if (HelpMenu.DrawContents()) BackToMain();
 					break;
 			}
 
@@ -164,9 +164,10 @@ namespace DLS.Graphics
 				activeMenuScreen = MenuScreen.Settings;
 				OnSettingsMenuOpened();
 			}
-			else if (buttonIndex == 3) // About
+			else if (buttonIndex == 3 || KeyboardShortcuts.HelpShortcutTriggered)
 			{
-				activeMenuScreen = MenuScreen.About;
+				activeMenuScreen = MenuScreen.Help;
+				HelpMenu.OnMenuOpened();
 			}
 			else if (buttonIndex == 4 || KeyboardShortcuts.MainMenu_QuitShortcutTriggered) // Quit
 			{
@@ -457,17 +458,6 @@ namespace DLS.Graphics
 			}
 		}
 
-		static void DrawAboutScreen()
-		{
-			ButtonTheme theme = DrawSettings.ActiveUITheme.MainMenuButtonTheme;
-
-			UI.DrawText("Todo: write something helpful here...", theme.font, theme.fontSize, UI.Centre, Anchor.Centre, Color.white);
-			if (UI.Button("Back", theme, UI.CentreBottom + Vector2.up * 22, Vector2.zero, true, true, true))
-			{
-				BackToMain();
-			}
-		}
-
 		static void DrawVersionInfo()
 		{
 			DrawSettings.UIThemeDLS theme = DrawSettings.ActiveUITheme;
@@ -494,7 +484,7 @@ namespace DLS.Graphics
 			Main,
 			LoadProject,
 			Settings,
-			About
+			Help
 		}
 
 		enum PopupKind

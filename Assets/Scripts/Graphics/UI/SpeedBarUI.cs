@@ -1,0 +1,182 @@
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using DLS.Game;
+using Seb.Helpers;
+using Seb.Types;
+using Seb.Vis;
+using Seb.Vis.UI;
+using UnityEngine;
+using static DLS.Graphics.DrawSettings;
+
+namespace DLS.Graphics
+{
+	// Bar at the top of the screen for pausing the simulation, advancing it bit by bit, and choosing its speed
+	public static class SpeedBarUI
+	{
+		public const float Height = 3;
+		const float pad = 0.3f;
+		const float buttonSpacing = 0.25f;
+		const float sliderWidth = 20;
+		const string shortcutTextCol = "<color=#777777ff>";
+
+		// Speeds that can be chosen with the slider (steps per second)
+		static readonly int[] speeds = CreateSpeeds();
+		static readonly float maxSpeedLog = Mathf.Log10(speeds[^1]);
+
+		// ---- State ----
+		static Bounds2D sliderBounds;
+		static Vector2 handlePos;
+		static bool isDraggingSlider;
+		static int displayedSpeed = -1;
+		static string displayedSpeedText;
+		static int displayedStepCount = -1;
+		static string displayedStepCountText;
+		static float slowTextTime;
+		static string slowText;
+
+		public static bool IsVisible(Project project) => !project.description.Prefs_HideSpeedBar;
+
+		public static void DrawBar(Project project)
+		{
+			bool ignoreInputs = ContextMenu.HasFocus() || InputHelper.IsMouseHeld(MouseButton.Middle);
+			UIThemeDLS theme = ActiveUITheme;
+
+			UI.DrawPanel(UI.TopLeft, new Vector2(UI.Width, Height), theme.StarredBarCol, Anchor.TopLeft);
+			float centreY = UI.PrevBounds.Centre.y;
+			float x = pad;
+
+			// ---- Buttons ----
+			if (DrawButton(project.simPaused ? "RUN" : "PAUSE", 6.5f, theme.MenuButtonTheme)) project.TogglePaused();
+			if (DrawButton($"STEP {shortcutTextCol}Space", 10.5f, theme.ChipButton)) project.AdvanceStep();
+			if (DrawButton($"TICK {shortcutTextCol}Right", 10.5f, theme.ChipButton)) project.AdvanceClockTick();
+
+			// ---- Speed ----
+			DrawSlider(project, new Vector2(x + 2, centreY), ignoreInputs);
+			if (displayedSpeed != project.targetTicksPerSecond)
+			{
+				displayedSpeed = project.targetTicksPerSecond;
+				displayedSpeedText = displayedSpeed.ToString("N0", CultureInfo.InvariantCulture) + " steps/s";
+			}
+
+			Vector2 speedTextPos = new(sliderBounds.Max.x + 1.5f, centreY);
+			DrawText(displayedSpeedText, speedTextPos, Anchor.TextCentreLeft, Color.white);
+			DrawText(project.ClockSpeedText, speedTextPos + Vector2.right * 16.5f, Anchor.TextCentreLeft, new Color(1, 1, 1, 0.45f), "CLOCK ");
+
+			// ---- Status ----
+			Vector2 statusPos = new(UI.Width - 0.8f, centreY);
+			if (project.simPaused)
+			{
+				if (displayedStepCount != project.simPausedSingleStepCounter)
+				{
+					displayedStepCount = project.simPausedSingleStepCounter;
+					displayedStepCountText = displayedStepCount.ToString();
+				}
+
+				UI.DrawPanel(new Vector2(0, UI.Height - Height), new Vector2(UI.Width, 0.15f), Color.yellow, Anchor.TopLeft);
+				DrawText("PAUSED", statusPos + Vector2.left * 6, Anchor.TextCentreRight, Color.yellow);
+				DrawText(displayedStepCountText, statusPos, Anchor.TextCentreRight, Color.white * 0.8f);
+			}
+			else if (project.IsTooSlowForTargetSpeed)
+			{
+				const float refreshDelay = 0.5f; // (annoying if it flickers too much)
+				if (slowText == null || Mathf.Abs(Time.time - slowTextTime) > refreshDelay)
+				{
+					slowText = $"only {project.simAvgTicksPerSec.ToString("N0", CultureInfo.InvariantCulture)}/s";
+					slowTextTime = Time.time;
+				}
+
+				DrawText(slowText, statusPos, Anchor.TextCentreRight, new Color(1, 0.6f, 0.27f));
+			}
+
+			return;
+
+			bool DrawButton(string text, float width, ButtonTheme buttonTheme)
+			{
+				bool pressed = UI.Button(text, buttonTheme, new Vector2(x, centreY), new Vector2(width, Height - pad * 2), true, false, false, Anchor.CentreLeft, ignoreInputs: ignoreInputs);
+				x += width + buttonSpacing;
+				return pressed;
+			}
+		}
+
+		static void DrawText(string text, Vector2 pos, Anchor anchor, Color col, string prefix = null)
+		{
+			if (prefix != null)
+			{
+				UI.DrawText(prefix, ActiveUITheme.FontRegular, ActiveUITheme.FontSizeRegular, pos, anchor, col);
+				pos.x += UI.CalculateTextSize(prefix + ".", ActiveUITheme.FontSizeRegular, ActiveUITheme.FontRegular).x;
+			}
+
+			UI.DrawText(text, ActiveUITheme.FontRegular, ActiveUITheme.FontSizeRegular, pos, anchor, col);
+		}
+
+		static void DrawSlider(Project project, Vector2 centreLeft, bool ignoreInputs)
+		{
+			const float trackHeight = 0.35f;
+			const float handleWidth = 0.7f;
+			const float handleHeight = 1.7f;
+			sliderBounds = new Bounds2D(centreLeft + Vector2.down * Height / 2, centreLeft + new Vector2(sliderWidth, Height / 2));
+
+			// ---- Input ----
+			Bounds2D inputBounds = new(sliderBounds.Min + Vector2.left * handleWidth, sliderBounds.Max + Vector2.right * handleWidth);
+			bool mouseOver = !ignoreInputs && UI.MouseInsideBounds(inputBounds);
+			if (mouseOver && InputHelper.IsMouseDownThisFrame(MouseButton.Left)) isDraggingSlider = true;
+
+			if (isDraggingSlider)
+			{
+				float mouseT = Mathf.InverseLerp(sliderBounds.Min.x, sliderBounds.Max.x, UI.ScreenToUISpace(InputHelper.MousePos).x);
+				project.description.Prefs_SimTargetStepsPerSecond = GetClosestSpeed(mouseT);
+
+				if (!InputHelper.IsMouseHeld(MouseButton.Left))
+				{
+					isDraggingSlider = false;
+					project.SaveCurrentProjectDescription();
+				}
+			}
+
+			// ---- Draw ----
+			float t = Mathf.Clamp01(Mathf.Log10(project.targetTicksPerSecond) / maxSpeedLog);
+			handlePos = centreLeft + Vector2.right * (t * sliderWidth);
+			Color handleCol = isDraggingSlider || mouseOver ? Color.white : ColHelper.MakeCol(0.8f);
+
+			UI.DrawPanel(centreLeft, new Vector2(sliderWidth, trackHeight), ColHelper.MakeCol(0.3f), Anchor.CentreLeft);
+			UI.DrawPanel(centreLeft, new Vector2(t * sliderWidth, trackHeight), ActiveUITheme.MenuButtonTheme.buttonCols.normal, Anchor.CentreLeft);
+			UI.DrawPanel(handlePos, new Vector2(handleWidth, handleHeight), handleCol);
+		}
+
+		public static void Reset() => isDraggingSlider = false;
+
+		static int GetClosestSpeed(float sliderT)
+		{
+			float speedLog = sliderT * maxSpeedLog;
+			int closest = speeds[0];
+
+			foreach (int speed in speeds)
+			{
+				if (Mathf.Abs(Mathf.Log10(speed) - speedLog) < Mathf.Abs(Mathf.Log10(closest) - speedLog)) closest = speed;
+			}
+
+			return closest;
+		}
+
+		// Round numbers from one to a million
+		static int[] CreateSpeeds()
+		{
+			const int max = 1000000;
+			double[] steps = { 1, 1.2, 1.5, 2, 2.5, 3, 4, 5, 6, 8 };
+			List<int> result = new();
+
+			for (int magnitude = 1; magnitude < max; magnitude *= 10)
+			{
+				foreach (double step in steps)
+				{
+					double speed = step * magnitude;
+					if (Math.Abs(speed - Math.Round(speed)) < 0.001) result.Add((int)Math.Round(speed));
+				}
+			}
+
+			result.Add(max);
+			return result.ToArray();
+		}
+	}
+}

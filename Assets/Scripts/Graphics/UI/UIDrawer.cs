@@ -24,7 +24,8 @@ namespace DLS.Graphics
 			Search,
 			ChipLabelPopup,
 			Recovery,
-			OlderSaves
+			OlderSaves,
+			Help
 		}
 
 		static MenuType activeMenuOld;
@@ -76,13 +77,25 @@ namespace DLS.Graphics
 			else if (menuToDraw == MenuType.PulseEdit) PulseEditMenu.DrawMenu();
 			else if (menuToDraw == MenuType.Recovery) RecoveryMenu.DrawMenu();
 			else if (menuToDraw == MenuType.OlderSaves) OlderSavesMenu.DrawMenu();
+			else if (menuToDraw == MenuType.Help) HelpMenu.DrawMenu();
 			else
 			{
 				WireInfoPanel.DrawIfHovering(project);
 
-				bool showSimPausedBanner = project.simPaused;
-				if (showSimPausedBanner) SimPausedUI.DrawPausedBanner();
-				if (project.chipViewStack.Count > 1) ViewedChipsBar.DrawViewedChipsBanner(project, showSimPausedBanner);
+				float topBarHeight = 0;
+
+				if (SpeedBarUI.IsVisible(project))
+				{
+					SpeedBarUI.DrawBar(project);
+					topBarHeight = SpeedBarUI.Height;
+				}
+				else if (project.simPaused)
+				{
+					SimPausedUI.DrawPausedBanner();
+					topBarHeight = DrawSettings.InfoBarHeight;
+				}
+
+				if (project.chipViewStack.Count > 1) ViewedChipsBar.DrawViewedChipsBanner(project, topBarHeight);
 			}
 
 			ContextMenu.Update();
@@ -110,6 +123,7 @@ namespace DLS.Graphics
 				else if (ActiveMenu == MenuType.Search) SearchPopup.OnMenuOpened();
 				else if (ActiveMenu == MenuType.ChipLabelPopup) ChipLabelMenu.OnMenuOpened();
 				else if (ActiveMenu == MenuType.PulseEdit) PulseEditMenu.OnMenuOpened();
+				else if (ActiveMenu == MenuType.Help) HelpMenu.OnMenuOpened();
 
 				if (InInputBlockingMenu() && Project.ActiveProject != null && Project.ActiveProject.controller != null)
 				{
@@ -142,6 +156,7 @@ namespace DLS.Graphics
 			RomEditMenu.Reset();
 			ChipLibraryMenu.Reset();
 			SearchPopup.Reset();
+			SpeedBarUI.Reset();
 		}
 	}
 }

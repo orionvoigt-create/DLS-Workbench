@@ -90,6 +90,13 @@ namespace DLS.Simulation
 			UpdateAudioState();
 		}
 
+		// Will the clock go high in the next step?
+		public static bool IsLastStepOfClockTick()
+		{
+			long stepsPerClockTick = stepsPerClockTransition * 2L;
+			return stepsPerClockTick <= 0 || (simulationFrame + 1L) % stepsPerClockTick == 0;
+		}
+
 		public static void UpdateInPausedState()
 		{
 			if (audioState != null)

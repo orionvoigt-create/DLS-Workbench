@@ -32,6 +32,8 @@ namespace DLS.Game
 		public static bool ConfirmShortcutTriggered => InputHelper.IsKeyDownThisFrame(KeyCode.Return) || InputHelper.IsKeyDownThisFrame(KeyCode.KeypadEnter);
 		public static bool DeleteShortcutTriggered => InputHelper.IsKeyDownThisFrame(KeyCode.Backspace) || InputHelper.IsKeyDownThisFrame(KeyCode.Delete);
 		public static bool SimNextStepShortcutTriggered => InputHelper.IsKeyDownThisFrame(KeyCode.Space) && !InputHelper.CtrlIsHeld;
+		public static bool SimNextClockTickShortcutTriggered => InputHelper.IsKeyDownThisFrame(KeyCode.RightArrow) && !InputHelper.CtrlIsHeld;
+		public static bool HelpShortcutTriggered => InputHelper.IsKeyDownThisFrame(KeyCode.F1);
 		public static bool SimPauseToggleShortcutTriggered => CtrlShortcutTriggered(KeyCode.Space);
 
 		// ---- Dev shortcuts ----

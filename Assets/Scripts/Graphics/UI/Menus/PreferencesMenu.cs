@@ -57,6 +57,12 @@ namespace DLS.Graphics
 			"Hide"
 		};
 
+		static readonly string[] SpeedBarOptions =
+		{
+			"Show",
+			"Hide"
+		};
+
 		static readonly string[] WireInfoOptions =
 		{
 			"On Hover",
@@ -82,20 +88,14 @@ namespace DLS.Graphics
 		static readonly UIHandle ID_Snapping = new("PREFS_Snapping");
 		static readonly UIHandle ID_StraightWires = new("PREFS_StraightWires");
 		static readonly UIHandle ID_SimStatus = new("PREFS_SimStatus");
-		static readonly UIHandle ID_SimFrequencyField = new("PREFS_SimTickTarget");
+		static readonly UIHandle ID_SpeedBar = new("PREFS_SpeedBar");
 		static readonly UIHandle ID_ClockSpeedInput = new("PREFS_ClockSpeed");
 
 		static readonly string showGridLabel = "Show grid" + CreateShortcutString("Ctrl+G");
 		static readonly string simStatusLabel = "Sim Status" + CreateShortcutString("Ctrl+Space");
 		static readonly Func<string, bool> integerInputValidator = ValidateIntegerInput;
 
-		static double simAvgTicksPerSec_delayedRefreshForUI;
-		static float lastSimAvgTicksPerSecRefreshTime;
-		static float lastSimTickRateSetTime;
 		static ProjectDescription originalProjectDesc;
-		static string currentSimSpeedString = string.Empty;
-		static Color currentSimSpeedStringColour;
-
 
 		public static void DrawMenu(Project project)
 		{
@@ -104,9 +104,7 @@ namespace DLS.Graphics
 			DrawSettings.UIThemeDLS theme = DrawSettings.ActiveUITheme;
 			MenuHelper.DrawBackgroundOverlay();
 			Draw.ID panelID = UI.ReservePanel();
-			UpdateSimSpeedString(project);
 
-			const int inputTextPad = 1;
 			const float headerSpacing = 1.5f;
 			Color labelCol = Color.white;
 			Color headerCol = new(0.46f, 1, 0.54f);
@@ -130,14 +128,8 @@ namespace DLS.Graphics
 				DrawHeader("SIMULATION:");
 				bool pauseSim = MenuHelper.LabeledOptionsWheel(simStatusLabel, labelCol, labelPosCurr, entrySize, ID_SimStatus, SimulationStatusOptions, settingFieldSize.x, true) == 1;
 				AddSpacing();
-				InputFieldState clockSpeedInputFieldState = MenuHelper.LabeledInputField("Steps per clock tick", labelCol, labelPosCurr, entrySize, ID_ClockSpeedInput, integerInputValidator, settingFieldSize.x, true);
-				AddSpacing();
-				InputFieldState freqState = MenuHelper.LabeledInputField("Steps per second (target)", labelCol, labelPosCurr, entrySize, ID_SimFrequencyField, integerInputValidator, settingFieldSize.x, true);
-				AddSpacing();
-				// Draw current simulation speed
-				Vector2 tickLabelRight = MenuHelper.DrawLabelSectionOfLabelInputPair(labelPosCurr, entrySize, "Steps per second (current)", labelCol * 0.75f, true);
-				UI.DrawPanel(tickLabelRight, settingFieldSize, new Color(0.18f, 0.18f, 0.18f), Anchor.CentreRight);
-				UI.DrawText(currentSimSpeedString, theme.FontBold, theme.FontSizeRegular, tickLabelRight + new Vector2(inputTextPad - settingFieldSize.x, 0), Anchor.TextCentreLeft, currentSimSpeedStringColour);
+				bool hideSpeedBar = DrawNextWheel("Speed bar", SpeedBarOptions, ID_SpeedBar) == 1;
+				InputFieldState clockSpeedInputFieldState = MenuHelper.LabeledInputField("Steps per half clock tick", labelCol, labelPosCurr, entrySize, ID_ClockSpeedInput, integerInputValidator, settingFieldSize.x, true);
 
 				// Draw cancel/confirm buttons
 				Vector2 buttonTopLeft = new(labelPosCurr.x, UI.PrevBounds.Bottom);
@@ -150,11 +142,6 @@ namespace DLS.Graphics
 				// ---- Handle changes ----
 				int.TryParse(clockSpeedInputFieldState.text, out int clockSpeed);
 
-				// Parse target sim tick rate
-				int.TryParse(freqState.text, out int targetSimTicksPerSecond);
-				targetSimTicksPerSecond = Mathf.Max(1, targetSimTicksPerSecond);
-				if (project.targetTicksPerSecond != targetSimTicksPerSecond || project.simPaused != pauseSim) lastSimTickRateSetTime = Time.time;
-
 				// Assign changes immediately so can see them take effect in background
 				project.description.Prefs_MainPinLabelsDisplayMode = mainPinNamesMode;
 				project.description.Prefs_ChipPinNamesDisplayMode = chipPinNamesMode;
@@ -164,7 +151,7 @@ namespace DLS.Graphics
 				project.description.Prefs_PlainWireCrossings = plainWireCrossings;
 				project.description.Prefs_Snapping = snappingMode;
 				project.description.Prefs_StraightWires = straightWireMode;
-				project.description.Prefs_SimTargetStepsPerSecond = targetSimTicksPerSecond;
+				project.description.Prefs_HideSpeedBar = hideSpeedBar;
 				project.description.Prefs_SimStepsPerClockTick = clockSpeed;
 				project.description.Prefs_SimPaused = pauseSim;
 
@@ -215,9 +202,6 @@ namespace DLS.Graphics
 			originalProjectDesc = Project.ActiveProject.description;
 
 			UpdateUIFromDescription();
-
-			simAvgTicksPerSec_delayedRefreshForUI = Project.ActiveProject.simAvgTicksPerSec;
-			lastSimAvgTicksPerSecRefreshTime = float.MinValue;
 		}
 
 		static void UpdateUIFromDescription()
@@ -237,8 +221,8 @@ namespace DLS.Graphics
 			UI.GetWheelSelectorState(ID_Snapping).index = projDesc.Prefs_Snapping;
 			UI.GetWheelSelectorState(ID_StraightWires).index = projDesc.Prefs_StraightWires;
 			UI.GetWheelSelectorState(ID_SimStatus).index = projDesc.Prefs_SimPaused ? 1 : 0;
+			UI.GetWheelSelectorState(ID_SpeedBar).index = projDesc.Prefs_HideSpeedBar ? 1 : 0;
 			// -- Input fields
-			UI.GetInputFieldState(ID_SimFrequencyField).SetText(projDesc.Prefs_SimTargetStepsPerSecond + "", false);
 			UI.GetInputFieldState(ID_ClockSpeedInput).SetText(projDesc.Prefs_SimStepsPerClockTick + "", false);
 		}
 
@@ -266,48 +250,11 @@ namespace DLS.Graphics
 			}
 		}
 
-		static void UpdateSimSpeedString(Project project)
-		{
-			// Annoying if sim tick rate value flickers too much, so use slower refresh rate for ui
-			// (but if sim target rate has been recently changed, update fast so doesn't feel laggy)
-			bool slowModeSimUI = Time.time - lastSimTickRateSetTime > Project.SimulationPerformanceTimeWindowSec;
-			const float slowModeRefreshDelay = 0.35f;
-			const float fastModeRefreshDelay = 0.05f;
-			float refreshDelay = slowModeSimUI ? slowModeRefreshDelay : fastModeRefreshDelay;
-
-			if (Time.time > lastSimAvgTicksPerSecRefreshTime + refreshDelay || Project.ActiveProject.simPaused)
-			{
-				simAvgTicksPerSec_delayedRefreshForUI = project.simAvgTicksPerSec;
-				lastSimAvgTicksPerSecRefreshTime = Time.time;
-				currentSimSpeedString = project.simPaused ? "0" : $"{simAvgTicksPerSec_delayedRefreshForUI:0}";
-				currentSimSpeedStringColour = GetSimFrequencyErrorCol();
-			}
-		}
-
 		public static bool ValidateIntegerInput(string s)
 		{
 			if (string.IsNullOrEmpty(s)) return true;
 			if (s.Contains(" ")) return false;
 			return int.TryParse(s, out _);
-		}
-
-		public static Color GetSimFrequencyErrorCol()
-		{
-			Color frequencyErrorCol = new(0.3f, 0.92f, 0.32f);
-
-			if (Project.ActiveProject.simPaused)
-			{
-				frequencyErrorCol = new Color(1, 1, 1, 0.35f);
-			}
-			else
-			{
-				int simFreqError = Mathf.RoundToInt(Project.ActiveProject.targetTicksPerSecond - (float)Project.ActiveProject.simAvgTicksPerSec);
-				if (simFreqError > 10) frequencyErrorCol = new Color(0.95f, 0.25f, 0.13f);
-				else if (simFreqError > 5) frequencyErrorCol = new Color(1, 0.38f, 0.27f);
-				else if (simFreqError > 2) frequencyErrorCol = new Color(1, 0.7f, 0.27f);
-			}
-
-			return frequencyErrorCol;
 		}
 
 		static string CreateShortcutString(string s) => UI.CreateColouredText("  " +s, new Color(1, 1, 1, 0.3f));

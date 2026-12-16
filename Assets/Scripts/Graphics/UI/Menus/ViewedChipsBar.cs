@@ -10,10 +10,9 @@ namespace DLS.Graphics
 	{
 		const float pad = 0.75f;
 
-		public static void DrawViewedChipsBanner(Project project, bool simPausedBannerIsActive)
+		public static void DrawViewedChipsBanner(Project project, float topBarHeight)
 		{
-			Vector2 topLeft = UI.TopLeft;
-			if (simPausedBannerIsActive) topLeft += Vector2.down * InfoBarHeight;
+			Vector2 topLeft = UI.TopLeft + Vector2.down * topBarHeight;
 
 			UI.DrawPanel(topLeft, new Vector2(UI.Width, InfoBarHeight), ActiveUITheme.InfoBarCol, Anchor.TopLeft);
 
