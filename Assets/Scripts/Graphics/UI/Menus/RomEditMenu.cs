@@ -42,6 +42,9 @@ namespace DLS.Graphics
 		static float textPad => 0.52f;
 		static float height => 2.5f;
 
+		const int MaxProgramNameLength = 20;
+		static readonly UIHandle ID_ProgramName = new("ROM_ProgramName");
+
 		public static void DrawMenu()
 		{
 			MenuHelper.DrawBackgroundOverlay();
@@ -83,7 +86,13 @@ namespace DLS.Graphics
 				const float buttonSpacing = 0.75f;
 
 				// Display mode
-				DataDisplayMode modeNew = (DataDisplayMode)UI.WheelSelector(ID_DataDisplayMode, DataDisplayOptions, sidePanelTopLeft, new Vector2(sidePanelSize.x, DrawSettings.SelectorWheelHeight), MenuHelper.Theme.OptionsWheel, Anchor.TopLeft);
+				InputFieldTheme nameFieldTheme = MenuHelper.Theme.ChipNameInputField;
+				nameFieldTheme.fontSize = MenuHelper.Theme.FontSizeRegular;
+				Vector2 nameFieldSize = new(sidePanelSize.x, DrawSettings.ButtonHeight);
+				UI.InputField(ID_ProgramName, nameFieldTheme, sidePanelTopLeft, nameFieldSize, "Program name", Anchor.TopLeft, 1, name => name.Length <= MaxProgramNameLength);
+				Vector2 wheelTopLeft = UI.PrevBounds.BottomLeft + Vector2.down * buttonSpacing;
+
+				DataDisplayMode modeNew = (DataDisplayMode)UI.WheelSelector(ID_DataDisplayMode, DataDisplayOptions, wheelTopLeft, new Vector2(sidePanelSize.x, DrawSettings.SelectorWheelHeight), MenuHelper.Theme.OptionsWheel, Anchor.TopLeft);
 				Vector2 buttonTopleft = new(sidePanelTopLeft.x, UI.PrevBounds.Bottom - buttonSpacing);
 
 				int copyPasteButtonIndex = MenuHelper.DrawButtonPair("COPY ALL", "PASTE ALL", buttonTopleft, sidePanelSize.x, false);
@@ -317,6 +326,8 @@ namespace DLS.Graphics
 				romChip.InternalData[i] = newValue;
 			}
 
+			string programName = UI.GetInputFieldState(ID_ProgramName).text;
+			romChip.ProgramName = string.IsNullOrWhiteSpace(programName) ? null : programName.Trim();
 			Project.ActiveProject.NotifyRomContentsEdited(romChip);
 		}
 
@@ -369,6 +380,7 @@ namespace DLS.Graphics
 
 			ID_DataDisplayMode = new UIHandle("ROM_DataDisplayMode", romChip.ID);
 			ID_scrollbar = new UIHandle("ROM_EditScrollbar", romChip.ID);
+			UI.GetInputFieldState(ID_ProgramName).SetText(romChip.ProgramName ?? string.Empty, false);
 
 			allDisplayModes = (DataDisplayMode[])Enum.GetValues(typeof(DataDisplayMode));
 			focusedRowIndex = 0;

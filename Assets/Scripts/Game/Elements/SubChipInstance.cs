@@ -28,6 +28,7 @@ namespace DLS.Game
 		public readonly PinInstance[] OutputPins;
 		public string activationKeyString; // input char for the 'key chip' type (stored as string to avoid allocating when drawing)
 		public string Label;
+		public string ProgramName; // name of the program that's stored in a ROM (may be null)
 
 		public SubChipInstance(ChipDescription description, SubChipDescription subChipDesc)
 		{
@@ -37,6 +38,7 @@ namespace DLS.Game
 			Position = subChipDesc.Position;
 			ID = subChipDesc.ID;
 			Label = subChipDesc.Label;
+			ProgramName = subChipDesc.ProgramName;
 			IsBus = ChipTypeHelper.IsBusType(ChipType);
 			MultiLineName = CreateMultiLineName(description.Name);
 
@@ -244,6 +246,7 @@ namespace DLS.Game
 		public void AddToHash(ref ChipContentHash.Hasher hasher)
 		{
 			hasher.Add(Label);
+			hasher.Add(ProgramName);
 
 			if (InternalData != null)
 			{
@@ -262,6 +265,7 @@ namespace DLS.Game
 		public void ApplyProperties(SubChipDescription desc)
 		{
 			Label = desc.Label;
+			ProgramName = desc.ProgramName;
 			LoadOutputPinColours(desc.OutputPinColourInfo);
 			if (InternalData == null || desc.InternalData == null) return;
 

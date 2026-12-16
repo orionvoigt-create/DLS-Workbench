@@ -854,6 +854,22 @@ namespace DLS.Game
 				WireToPlace.FinishPlacingWire(info);
 				ActiveDevChip.AddWire(WireToPlace, false);
 				ActiveDevChip.UndoController.RecordAddWire(WireToPlace);
+				NameNewPins(WireToPlace);
+			}
+		}
+
+		// If an input/output pin still has its default name, then call it the same as whatever it has just been connected to
+		void NameNewPins(WireInstance wire)
+		{
+			SignalNames names = new(new ChipNets(ActiveDevChip));
+
+			foreach (PinInstance pin in new[] { wire.SourcePin, wire.TargetPin })
+			{
+				if (pin.parent is not DevPinInstance devPin || !PinLayoutHelper.IsDefaultName(pin.Name)) continue;
+
+				string name = names.GetNameForPin(devPin);
+				bool isTaken = ActiveDevChip.Elements.Any(e => e is DevPinInstance other && other.Pin.Name == name);
+				if (!string.IsNullOrWhiteSpace(name) && !isTaken && PinEditMenu.ValidatePinNameInput(name)) pin.Name = name;
 			}
 		}
 

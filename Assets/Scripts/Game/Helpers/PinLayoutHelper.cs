@@ -225,12 +225,15 @@ namespace DLS.Game
 		// ---- Size ----
 
 		// Names are only printed on the chip once at least one of its pins has been named. Otherwise, they'd just take up space to say 'IN' and 'OUT'.
+		// (except for built-in chips)
 		public static bool ShouldPrintPinNames(ChipDescription desc) => desc.PinLabels switch
 		{
 			PinLabelMode.OnChipNumbered => true,
-			PinLabelMode.OnChip => desc.InputPins.Any(p => IsNamed(p, p.IsTwoWay ? DefaultTwoWayPinName : DefaultInputPinName)) || desc.OutputPins.Any(p => IsNamed(p, DefaultOutputPinName)),
+			PinLabelMode.OnChip => desc.ChipType != ChipType.Custom || desc.InputPins.Any(p => IsNamed(p, p.IsTwoWay ? DefaultTwoWayPinName : DefaultInputPinName)) || desc.OutputPins.Any(p => IsNamed(p, DefaultOutputPinName)),
 			_ => false
 		};
+
+		public static bool IsDefaultName(string name) => string.IsNullOrWhiteSpace(name) || name is DefaultInputPinName or DefaultOutputPinName or DefaultTwoWayPinName;
 
 		static bool IsNamed(PinDescription pin, string defaultName) => !string.IsNullOrWhiteSpace(pin.Name) && pin.Name != defaultName;
 

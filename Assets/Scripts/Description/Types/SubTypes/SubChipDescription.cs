@@ -1,3 +1,4 @@
+using Newtonsoft.Json;
 using UnityEngine;
 
 namespace DLS.Description
@@ -17,6 +18,10 @@ namespace DLS.Description
 		// Otherwise is null
 		public uint[] InternalData;
 
+		// Name of the program that's stored in a ROM (null if it doesn't have one)
+		[JsonProperty(NullValueHandling = NullValueHandling.Ignore)]
+		public string ProgramName;
+
 		public SubChipDescription(string name, int id, string label, Vector2 position, OutputPinColourInfo[] outputPinColInfo, uint[] internalData = null)
 		{
 			Name = name;
@@ -25,6 +30,7 @@ namespace DLS.Description
 			Position = position;
 			OutputPinColourInfo = outputPinColInfo;
 			InternalData = internalData;
+			ProgramName = null;
 		}
 	}
 

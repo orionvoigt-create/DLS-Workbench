@@ -20,14 +20,15 @@ namespace DLS.Game
 		public readonly bool IsTwoWay;
 		public readonly string Name;
 		public readonly PinInstance Pin;
-		public readonly Vector2Int StateGridDimensions;
-		public readonly Vector2 StateGridSize;
 
 		public PinValueDisplayMode pinValueDisplayMode;
 
 		// Where this pin goes on the edge of the finished chip (see PinLayoutHelper)
 		public PinSide LayoutSide;
 		public int LayoutSlot;
+
+		// Labels that the player has given to individual bits, starting with the lowest one (null if none of them have a label)
+		public string[] BitLabels { get; private set; }
 
 		ushort lastValueSentByPlayer; // (two-way pins only)
 
@@ -45,30 +46,92 @@ namespace DLS.Game
 			LayoutSide = pinDescription.Side;
 			LayoutSlot = pinDescription.SideSlot;
 			if (pinDescription.IsFlipped) Flip();
-
-			// Calculate layout info
-			StateGridDimensions = BitCount switch
-			{
-				PinBitCount.Bit1 => new Vector2Int(1, 1),
-				PinBitCount.Bit4 => new Vector2Int(2, 2),
-				PinBitCount.Bit8 => new Vector2Int(4, 2),
-				_ => throw new Exception("Bit count not implemented")
-			};
-			StateGridSize = BitCount switch
-			{
-				PinBitCount.Bit1 => Vector2.one * (DevPinStateDisplayRadius * 2 + DevPinStateDisplayOutline * 2),
-				_ => (Vector2)StateGridDimensions * MultiBitPinStateDisplaySquareSize + Vector2.one * DevPinStateDisplayOutline
-			};
+			IsTall = pinDescription.IsTall && BitCount != PinBitCount.Bit1;
+			BitLabels = (string[])pinDescription.BitLabels?.Clone();
 		}
 
 		public Vector2 HandlePosition => Position;
-		public Vector2 StateDisplayPosition => HandlePosition + faceDir * (DevPinHandleWidth / 2 + StateGridSize.x / 2 + 0.065f);
+
+		// Tall pins have the state of each bit on its own row (with the name of the bit next to it). Otherwise, the bits are arranged in two rows.
+		public bool IsTall { get; private set; }
+
+		public Vector2Int StateGridDimensions => BitCount switch
+		{
+			PinBitCount.Bit1 => new Vector2Int(1, 1),
+			PinBitCount.Bit4 => IsTall ? new Vector2Int(1, 4) : new Vector2Int(2, 2),
+			PinBitCount.Bit8 => IsTall ? new Vector2Int(1, 8) : new Vector2Int(4, 2),
+			_ => throw new Exception("Bit count not implemented")
+		};
+
+		// Distance between the centres of neighbouring bits
+		Vector2 StateGridSpacing => new(MultiBitPinStateDisplaySquareSize, IsTall ? TallDevPinRowHeight : MultiBitPinStateDisplaySquareSize);
+
+		public Vector2 StateGridSize => BitCount switch
+		{
+			PinBitCount.Bit1 => Vector2.one * (DevPinStateDisplayRadius * 2 + DevPinStateDisplayOutline * 2),
+			_ => StateGridDimensions * StateGridSpacing + Vector2.one * DevPinStateDisplayOutline
+		};
+
+		public Vector2 StateDisplayPosition
+		{
+			get
+			{
+				// The squares of a tall pin go at the end, to leave space for the names
+				if (IsTall) return HandlePosition + faceDir * (GridSize * TallDevPinLength - PinRadius - 0.08f - StateGridSize.x / 2);
+				return HandlePosition + faceDir * (DevPinHandleWidth / 2 + StateGridSize.x / 2 + 0.065f);
+			}
+		}
+
+		public Vector2 GetBitPosition(int bitIndex)
+		{
+			// Highest bit comes first
+			Vector2Int dimensions = StateGridDimensions;
+			int i = (int)BitCount - 1 - bitIndex;
+			Vector2 offsetFromTopLeft = new(i % dimensions.x + 0.5f, -(i / dimensions.x + 0.5f));
+			Vector2 topLeft = StateDisplayPosition + new Vector2(-dimensions.x, dimensions.y) * StateGridSpacing / 2;
+			return topLeft + offsetFromTopLeft * StateGridSpacing;
+		}
+
+		// Get index of the bit at the given position, including the space for its name (-1 if there is none)
+		public int GetBitAt(Vector2 point)
+		{
+			if (BitCount == PinBitCount.Bit1) return -1;
+
+			for (int i = 0; i < (int)BitCount; i++)
+			{
+				Vector2 pos = GetBitPosition(i);
+				if (Mathf.Abs(point.y - pos.y) > StateGridSpacing.y / 2) continue;
+				if (Mathf.Abs(point.x - pos.x) <= StateGridSpacing.x / 2) return i;
+				if (IsTall && (pos.x - point.x) * faceDir.x > 0 && (point.x - HandlePosition.x) * faceDir.x > DevPinHandleWidth / 2) return i;
+			}
+
+			return -1;
+		}
+
+		// Switch between the tall and the small layout (the pin itself stays in place, so that its wires aren't affected)
+		public void SetTall(bool isTall)
+		{
+			if (isTall == IsTall || BitCount == PinBitCount.Bit1) return;
+
+			Vector2 pinPos = PinPosition;
+			IsTall = isTall;
+			Position += pinPos - PinPosition;
+		}
+
+		public string GetBitLabel(int bitIndex) => BitLabels?[bitIndex];
+
+		public void SetBitLabel(int bitIndex, string label)
+		{
+			BitLabels ??= new string[(int)BitCount];
+			BitLabels[bitIndex] = string.IsNullOrWhiteSpace(label) ? null : label;
+			if (Array.TrueForAll(BitLabels, string.IsNullOrEmpty)) BitLabels = null;
+		}
 
 		public Vector2 PinPosition
 		{
 			get
 			{
-				int gridDst = BitCount is PinBitCount.Bit1 or PinBitCount.Bit4 ? 6 : 9;
+				int gridDst = BitCount == PinBitCount.Bit1 || (BitCount == PinBitCount.Bit4 && !IsTall) ? 6 : TallDevPinLength;
 				if (IsTwoWay) gridDst += 2; // leave some space for the arrow
 				return HandlePosition + faceDir * (GridSize * gridDst);
 			}
@@ -139,6 +202,14 @@ namespace DLS.Game
 			hasher.Add(LayoutSlot);
 			hasher.Add((int)pinValueDisplayMode);
 			hasher.Add(IsFlipped);
+			hasher.Add(IsTall);
+			AddLabelsToHash(ref hasher);
+		}
+
+		public void AddLabelsToHash(ref ChipContentHash.Hasher hasher)
+		{
+			if (BitLabels == null) return;
+			foreach (string label in BitLabels) hasher.Add(label);
 		}
 
 		// Set everything that the player can change about this pin (except for its position)
@@ -150,6 +221,8 @@ namespace DLS.Game
 			LayoutSlot = desc.SideSlot;
 			pinValueDisplayMode = desc.ValueDisplayMode;
 			if (IsFlipped != desc.IsFlipped) Flip();
+			SetTall(desc.IsTall);
+			BitLabels = (string[])desc.BitLabels?.Clone();
 		}
 
 		Bounds2D CreateBoundingBox(float pad)
@@ -166,7 +239,7 @@ namespace DLS.Game
 
 		public Bounds2D HandleBounds() => Bounds2D.CreateFromCentreAndSize(HandlePosition, GetHandleSize());
 
-		public float BoundsHeight() => StateGridSize.y;
+		public float BoundsHeight() => IsTall ? TallDevPinRowHeight * (int)BitCount - 0.03f : StateGridSize.y;
 
 		public Vector2 GetHandleSize() => new(DevPinHandleWidth, BoundsHeight());
 

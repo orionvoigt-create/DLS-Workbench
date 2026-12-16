@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
+using System.Globalization;
 using System.Linq;
 using System.Threading;
 using DLS.Description;
@@ -75,6 +76,43 @@ namespace DLS.Game
 		public int stepsPerClockTransition => description.Prefs_SimStepsPerClockTick;
 		public bool simPaused => description.Prefs_SimPaused;
 		public double simAvgTicksPerSec { get; private set; }
+
+		string clockSpeedText;
+		float clockSpeedTextTime = float.MinValue;
+
+		// How fast the CLOCK chip is running
+		public string ClockSpeedText
+		{
+			get
+			{
+				const float updateInterval = 0.5f;
+
+				if (clockSpeedText == null || Mathf.Abs(Time.time - clockSpeedTextTime) > updateInterval)
+				{
+					// Show the speed that has been chosen, unless the simulation is too slow to keep up with it
+					bool isTooSlow = !simPaused && simAvgTicksPerSec > 0 && simAvgTicksPerSec < targetTicksPerSecond * 0.9;
+					double stepsPerSecond = isTooSlow ? simAvgTicksPerSec : targetTicksPerSecond;
+					clockSpeedText = FormatFrequency(stepsPerSecond / (stepsPerClockTransition * 2));
+					clockSpeedTextTime = Time.time;
+				}
+
+				return clockSpeedText;
+			}
+		}
+
+		// Format with about 2 significant digits, for example: 0.25 Hz, 1.5 Hz, 12 Hz, 120 Hz, 1.2 kHz
+		public static string FormatFrequency(double hertz)
+		{
+			string unit = "Hz";
+			if (hertz >= 999.5)
+			{
+				hertz /= 1000;
+				unit = "kHz";
+			}
+
+			double digit = Math.Pow(10, Math.Floor(Math.Log10(Math.Max(hertz, 0.01))) - 1);
+			return (Math.Round(hertz / digit) * digit).ToString("0.###", CultureInfo.InvariantCulture) + " " + unit;
+		}
 		public SimChip rootSimChip => editModeChip.SimChip;
 
 		public Project(ProjectDescription description, ChipLibrary chipLibrary)
@@ -319,7 +357,7 @@ namespace DLS.Game
 		// Open the given version of a chip for editing, without replacing what is currently saved
 		public void OpenAsUnsaved(ChipDescription chip, bool isNewChip)
 		{
-			UpgradeHelper.ApplyVersionChanges(new[] { chip }, Array.Empty<ChipDescription>());
+			UpgradeHelper.ApplyVersionChanges(new[] { chip }, chipLibrary.allChips.ToArray());
 			controller = new ChipInteractionController(this);
 			(DevChipInstance devChip, _) = DevChipInstance.LoadFromDescriptionTest(chip, chipLibrary);
 

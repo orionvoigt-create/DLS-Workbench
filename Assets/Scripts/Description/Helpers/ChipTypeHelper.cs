@@ -63,6 +63,9 @@ namespace DLS.Description
 
 		public static bool IsBusTerminusType(ChipType type) => type is ChipType.BusTerminus_1Bit or ChipType.BusTerminus_4Bit or ChipType.BusTerminus_8Bit;
 
+		// Chips that split a signal up into its bits, or put bits together
+		public static bool IsConversionType(ChipType type) => type is ChipType.Split_4To1Bit or ChipType.Split_8To4Bit or ChipType.Split_8To1Bit or ChipType.Merge_1To4Bit or ChipType.Merge_1To8Bit or ChipType.Merge_4To8Bit;
+
 		public static bool IsRomType(ChipType type) => type == ChipType.Rom_256x16;
 
 		public static ChipType GetCorrespondingBusTerminusType(ChipType type)

@@ -21,6 +21,7 @@ namespace DLS.SaveSystem
 			// Create and return the chip description
 			ChipDescription desc = CreatePinLayoutDescription(chip);
 			desc.DLSVersion = Main.DLSVersion.ToString();
+			desc.ModVersion = Main.ModVersion.ToString();
 			desc.Colour = hasSavedDesc ? descOld.Colour : RandomInitialChipColour();
 			desc.SubChips = chip.GetSubchips().Select(CreateSubChipDescription).ToArray();
 			desc.Wires = chip.Wires.Select(CreateWireDescription).ToArray();
@@ -77,7 +78,7 @@ namespace DLS.SaveSystem
 
 		public static SubChipDescription CreateSubChipDescription(SubChipInstance subChip)
 		{
-			return new SubChipDescription
+			SubChipDescription description = new
 			(
 				subChip.Description.Name,
 				subChip.ID,
@@ -87,6 +88,9 @@ namespace DLS.SaveSystem
 				subChip.IsBus ? null : subChip.GetSendingPins().Select(p => new OutputPinColourInfo(p.Colour, p.Address.PinID)).ToArray(),
 				(uint[])subChip.InternalData?.Clone()
 			);
+
+			description.ProgramName = string.IsNullOrWhiteSpace(subChip.ProgramName) ? null : subChip.ProgramName;
+			return description;
 		}
 
 		public static SubChipDescription CreateBuiltinSubChipDescriptionForPlacement(ChipType type, string name, int id, Vector2 position)
@@ -189,7 +193,9 @@ namespace DLS.SaveSystem
 				Side = devPin.LayoutSide,
 				SideSlot = devPin.LayoutSlot,
 				IsTwoWay = devPin.IsTwoWay,
-				IsFlipped = devPin.IsFlipped
+				IsFlipped = devPin.IsFlipped,
+				IsTall = devPin.IsTall,
+				BitLabels = (string[])devPin.BitLabels?.Clone()
 			};
 
 		static Color RandomInitialChipColour()

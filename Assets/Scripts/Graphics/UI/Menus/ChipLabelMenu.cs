@@ -1,3 +1,4 @@
+using System;
 using DLS.Game;
 using Seb.Types;
 using Seb.Vis;
@@ -6,10 +7,12 @@ using UnityEngine;
 
 namespace DLS.Graphics
 {
+	// Menu for typing a label for a chip, a wire, or a single bit of a pin
 	public static class ChipLabelMenu
 	{
 		const string MaxLabelLength = "MY LONG LABEL TEXT";
-		static SubChipInstance subChip;
+		static string initialLabel;
+		static Action<string> onConfirm;
 		static readonly UIHandle ID_NameField = new("ChipLabelMenu_NameField");
 
 		static readonly string[] CancelConfirmButtonNames =
@@ -19,12 +22,17 @@ namespace DLS.Graphics
 
 		static readonly bool[] ButtonGroupInteractStates = { true, true };
 
+		public static void Open(string label, Action<string> onConfirm)
+		{
+			initialLabel = label ?? string.Empty;
+			ChipLabelMenu.onConfirm = onConfirm;
+			UIDrawer.SetActiveMenu(UIDrawer.MenuType.ChipLabelPopup);
+		}
+
 		public static void OnMenuOpened()
 		{
-			subChip = (SubChipInstance)ContextMenu.interactionContext;
-
 			InputFieldState inputFieldState = UI.GetInputFieldState(ID_NameField);
-			inputFieldState.SetText(subChip.Label);
+			inputFieldState.SetText(initialLabel);
 			inputFieldState.SelectAll();
 		}
 
@@ -45,7 +53,7 @@ namespace DLS.Graphics
 				Vector2 pos = UI.Centre + Vector2.up * 5;
 
 				// Draw input field
-				InputFieldState inputFieldState = UI.InputField(ID_NameField, inputTheme, pos, inputFieldSize, subChip.Label, Anchor.Centre, padX / 2, ValidateNameInput, true, true);
+				InputFieldState inputFieldState = UI.InputField(ID_NameField, inputTheme, pos, inputFieldSize, "Label", Anchor.Centre, padX / 2, ValidateNameInput, true, true);
 				Bounds2D inputFieldBounds = UI.PrevBounds;
 				string newName = inputFieldState.text;
 
@@ -67,7 +75,7 @@ namespace DLS.Graphics
 
 		static void Confirm(string newName)
 		{
-			subChip.Label = newName;
+			onConfirm(newName);
 			UIDrawer.SetActiveMenu(UIDrawer.MenuType.None);
 		}
 

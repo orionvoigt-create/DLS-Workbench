@@ -4,6 +4,7 @@ using System.Linq;
 using DLS.Description;
 using DLS.SaveSystem;
 using DLS.Simulation;
+using Seb.Types;
 using UnityEngine;
 
 namespace DLS.Game
@@ -306,6 +307,44 @@ namespace DLS.Game
 			Debug.Assert(success, "Trying to delete element that was already deleted?");
 		}
 
+
+		ChipNets nets;
+		SignalNames signalNames;
+		long netsHash;
+		int netsFrame = -1;
+
+		// Which pins are connected to each other (updated automatically when something has been changed)
+		public ChipNets Nets
+		{
+			get
+			{
+				if (nets != null && netsFrame == Time.frameCount) return nets;
+				netsFrame = Time.frameCount;
+
+				long hash = ChipContentHash.CalculateConnections(this);
+				if (nets != null && hash == netsHash) return nets;
+
+				netsHash = hash;
+				nets = new ChipNets(this);
+				signalNames = new SignalNames(nets);
+				return nets;
+			}
+		}
+
+		public SignalNames SignalNames => Nets != null ? signalNames : null;
+
+		// Is there enough space around this pin to display each of its bits on its own row?
+		public bool HasSpaceToBeTall(DevPinInstance devPin)
+		{
+			if (devPin.IsTall) return true;
+
+			Vector2 position = devPin.Position;
+			devPin.SetTall(true);
+			Bounds2D bounds = devPin.BoundingBox;
+			devPin.SetTall(false);
+			devPin.Position = position;
+			return !Elements.Any(e => e != devPin && e.BoundingBox.Overlaps(bounds));
+		}
 
 		// The order of elements doesn't affect how the chip works, but it's saved in the file. So, after undoing something it should be the same as
 		// before (otherwise the player would be warned about unsaved changes, even though there aren't any)

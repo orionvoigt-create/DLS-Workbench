@@ -58,7 +58,9 @@ namespace DLS.Graphics
 		static readonly MenuEntry[] entries_builtinBus =
 		{
 			new(Format("FLIP"), FlipBus, CanFlipBus),
+			pinoutEntry,
 			labelChipEntry,
+			new(Format("REPLACE CHIP"), null, () => false), // (there isn't anything that could take the place of a bus)
 			deleteEntry
 		};
 
@@ -92,24 +94,6 @@ namespace DLS.Graphics
 
 		static readonly MenuEntry[] entries_subChipOutput = pinColEntries;
 
-		static readonly MenuEntry[] entries_inputDevPin = new[]
-		{
-			new("Label & number", OpenPinEditMenu, CanEditCurrentChip),
-			new(Format("DELETE"), Delete, CanDelete),
-			dividerMenuEntry
-		}.Concat(pinColEntries).ToArray();
-
-		static readonly MenuEntry[] entries_twoWayDevPin = new[]
-		{
-			entries_inputDevPin[0],
-			new(Format("FLIP"), FlipDevPin, CanEditCurrentChip)
-		}.Concat(entries_inputDevPin.Skip(1)).ToArray();
-
-		static readonly MenuEntry[] entries_outputDevPin =
-		{
-			entries_inputDevPin[0],
-			entries_inputDevPin[1]
-		};
 
 		static readonly MenuEntry[] entries_wire =
 		{
@@ -220,7 +204,7 @@ namespace DLS.Graphics
 						headerName = CreatePinHeaderName(activePin);
 						interactionContextName = activePin.Name;
 						Project.ActiveProject.controller.Select(activePin.parent, false);
-						activeContextMenuEntries = activePin.IsTwoWay ? entries_twoWayDevPin : activePin.IsSourcePin ? entries_inputDevPin : entries_outputDevPin;
+						activeContextMenuEntries = CreateDevPinEntries((DevPinInstance)activePin.parent);
 					}
 					else if (openWireContextMenu)
 					{
@@ -244,6 +228,34 @@ namespace DLS.Graphics
 					CloseContextMenu();
 				}
 			}
+		}
+
+		static MenuEntry[] CreateDevPinEntries(DevPinInstance devPin)
+		{
+			List<MenuEntry> entries = new() { new MenuEntry("Label & number", OpenPinEditMenu, CanEditCurrentChip) };
+
+			int bitIndex = devPin.GetBitAt(InputHelper.MousePosWorld);
+			if (bitIndex != -1) entries.Insert(0, new MenuEntry("Label bit " + bitIndex, () => OpenBitLabelPopup(devPin, bitIndex), CanEditCurrentChip));
+
+			if (devPin.IsTwoWay) entries.Add(new MenuEntry(Format("FLIP"), devPin.Flip, CanEditCurrentChip));
+
+			if (devPin.IsTall) entries.Add(new MenuEntry(Format("SMALL"), () => devPin.SetTall(false), CanEditCurrentChip));
+			else if (devPin.BitCount != PinBitCount.Bit1)
+			{
+				bool hasSpace = Project.ActiveProject.ViewedChip.HasSpaceToBeTall(devPin);
+				entries.Add(new MenuEntry(hasSpace ? Format("TALL") : "Tall (no space)", () => devPin.SetTall(true), () => hasSpace && CanEditCurrentChip()));
+			}
+
+			entries.Add(new MenuEntry(Format("DELETE"), Delete, CanDelete));
+
+			entries.Add(dividerMenuEntry);
+			entries.AddRange(pinColEntries);
+			return entries.ToArray();
+		}
+
+		static void OpenBitLabelPopup(DevPinInstance devPin, int bitIndex)
+		{
+			ChipLabelMenu.Open(devPin.GetBitLabel(bitIndex), label => devPin.SetBitLabel(bitIndex, label));
 		}
 
 		static string CreateWireHeaderString(WireInstance wire)
@@ -383,15 +395,17 @@ namespace DLS.Graphics
 		static bool CanSetCol()
 		{
 			if (!Project.ActiveProject.CanEditViewedChip || UIDrawer.ActiveMenu == UIDrawer.MenuType.ChipCustomization) return false;
-			if (interactionContext is PinInstance pin) return pin.IsSourcePin || pin.IsTwoWay;
+			if (interactionContext is PinInstance pin) return GetPinsToSetColOf(pin).Any();
 			if (interactionContext is SubChipInstance subchip) return subchip.ChipType == ChipType.DisplayLED;
 
 			return false;
 		}
 
-		static void FlipDevPin()
+		// The colour of a signal is decided by the pin that's sending it. So when choosing a colour for an output pin, it's applied to whatever is connected to that.
+		static IEnumerable<PinInstance> GetPinsToSetColOf(PinInstance pin)
 		{
-			((DevPinInstance)((PinInstance)interactionContext).parent).Flip();
+			if (pin.IsSourcePin || pin.IsTwoWay) return new[] { pin };
+			return Project.ActiveProject.ViewedChip.Nets.GetConnectedPins(pin).Where(p => !p.IsBusPin && (p.IsSourcePin || p.IsTwoWay));
 		}
 
 		static void FlipBus()
@@ -403,7 +417,7 @@ namespace DLS.Graphics
 		{
 			if (interactionContext is PinInstance pin)
 			{
-				pin.Colour = col;
+				foreach (PinInstance sendingPin in GetPinsToSetColOf(pin)) sendingPin.Colour = col;
 			}
 			else if (interactionContext is SubChipInstance subchip)
 			{
@@ -414,7 +428,8 @@ namespace DLS.Graphics
 
 		static void OpenChipLabelPopup()
 		{
-			UIDrawer.SetActiveMenu(UIDrawer.MenuType.ChipLabelPopup);
+			SubChipInstance subChip = (SubChipInstance)interactionContext;
+			ChipLabelMenu.Open(subChip.Label, label => subChip.Label = label);
 		}
 
 		public static void EditWire()

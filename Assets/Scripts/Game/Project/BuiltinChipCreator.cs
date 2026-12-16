@@ -63,10 +63,10 @@ namespace DLS.Game
 			Color col = new(0.73f, 0.26f, 0.26f);
 			Vector2 size = new(CalculateGridSnappedWidth(GridSize * 8), GridSize * 4);
 
-			PinDescription[] inputPins = { CreatePinDescription("IN B", 0), CreatePinDescription("IN A", 1) };
-			PinDescription[] outputPins = { CreatePinDescription("OUT", 2) };
+			PinDescription[] inputPins = { CreatePinDescription("A", 0), CreatePinDescription("B", 1) };
+			PinDescription[] outputPins = { CreatePinDescription("Y", 2) };
 
-			return CreateBuiltinChipDescription(ChipType.Nand, size, col, inputPins, outputPins);
+			return CreateBuiltinChipDescription(ChipType.Nand, size, col, inputPins, outputPins, pinLabels: PinLabelMode.OnChip, canEnlarge: false);
 		}
 
 		static ChipDescription CreateBuzzer()
@@ -124,11 +124,9 @@ namespace DLS.Game
 		static ChipDescription CreateInputKeyChip()
 		{
 			Color col = new(0.1f, 0.1f, 0.1f);
-			Vector2 size = new Vector2(GridSize, GridSize) * 3;
-
 			PinDescription[] outputPins = { CreatePinDescription("OUT", 0) };
 
-			return CreateBuiltinChipDescription(ChipType.Key, size, col, null, outputPins, null, NameDisplayLocation.Hidden);
+			return CreateBuiltinChipDescription(ChipType.Key, SizeWithPinNames(GridSize * 3, GridSize * 3, null, outputPins), col, null, outputPins, null, NameDisplayLocation.Hidden, PinLabelMode.OnChip);
 		}
 
 
@@ -149,17 +147,17 @@ namespace DLS.Game
 			Color col = new(0.1f, 0.1f, 0.1f);
 			PinDescription[] outputPins = { CreatePinDescription("CLK", 0) };
 
-			return CreateBuiltinChipDescription(ChipType.Clock, size, col, null, outputPins);
+			return CreateBuiltinChipDescription(ChipType.Clock, size, col, null, outputPins, pinLabels: PinLabelMode.OnChip, canEnlarge: false);
 		}
 
 		static ChipDescription CreatePulse()
 		{
-			Vector2 size = new(GridHelper.SnapToGrid(1), GridSize * 3);
 			Color col = new(0.1f, 0.1f, 0.1f);
 			PinDescription[] inputPins = { CreatePinDescription("IN", 0) };
-			PinDescription[] outputPins = { CreatePinDescription("PULSE", 1) };
+			PinDescription[] outputPins = { CreatePinDescription("OUT", 1) };
+			Vector2 size = SizeWithPinNames(GridSize * 5, GridSize * 3, inputPins, outputPins);
 
-			return CreateBuiltinChipDescription(ChipType.Pulse, size, col, inputPins, outputPins);
+			return CreateBuiltinChipDescription(ChipType.Pulse, size, col, inputPins, outputPins, pinLabels: PinLabelMode.OnChip, canEnlarge: false);
 		}
 
 		static ChipDescription CreateBitConversionChip(ChipType chipType, PinBitCount bitCountIn, PinBitCount bitCountOut, int numIn, int numOut)
@@ -220,17 +218,15 @@ namespace DLS.Game
 					SubChipID = -1
 				}
 			};
-			return CreateBuiltinChipDescription(ChipType.SevenSegmentDisplay, size, col, inputPins, null, displays, NameDisplayLocation.Hidden);
+			return CreateBuiltinChipDescription(ChipType.SevenSegmentDisplay, size, col, inputPins, null, displays, NameDisplayLocation.Hidden, PinLabelMode.OnChip, false);
 		}
 
 		static ChipDescription CreateDisplayRGB()
 		{
 			float height = GridSize * 21;
-			float width = height;
 			float displayWidth = height - GridSize * 2;
 
 			Color col = new(0.1f, 0.1f, 0.1f);
-			Vector2 size = new(width, height);
 
 			PinDescription[] inputPins =
 			{
@@ -261,7 +257,8 @@ namespace DLS.Game
 				}
 			};
 
-			return CreateBuiltinChipDescription(ChipType.DisplayRGB, size, col, inputPins, outputPins, displays, NameDisplayLocation.Hidden);
+			Vector2 size = SizeWithPinNames(displayWidth, height, inputPins, outputPins);
+			return CreateBuiltinChipDescription(ChipType.DisplayRGB, size, col, inputPins, outputPins, displays, NameDisplayLocation.Hidden, PinLabelMode.OnChip);
 		}
 
 		static ChipDescription CreateDisplayDot()
@@ -269,7 +266,7 @@ namespace DLS.Game
 			PinDescription[] inputPins =
 			{
 				CreatePinDescription("ADDRESS", 0, PinBitCount.Bit8),
-				CreatePinDescription("PIXEL IN", 1),
+				CreatePinDescription("PIXEL", 1),
 				CreatePinDescription("RESET", 2),
 				CreatePinDescription("WRITE", 3),
 				CreatePinDescription("REFRESH", 4),
@@ -278,15 +275,14 @@ namespace DLS.Game
 
 			PinDescription[] outputPins =
 			{
-				CreatePinDescription("PIXEL OUT", 6)
+				CreatePinDescription("OUT", 6)
 			};
 
 			float height = SubChipInstance.MinChipHeightForPins(inputPins, null);
-			float width = height;
 			float displayWidth = height - GridSize * 2;
 
 			Color col = new(0.1f, 0.1f, 0.1f);
-			Vector2 size = new(width, height);
+			Vector2 size = SizeWithPinNames(displayWidth, height, inputPins, outputPins);
 
 
 			DisplayDescription[] displays =
@@ -299,7 +295,7 @@ namespace DLS.Game
 				}
 			};
 
-			return CreateBuiltinChipDescription(ChipType.DisplayDot, size, col, inputPins, outputPins, displays, NameDisplayLocation.Hidden);
+			return CreateBuiltinChipDescription(ChipType.DisplayDot, size, col, inputPins, outputPins, displays, NameDisplayLocation.Hidden, PinLabelMode.OnChip);
 		}
 
 		// (Not a chip, but convenient to treat it as one)
@@ -310,6 +306,7 @@ namespace DLS.Game
 			string name = isTwoWay ? PinLayoutHelper.DefaultTwoWayPinName : isInput ? PinLayoutHelper.DefaultInputPinName : PinLayoutHelper.DefaultOutputPinName;
 			PinDescription[] pin = { CreatePinDescription(name, 0, numBits) };
 			pin[0].IsTwoWay = isTwoWay;
+			pin[0].IsTall = numBits != PinBitCount.Bit1;
 
 			PinDescription[] inputs = isInput ? pin : null;
 			PinDescription[] outputs = isOutput && !isTwoWay ? pin : null;
@@ -356,11 +353,10 @@ namespace DLS.Game
 			};
 
 			float height = SubChipInstance.MinChipHeightForPins(inputPins, null);
-			float width = height;
 			float displayWidth = height - GridSize * 0.5f;
 
 			Color col = new(0.1f, 0.1f, 0.1f);
-			Vector2 size = new(width, height);
+			Vector2 size = SizeWithPinNames(height, height, inputPins, null);
 
 
 			DisplayDescription[] displays =
@@ -373,7 +369,7 @@ namespace DLS.Game
 				}
 			};
 
-			return CreateBuiltinChipDescription(ChipType.DisplayLED, size, col, inputPins, null, displays, NameDisplayLocation.Hidden);
+			return CreateBuiltinChipDescription(ChipType.DisplayLED, size, col, inputPins, null, displays, NameDisplayLocation.Hidden, PinLabelMode.OnChip, false);
 		}
 
 
@@ -394,7 +390,7 @@ namespace DLS.Game
 		}
 
 
-		static ChipDescription CreateBuiltinChipDescription(ChipType type, Vector2 size, Color col, PinDescription[] inputs, PinDescription[] outputs, DisplayDescription[] displays = null, NameDisplayLocation nameLoc = NameDisplayLocation.Centre, PinLabelMode pinLabels = PinLabelMode.Popup)
+		static ChipDescription CreateBuiltinChipDescription(ChipType type, Vector2 size, Color col, PinDescription[] inputs, PinDescription[] outputs, DisplayDescription[] displays = null, NameDisplayLocation nameLoc = NameDisplayLocation.Centre, PinLabelMode pinLabels = PinLabelMode.Popup, bool canEnlarge = true)
 		{
 			string name = ChipTypeHelper.GetName(type);
 			ValidatePinIDs(inputs, outputs, name);
@@ -414,9 +410,25 @@ namespace DLS.Game
 				ChipType = type
 			};
 
-			// Enlarge if needed to fit the names of the pins
-			if (pinLabels != PinLabelMode.Popup) desc.Size = Vector2.Max(desc.Size, PinLayoutHelper.CalculateMinChipSize(desc));
+			// Enlarge if needed to fit the names of the pins (otherwise, the name of the chip and its display will be shrunk when drawing them)
+			if (pinLabels != PinLabelMode.Popup && canEnlarge) desc.Size = Vector2.Max(desc.Size, PinLayoutHelper.CalculateMinChipSize(desc));
 			return desc;
+		}
+
+		// Get size that has enough space for the names of the pins on either side of the contents
+		static Vector2 SizeWithPinNames(float contentWidth, float height, PinDescription[] inputs, PinDescription[] outputs)
+		{
+			PinLayoutHelper.LabelInsets insets = PinLayoutHelper.CalculateLabelInsets(new ChipDescription
+			{
+				ChipType = ChipType.Key, // (any type other than custom will do, since the names are always printed on those)
+				PinLabels = PinLabelMode.OnChip,
+				InputPins = inputs ?? Array.Empty<PinDescription>(),
+				OutputPins = outputs ?? Array.Empty<PinDescription>()
+			});
+
+			float border = GridSize * 0.5f;
+			float width = contentWidth + Mathf.Max(border, insets.Left) + Mathf.Max(border, insets.Right);
+			return new Vector2(Mathf.CeilToInt(width / GridSize - 0.01f) * GridSize, height);
 		}
 
 		static PinDescription CreatePinDescription(string name, int id, PinBitCount bitCount = PinBitCount.Bit1) =>

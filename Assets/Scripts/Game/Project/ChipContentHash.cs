@@ -27,6 +27,28 @@ namespace DLS.Game
 			return hasher.Value;
 		}
 
+		// Same as above, but only includes things that can affect the names of signals
+		public static long CalculateConnections(DevChipInstance chip)
+		{
+			Hasher hasher = new(31);
+
+			foreach (IMoveable element in chip.Elements)
+			{
+				hasher.Add(element.ID);
+				if (element is not DevPinInstance devPin) continue;
+				hasher.Add(devPin.Pin.Name);
+				devPin.AddLabelsToHash(ref hasher);
+			}
+
+			foreach (WireInstance wire in chip.Wires)
+			{
+				hasher.Add(wire.SourcePin.Address);
+				hasher.Add(wire.TargetPin.Address);
+			}
+
+			return hasher.Value;
+		}
+
 		public struct Hasher
 		{
 			public long Value;

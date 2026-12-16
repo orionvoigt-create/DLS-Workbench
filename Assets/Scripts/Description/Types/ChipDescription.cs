@@ -12,6 +12,11 @@ namespace DLS.Description
 
 		// ---- Data ----
 		public string DLSVersion;
+
+		// Version of the Pinout mod that this chip was last saved with (null if it hasn't been saved since version 1.2.0)
+		[JsonProperty(NullValueHandling = NullValueHandling.Ignore)]
+		public string ModVersion;
+
 		public string Name;
 		public NameDisplayLocation NameLocation;
 		public PinLabelMode PinLabels;

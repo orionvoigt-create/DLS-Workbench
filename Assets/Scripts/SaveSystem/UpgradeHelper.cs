@@ -1,6 +1,10 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
 using DLS.Description;
 using DLS.Game;
 using DLS.Graphics;
+using Seb.Types;
 using UnityEngine;
 
 namespace DLS.SaveSystem
@@ -11,6 +15,8 @@ namespace DLS.SaveSystem
 		{
 			Main.Version defaultVersion = new(2, 0, 0);
 			Main.Version version_2_1_4 = new(2, 1, 4);
+			Dictionary<string, ChipDescription> allChips = new(ChipDescription.NameComparer);
+			foreach (ChipDescription chipDesc in builtinChips.Concat(customChips)) allChips[chipDesc.Name] = chipDesc;
 
 			foreach (ChipDescription chipDesc in customChips)
 			{
@@ -26,6 +32,69 @@ namespace DLS.SaveSystem
 				}
 
 				if (chipDesc.PinLabels == PinLabelMode.Unset) UpdateChipWithoutPinLabels(chipDesc);
+			}
+
+			// (this depends on the size of other chips, so those need to be up to date already)
+			foreach (ChipDescription chipDesc in customChips)
+			{
+				if (chipDesc.ModVersion == null) UpdateChipPreMod_1_2_0(chipDesc, allChips);
+				chipDesc.ModVersion = Main.ModVersion.ToString();
+			}
+		}
+
+		static void UpdateChipPreMod_1_2_0(ChipDescription chipDesc, Dictionary<string, ChipDescription> allChips)
+		{
+			// ---- Some built-in chips became wider, to make space for the names of their pins. So, move them such that the pins are still in the same place ----
+			for (int i = 0; i < chipDesc.SubChips.Length; i++)
+			{
+				if (!allChips.TryGetValue(chipDesc.SubChips[i].Name, out ChipDescription subChip)) continue;
+
+				float oldWidth = subChip.ChipType switch
+				{
+					ChipType.Key => DrawSettings.GridSize * 3,
+					ChipType.Pulse => DrawSettings.GridSize * 8,
+					ChipType.DisplayLED => DrawSettings.GridSize * 2,
+					ChipType.DisplayDot => DrawSettings.GridSize * 14,
+					ChipType.DisplayRGB => DrawSettings.GridSize * 21,
+					_ => subChip.Size.x
+				};
+
+				// (can only be done for one of the sides, so choose the one which has the most pins)
+				float offset = (subChip.Size.x - oldWidth) / 2;
+				chipDesc.SubChips[i].Position.x += subChip.InputPins.Length == 0 ? -offset : offset;
+			}
+
+			// ---- Added option to show each bit of a pin on its own row. Use that wherever there's enough space for it ----
+			List<(int id, Bounds2D bounds)> obstacles = new();
+			foreach (PinDescription pin in chipDesc.InputPins) obstacles.Add((pin.ID, new DevPinInstance(pin, true).BoundingBox));
+			foreach (PinDescription pin in chipDesc.OutputPins) obstacles.Add((pin.ID, new DevPinInstance(pin, false).BoundingBox));
+
+			foreach (SubChipDescription subChipDesc in chipDesc.SubChips)
+			{
+				if (!allChips.TryGetValue(subChipDesc.Name, out ChipDescription subChip)) continue;
+				Vector2 pinsSize = Vector2.right * (DrawSettings.PinRadius * 2);
+				obstacles.Add((subChipDesc.ID, Bounds2D.CreateFromCentreAndSize(subChipDesc.Position, subChip.Size + pinsSize)));
+			}
+
+			MakePinsTall(chipDesc.InputPins, true);
+			MakePinsTall(chipDesc.OutputPins, false);
+
+			void MakePinsTall(PinDescription[] pins, bool isInput)
+			{
+				for (int i = 0; i < pins.Length; i++)
+				{
+					if (pins[i].BitCount == PinBitCount.Bit1) continue;
+
+					DevPinInstance devPin = new(pins[i], isInput);
+					devPin.SetTall(true);
+					Bounds2D bounds = devPin.BoundingBox;
+					if (obstacles.Any(o => o.id != pins[i].ID && o.bounds.Overlaps(bounds))) continue;
+
+					pins[i].IsTall = true;
+					pins[i].Position = devPin.Position;
+					int index = obstacles.FindIndex(o => o.id == pins[i].ID);
+					obstacles[index] = (pins[i].ID, bounds);
+				}
 			}
 		}
 

@@ -20,14 +20,28 @@ namespace DLS.Graphics
 		public const int DisplayOnState = 1;
 		public const int DisplayHighlightState = 2;
 
+		static readonly string[] BitNumbers = { "0", "1", "2", "3", "4", "5", "6", "7" };
+		static readonly Color UnnamedBitCol = new(1, 1, 1, 0.4f);
+
 		static readonly List<WireInstance> orderedWires = new();
 		static readonly Comparison<WireInstance> WireComparison = WireOrderCompare;
 
 		// State
 		static ChipInteractionController controller;
 		static bool canEditViewedChip;
+		static bool fadeSmallText;
+		static SignalNames signalNames; // (null when not drawing the active scene)
 
 		public static void DrawActiveScene()
+		{
+			signalNames = Project.ActiveProject.ViewedChip.SignalNames;
+			fadeSmallText = true;
+			DrawActiveSceneElements();
+			fadeSmallText = false;
+			signalNames = null;
+		}
+
+		static void DrawActiveSceneElements()
 		{
 			WorldDrawer.DrawGridIfActive(ActiveTheme.GridCol);
 
@@ -120,7 +134,11 @@ namespace DLS.Graphics
 				}
 			}
 
+			// Names of bits that are displayed in two rows don't fit next to them, so show the one under the mouse instead
+			if (controller.CanInteractWithPin && InteractionState.ElementUnderMouse == null) DrawNameOfBitUnderMouse(chip);
+
 			// -- Draw name of pin under mouse (when mode is set to hover) --
+			fadeSmallText = false;
 			if (InteractionState.ElementUnderMouse is PinInstance highlightedPin && controller.CanInteractWithPin)
 			{
 				bool drawHighlightedPinName = false;
@@ -146,6 +164,57 @@ namespace DLS.Graphics
 					DrawPinTag(highlightedPin);
 				}
 			}
+
+			fadeSmallText = true;
+		}
+
+		static void DrawNameOfBitUnderMouse(DevChipInstance chip)
+		{
+			foreach (IMoveable element in chip.Elements)
+			{
+				if (element is not DevPinInstance { IsTall: false } devPin) continue;
+				int bitIndex = devPin.GetBitAt(InputHelper.MousePosWorld);
+				if (bitIndex == -1) continue;
+
+				string name = signalNames.GetBitName(devPin, bitIndex) ?? "BIT " + bitIndex;
+				Vector2 size = Draw.CalculateTextBoundsSize(name, FontSizePinLabel, FontBold) + LabelBackgroundPadding;
+				Vector2 centre = new(devPin.GetBitPosition(bitIndex).x, devPin.BoundingBox.Top + size.y / 2 + 0.05f);
+				Draw.StartLayer(Vector2.zero, 1, false);
+				Draw.Quad(centre, size, new Color(0, 0, 0, 0.9f));
+				Draw.Text(FontBold, name, FontSizePinLabel, centre, Anchor.TextCentre, Color.white);
+				return;
+			}
+		}
+
+		// Small text isn't readable anymore when zoomed out, and only makes everything look cluttered. So, it fades away.
+		static float GetSmallTextAlpha(float fontSize)
+		{
+			const float hiddenSize = 5;
+			const float fullyVisibleSize = 8;
+			if (!fadeSmallText) return 1;
+
+			float sizeInPixels = fontSize * Screen.height / (InputHelper.WorldCam.orthographicSize * 2);
+			return Mathf.InverseLerp(hiddenSize, fullyVisibleSize, sizeInPixels);
+		}
+
+		static Color FadeSmall(Color col, float fontSize) => new(col.r, col.g, col.b, col.a * GetSmallTextAlpha(fontSize));
+
+		// Draw text that fades away when zooming out, and which is shrunk to fit if there's a limited amount of space for it
+		static void DrawSmallText(string text, float fontSize, Vector2 pos, Anchor anchor, Color col, bool isVertical = false, float maxLength = float.MaxValue)
+		{
+			if (string.IsNullOrWhiteSpace(text)) return;
+
+			if (maxLength != float.MaxValue)
+			{
+				float length = Draw.CalculateTextBoundsSize(text, fontSize, FontBold).x;
+				if (length > maxLength) fontSize *= maxLength / length;
+			}
+
+			col = FadeSmall(col, fontSize);
+			if (col.a <= 0) return;
+
+			if (isVertical) Draw.TextVertical(FontBold, text, fontSize, pos, anchor, col);
+			else Draw.Text(FontBold, text, fontSize, pos, anchor, col);
 		}
 
 		// Draw all moveable elements (either non-selected only, or selected only)
@@ -216,17 +285,10 @@ namespace DLS.Graphics
 
 			Vector2 size = Draw.CalculateTextBoundsSize(text, FontSizePinLabel, font) + LabelBackgroundPadding;
 			Vector2 centre = pin.GetWorldPos() + pin.ForwardDir * (size.x / 2 + offset);
+			if (GetSmallTextAlpha(FontSizePinLabel) <= 0) return;
 
-			if (pin.IsOnVerticalEdge)
-			{
-				Draw.Quad(centre, size, ActiveTheme.PinLabelCol);
-				Draw.Text(font, text, FontSizePinLabel, centre, Anchor.TextFirstLineCentre, Color.white);
-			}
-			else
-			{
-				Draw.Quad(centre, new Vector2(size.y, size.x), ActiveTheme.PinLabelCol);
-				Draw.TextVertical(font, text, FontSizePinLabel, centre, Anchor.TextFirstLineCentre, Color.white);
-			}
+			Draw.Quad(centre, pin.IsOnVerticalEdge ? size : new Vector2(size.y, size.x), FadeSmall(ActiveTheme.PinLabelCol, FontSizePinLabel));
+			DrawSmallText(text, FontSizePinLabel, centre, Anchor.TextFirstLineCentre, Color.white, !pin.IsOnVerticalEdge);
 		}
 
 		// Draw the number and name of a pin belonging to the chip that's being edited.
@@ -236,10 +298,10 @@ namespace DLS.Graphics
 			(Vector2 start, Vector2 dir) = GetPinTagStart(pin);
 			float numberLength = CalculatePinTagTextLength(pin.NumberLabel, PinTagNumberFontSize);
 			float nameLength = includeName ? CalculatePinTagTextLength(pin.Name, FontSizePinLabel) : 0;
-			if (numberLength + nameLength == 0) return;
+			if (numberLength + nameLength == 0 || GetSmallTextAlpha(FontSizePinLabel) <= 0) return;
 
 			Bounds2D bounds = GetPinTagBounds(pin, includeName);
-			Draw.Quad(bounds.Centre, bounds.Size, ActiveTheme.PinLabelCol);
+			Draw.Quad(bounds.Centre, bounds.Size, FadeSmall(ActiveTheme.PinLabelCol, FontSizePinLabel));
 
 			// Number is always closest to the pin
 			bool isHorizontal = dir.x != 0;
@@ -252,8 +314,7 @@ namespace DLS.Graphics
 			void DrawTagText(string text, float length, float fontSize, Color col)
 			{
 				if (length == 0) return;
-				if (isHorizontal) Draw.Text(FontBold, text, fontSize, pos, anchor, col);
-				else Draw.TextVertical(FontBold, text, fontSize, pos, anchor, col);
+				DrawSmallText(text, fontSize, pos, anchor, col, !isHorizontal);
 				pos += dir * (length + PinTagSpacing);
 			}
 		}
@@ -326,10 +387,41 @@ namespace DLS.Graphics
 
 				void DrawLabel(string text, float fontSize, Vector2 labelPos, Color labelCol)
 				{
-					if (pin.IsOnVerticalEdge) Draw.Text(FontBold, text, fontSize, labelPos, anchor, labelCol);
-					else Draw.TextVertical(FontBold, text, fontSize, labelPos, anchor, labelCol);
+					DrawSmallText(text, fontSize, labelPos, anchor, labelCol, !pin.IsOnVerticalEdge);
 				}
 			}
+		}
+
+		// Legs of splitters and mergers are labelled with the signals that they carry, or otherwise simply with the number of the bit
+		static void DrawConversionChipLabels(SubChipInstance chip, Color col)
+		{
+			PinInstance[] legs = SignalNames.GetLegs(chip);
+			int bitsPerLeg = (int)legs[0].bitCount;
+			float nameLength = chip.Size.x * 0.56f;
+
+			for (int i = 0; i < legs.Length; i++)
+			{
+				PinInstance leg = legs[i];
+				Vector2 pos = leg.GetWorldPos() - leg.ForwardDir * (ChipOutlineWidth / 2 - SubChipPinInset + OnChipPinLabelPadding);
+				Anchor anchor = leg.Side == PinSide.Left ? Anchor.TextCentreLeft : Anchor.TextCentreRight;
+
+				string name = signalNames?.GetLegName(leg);
+				Color nameCol = col;
+
+				if (name == null)
+				{
+					int lowestBit = SignalNames.GetLowestBitOfLeg(legs, i);
+					name = bitsPerLeg == 1 ? BitNumbers[lowestBit] : lowestBit == 0 ? "3-0" : "7-4";
+					nameCol = UnnamedBitCol;
+				}
+
+				DrawSmallText(name, FontSizeOnChipPinLabel, pos, anchor, nameCol, false, nameLength);
+			}
+
+			// Name of the chip goes on the other side ("8-1BIT" is shortened to "8-1")
+			string chipName = chip.Description.Name.Replace("BIT", string.Empty);
+			float sideX = legs[0].Side == PinSide.Left ? 1 : -1;
+			Draw.Text(FontBold, chipName, FontSizePinLabel, chip.Position + Vector2.right * (sideX * chip.Size.x * 0.29f), Anchor.TextCentre, col);
 		}
 
 		public static void DrawSubChipLabel(SubChipInstance chip)
@@ -367,12 +459,13 @@ namespace DLS.Graphics
 			Bounds2D parentBounds = pin.BoundingBox;
 			const float offsetY = 0.225f;
 			float centreX = pin.StateDisplayPosition.x;
-			Vector2 labelSize = new(pin.StateGridSize.x, 0.2f);
+			Vector2 labelSize = new(pin.IsTall ? 0.7f : pin.StateGridSize.x, 0.2f);
+			if (pin.IsTall) centreX = (pin.HandlePosition.x + pin.PinPosition.x) / 2;
 
 			Vector2 labelCentre = new(centreX, parentBounds.Bottom + labelSize.y / 2 - offsetY);
 
-			Draw.Quad(labelCentre, labelSize, new Color(0, 0, 0, 0.17f));
-			Draw.Text(font, pin.decimalDisplayCharBuffer, charCount, FontSizePinLabel, labelCentre, Anchor.TextFirstLineCentre, Color.white);
+			Draw.Quad(labelCentre, labelSize, FadeSmall(new Color(0, 0, 0, 0.17f), FontSizePinLabel));
+			Draw.Text(font, pin.decimalDisplayCharBuffer, charCount, FontSizePinLabel, labelCentre, Anchor.TextFirstLineCentre, FadeSmall(Color.white, FontSizePinLabel));
 		}
 
 		static Color GetChipOutlineCol(Color chipCol) => ColHelper.GetValue_HSV(chipCol) < 0.075f ? ColHelper.Brighten(chipCol, 0.15f) : ColHelper.Darken(chipCol, 0.15f);
@@ -401,14 +494,7 @@ namespace DLS.Graphics
 			bool useBlackText = ColHelper.ShouldUseBlackText(chipCol);
 
 			Color nameTextCol = useBlackText ? Color.black : Color.white;
-
-			// Use low grey text col for chips with close to zero saturation (I think it maybe looks better, but not quite sure...)
-			float sat = ColHelper.Saturation(chipCol);
-			Color textColLowSat = useBlackText ? ColHelper.Darken(chipCol, 0.5f) : ColHelper.Brighten(chipCol, 0.25f);
 			bool hasOnChipPinLabels = subchip.HasPrintedPinNames;
-			// (pin names are small though, so if those are displayed then always use high contrast to keep them readable)
-			if (!hasOnChipPinLabels) nameTextCol = Color.Lerp(textColLowSat, nameTextCol, Mathf.InverseLerp(0, 0.1f, sat));
-
 
 			// Draw pins
 			for (int i = 0; i < subchip.AllPins.Length; i++)
@@ -435,6 +521,12 @@ namespace DLS.Graphics
 			}
 
 			// Draw pin names
+			if (ChipTypeHelper.IsConversionType(subchip.ChipType))
+			{
+				DrawConversionChipLabels(subchip, nameTextCol);
+				return;
+			}
+
 			if (hasOnChipPinLabels) DrawOnChipPinLabels(subchip, nameTextCol);
 
 			// Draw name
@@ -469,7 +561,30 @@ namespace DLS.Graphics
 					Draw.Quad(c, s, bgBandCol);
 				}
 
-				Draw.Text(FontBold, displayName, FontSizeChipName, textPos, textAnchor, nameTextCol, ChipNameLineSpacing);
+				// Names of built-in chips may have to be shrunk to make space for the names of their pins (others are always large enough)
+				float fontSize = FontSizeChipName;
+				float maxNameWidth = nameRegionSize.x - 0.06f;
+				string setting = BuiltinSettingText.Get(subchip);
+				bool isSettingBelowName = setting != null && desc.Size.y < GridSize * 4;
+				if (isSettingBelowName) fontSize = FontSizeOnChipPinLabel;
+
+				if (subchip.ChipType != ChipType.Custom)
+				{
+					float nameWidth = Draw.CalculateTextBoundsSize(displayName, fontSize, FontBold, ChipNameLineSpacing).x;
+					if (nameWidth > maxNameWidth) fontSize *= maxNameWidth / nameWidth;
+				}
+
+				if (isSettingBelowName)
+				{
+					textPos += Vector2.up * (desc.Size.y * 0.17f);
+					DrawSmallText(setting, FontSizeChipSetting, textPos + Vector2.down * (desc.Size.y * 0.4f), Anchor.TextCentre, ActiveTheme.PinTagNumberCol, false, maxNameWidth);
+				}
+				else if (setting != null)
+				{
+					DrawSmallText(setting, FontSizeChipSetting, pos + Vector2.down * (desc.Size.y / 2 - GridSize), Anchor.TextCentre, ActiveTheme.PinTagNumberCol, false, desc.Size.x - GridSize);
+				}
+
+				Draw.Text(FontBold, displayName, fontSize, textPos, textAnchor, nameTextCol, ChipNameLineSpacing);
 			}
 		}
 
@@ -479,13 +594,15 @@ namespace DLS.Graphics
 
 			Span<Bounds2D> allBounds = outOfBoundsDisplay ? stackalloc Bounds2D[subchip.Displays.Count] : null;
 
+			(Vector2 displayOffset, float displayScale) = GetBuiltinDisplayTransform(subchip);
+
 			using (Draw.BeginMaskScope(subchipMask.Min, subchipMask.Max))
 			{
 				// Draw displays
 				for (int i = 0; i < subchip.Displays.Count; i++)
 				{
 					DisplayInstance display = subchip.Displays[i];
-					Bounds2D bounds = DrawDisplayWithBackground(display, subchip.Position, subchip, sim);
+					Bounds2D bounds = DrawDisplayWithBackground(display, subchip.Position + displayOffset, subchip, sim, displayScale);
 					if (outOfBoundsDisplay) allBounds[i] = bounds;
 				}
 			}
@@ -503,7 +620,20 @@ namespace DLS.Graphics
 			}
 		}
 
-		public static Bounds2D DrawDisplayWithBackground(DisplayInstance display, Vector2 pos, SubChipInstance rootChip, SimChip sim = null)
+		// The display of a built-in chip is moved to the side (and made smaller if necessary) to make space for the names of the pins.
+		// Note: this is not part of its description, because that would affect all chips which have this display on them as well.
+		static (Vector2 offset, float scale) GetBuiltinDisplayTransform(SubChipInstance subchip)
+		{
+			if (subchip.ChipType == ChipType.Custom || !subchip.HasPrintedPinNames || subchip.Displays.Count == 0) return (Vector2.zero, 1);
+
+			const float border = GridSize * 0.5f;
+			float left = Mathf.Max(border, subchip.LabelInsets.Left);
+			float right = Mathf.Max(border, subchip.LabelInsets.Right);
+			float scale = Mathf.Min(1, (subchip.Size.x - left - right) / subchip.Displays[0].Desc.Scale);
+			return (Vector2.right * ((left - right) / 2), scale);
+		}
+
+		public static Bounds2D DrawDisplayWithBackground(DisplayInstance display, Vector2 pos, SubChipInstance rootChip, SimChip sim = null, float scale = 1)
 		{
 			Color borderCol = GetChipDisplayBorderCol(rootChip.Description.Colour);
 
@@ -511,7 +641,7 @@ namespace DLS.Graphics
 			Draw.ID displayBackingID = Draw.ReserveQuad();
 
 
-			Bounds2D bounds = DrawDisplay(display, pos, 1, rootChip, sim);
+			Bounds2D bounds = DrawDisplay(display, pos, scale, rootChip, sim);
 
 			// Border colour around display
 			Draw.ModifyQuad(displayBorderID, bounds.Centre, bounds.Size + Vector2.one * 0.03f, borderCol);
@@ -768,6 +898,7 @@ namespace DLS.Graphics
 		{
 			// Line between state display and pin
 			Draw.Line(devPin.StateDisplayPosition, devPin.PinPosition, 0.03f, Color.black);
+			if (devPin.IsTall) DrawTallDevPinBody(devPin);
 
 			// ---- State indicator grid ----
 			Vector2Int stateGridDim = devPin.StateGridDimensions;
@@ -775,10 +906,7 @@ namespace DLS.Graphics
 			const float squareDisplayScaleT = 0.9f;
 			Vector2 squareDisplaySize = Vector2.one * (MultiBitPinStateDisplaySquareSize * squareDisplayScaleT);
 			Vector2 inputGridSize = devPin.StateGridSize;
-			Vector2 inputGridSizeWithoutOutline = inputGridSize - Vector2.one * DevPinStateDisplayOutline;
 			Vector2 centre = devPin.StateDisplayPosition;
-
-			Vector2 topLeft = new(centre.x - inputGridSizeWithoutOutline.x / 2, centre.y + inputGridSizeWithoutOutline.y / 2);
 			Draw.Quad(centre, inputGridSize, Color.black);
 			int currBitIndex = (int)devPin.BitCount - 1;
 
@@ -793,7 +921,7 @@ namespace DLS.Graphics
 			{
 				for (int x = 0; x < stateGridDim.x; x++)
 				{
-					Vector2 pos = topLeft + MultiBitPinStateDisplaySquareSize * new Vector2(x + 0.5f, -(y + 0.5f));
+					Vector2 pos = devPin.GetBitPosition(currBitIndex);
 
 					// Highlight on hover, toggle on press
 					bool mouseOverStateToggle = InputHelper.MouseInsideBounds_World(pos, squareDisplaySize);
@@ -821,6 +949,25 @@ namespace DLS.Graphics
 			DrawPinHandle(devPin, devPin.HandlePosition, devPin.GetHandleSize());
 		}
 
+
+		// Draw names of the individual bits, each on its own row
+		static void DrawTallDevPinBody(DevPinInstance devPin)
+		{
+			float handleEdge = devPin.HandlePosition.x + devPin.faceDir.x * DevPinHandleWidth / 2;
+			float squareEdge = devPin.StateDisplayPosition.x - devPin.faceDir.x * devPin.StateGridSize.x / 2;
+			Draw.Quad(new Vector2((handleEdge + squareEdge) / 2, devPin.HandlePosition.y), new Vector2(Mathf.Abs(handleEdge - squareEdge), devPin.BoundsHeight()), ActiveTheme.TallDevPinCol);
+
+			const float padding = 0.05f;
+			float maxNameLength = Mathf.Abs(handleEdge - squareEdge) - padding * 2;
+			Anchor anchor = devPin.faceDir.x > 0 ? Anchor.TextCentreRight : Anchor.TextCentreLeft;
+
+			for (int i = 0; i < (int)devPin.BitCount; i++)
+			{
+				string name = signalNames?.GetBitName(devPin, i);
+				Vector2 pos = new(squareEdge - devPin.faceDir.x * padding, devPin.GetBitPosition(i).y);
+				DrawSmallText(name ?? BitNumbers[i], FontSizeOnChipPinLabel, pos, anchor, name == null ? UnnamedBitCol : Color.white, false, maxNameLength);
+			}
+		}
 
 		// Show whether the player is currently sending to a two-way pin, or receiving from it (click to change)
 		static void DrawDirectionArrow(DevPinInstance devPin)

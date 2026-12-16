@@ -22,6 +22,7 @@ namespace DLS.Graphics
 		public const float FontSizePinLabel = 0.2f;
 		public const float FontSizeOnChipPinLabel = 0.16f;
 		public const float FontSizePinNumber = 0.1f;
+		public const float FontSizeChipSetting = 0.13f;
 		public const float OnChipPinLabelPadding = 0.07f;
 		public const float PinTagNumberFontSize = 0.17f;
 		public const float PinTagSpacing = 0.09f;
@@ -37,6 +38,8 @@ namespace DLS.Graphics
 		public const float DevPinDirectionArrowRadius = 0.14f;
 		public const float DevPinHandleWidth = DevPinStateDisplayRadius * 0.64f;
 		public const float MultiBitPinStateDisplaySquareSize = 0.21f;
+		public const float TallDevPinRowHeight = GridSize * 2; // (same as the distance between the pins of a chip)
+		public const int TallDevPinLength = 9; // in grid cells
 
 		// ---- UI draw settings ----
 		public const float PanelUIPadding = 1.15f * 2;
@@ -105,6 +108,7 @@ namespace DLS.Graphics
 				StateDisconnectedCol = Color.black,
 				DevPinHandle = MakeCol(0.31f),
 				DevPinHandleHighlighted = MakeCol(0.7f),
+				TallDevPinCol = MakeCol(0.1f),
 				PinCol = Color.black,
 				PinLabelCol = new Color(0, 0, 0, 0.7f),
 				PinTagNumberCol = new Color(1, 0.8f, 0.2f),
@@ -232,6 +236,7 @@ namespace DLS.Graphics
 			public Color DevPinHandleHighlighted;
 			public Color GridCol;
 			public Color PinCol;
+			public Color TallDevPinCol;
 			public Color PinHighlightCol;
 			public Color PinInvalidCol;
 			public Color PinLabelCol;

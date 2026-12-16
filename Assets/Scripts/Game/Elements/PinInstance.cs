@@ -45,8 +45,11 @@ namespace DLS.Game
 			if (IsTwoWay) PinState.SetAllDisconnected(ref PlayerInputState);
 		}
 
+		// Info about this pin from the library (empty for input/output pins of the chip that's being edited)
+		public PinDescription Description => parent is SubChipInstance subChip ? PinLayoutHelper.GetPin(subChip.Description, Array.IndexOf(subChip.AllPins, this)) : default;
+
 		// What the player has written about this pin in the library (null if nothing)
-		public string Notes => parent is SubChipInstance subChip ? PinLayoutHelper.GetPin(subChip.Description, Array.IndexOf(subChip.AllPins, this)).Notes : null;
+		public string Notes => Description.Notes;
 
 		// The player can always control an input pin, but a two-way pin only when choosing to send something to it
 		public bool IsPlayerSending => !IsTwoWay || PinState.GetTristateFlags(PlayerInputState) == 0;

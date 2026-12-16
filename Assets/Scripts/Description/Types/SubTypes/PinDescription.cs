@@ -24,6 +24,14 @@ namespace DLS.Description
 		[JsonProperty(DefaultValueHandling = DefaultValueHandling.Ignore)]
 		public bool IsFlipped;
 
+		// Is each bit displayed on its own row while editing? (only for pins with multiple bits)
+		[JsonProperty(DefaultValueHandling = DefaultValueHandling.Ignore)]
+		public bool IsTall;
+
+		// Labels that the player has given to individual bits, starting with the lowest one (null if none of them have a label)
+		[JsonProperty(NullValueHandling = NullValueHandling.Ignore)]
+		public string[] BitLabels;
+
 		// What the pin does, in the player's own words (null if nothing has been written)
 		[JsonProperty(NullValueHandling = NullValueHandling.Ignore)]
 		public string Notes;
@@ -40,6 +48,8 @@ namespace DLS.Description
 			SideSlot = 0;
 			IsTwoWay = false;
 			IsFlipped = false;
+			IsTall = false;
+			BitLabels = null;
 			Notes = null;
 		}
 	}
