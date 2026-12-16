@@ -58,6 +58,14 @@ namespace DLS.Game
 		static readonly bool debug_runSimMainThread = false;
 		public const float SimulationPerformanceTimeWindowSec = 1.5f;
 
+		// ---- Recovery of unsaved changes if game closes unexpectedly ----
+		const float WriteUnsavedWorkInterval = 10;
+		float nextUnsavedWorkCheckTime;
+		long savedContentHash;
+		long unsavedWorkContentHash; // contents of active chip when the unsaved work file was last written
+		bool hasWrittenUnsavedWork;
+
+		bool hasExited;
 		bool simThreadActive;
 		public bool advanceSingleSimStep;
 		public int simPausedSingleStepCounter;
@@ -84,6 +92,9 @@ namespace DLS.Game
 			if (UIDrawer.ActiveMenu is UIDrawer.MenuType.None or UIDrawer.MenuType.BottomBarMenuPopup)
 			{
 				controller.Update();
+
+				bool isBusy = controller.IsPlacingOrMovingElementOrCreatingWire || InputHelper.IsMouseHeld(MouseButton.Left) || UIDrawer.ActiveMenu != UIDrawer.MenuType.None;
+				if (CanEditViewedChip && !isBusy) ViewedChip.UndoController.RecordPropertyChanges();
 			}
 
 			if (UIDrawer.ActiveMenu == UIDrawer.MenuType.None)
@@ -93,6 +104,12 @@ namespace DLS.Game
 
 			inputPins = editModeChip.GetInputPins();
 			mainThreadFrameCount++;
+
+			if (Time.unscaledTime > nextUnsavedWorkCheckTime && !controller.IsMovingElementOrWire)
+			{
+				nextUnsavedWorkCheckTime = Time.unscaledTime + WriteUnsavedWorkInterval;
+				UpdateUnsavedWork(false);
+			}
 
 			if (debug_runSimMainThread)
 			{
@@ -182,12 +199,13 @@ namespace DLS.Game
 			// (same thing if saving a new version of it)
 			if (ViewedChip.LastSavedDescription != null && saveMode != SaveMode.SaveAs)
 			{
-				UpdateAndSaveAffectedChips(ViewedChip.LastSavedDescription, saveChipDescription, false);
+				UpdateAndSaveAffectedChips(GetSavedVersionOfViewedChip(), saveChipDescription, false);
 			}
 
 			if (saveMode is SaveMode.Rename)
 			{
 				string nameOld = ViewedChip.LastSavedDescription.Name;
+				Saver.KeepOlderSavesOfRenamedChip(nameOld, saveChipDescription.Name, description.ProjectName);
 				Saver.DeleteChip(nameOld, description.ProjectName, false);
 				Saver.SaveChip(saveChipDescription, description.ProjectName);
 				chipLibrary.NotifyChipRenamed(saveChipDescription, nameOld);
@@ -222,6 +240,7 @@ namespace DLS.Game
 
 			// Notify the chip itself that it has been saved
 			ViewedChip.NotifySaved(saveChipDescription);
+			NotifyNothingUnsaved();
 			SearchPopup.AddRecentChip(saveChipDescription.Name);
 			CameraController.NotifyChipNameChanged(saveChipDescription.Name);
 		}
@@ -280,13 +299,91 @@ namespace DLS.Game
 				return ViewedChip.Elements.Count > 0;
 			}
 
+			ChipDescription saved = GetSavedVersionOfViewedChip();
 			ChipDescription current = DescriptionCreator.CreateChipDescription(ViewedChip);
-			if (!Saver.HasUnsavedChanges(ViewedChip.LastSavedDescription, current)) return false;
+			if (!Saver.HasUnsavedChanges(saved, current)) return false;
 
 			// If a chip that's used inside this one has changed size (since its pins were labelled for example), then the points where wires are joined
 			// together may have shifted slightly. That isn't something the player did to this chip, so compare with how the saved version looks now.
-			(DevChipInstance lastSaved, bool anyElementFailedToLoad) = DevChipInstance.LoadFromDescriptionTest(Saver.CloneChipDescription(ViewedChip.LastSavedDescription), chipLibrary);
+			(DevChipInstance lastSaved, bool anyElementFailedToLoad) = DevChipInstance.LoadFromDescriptionTest(Saver.CloneChipDescription(saved), chipLibrary);
 			return anyElementFailedToLoad || Saver.HasUnsavedChanges(DescriptionCreator.CreateChipDescription(lastSaved), current);
+		}
+
+		// If an older save (or recovered work) has been opened, then the last saved description of the viewed chip isn't the same as what is actually saved at the moment
+		ChipDescription GetSavedVersionOfViewedChip()
+		{
+			ChipDescription lastSaved = ViewedChip.LastSavedDescription;
+			return chipLibrary.TryGetChipDescription(lastSaved.Name, out ChipDescription saved) ? saved : lastSaved;
+		}
+
+		// Open the given version of a chip for editing, without replacing what is currently saved
+		public void OpenAsUnsaved(ChipDescription chip, bool isNewChip)
+		{
+			UpgradeHelper.ApplyVersionChanges(new[] { chip }, Array.Empty<ChipDescription>());
+			controller = new ChipInteractionController(this);
+			(DevChipInstance devChip, _) = DevChipInstance.LoadFromDescriptionTest(chip, chipLibrary);
+
+			// Chips may have been changed since this version was made, in such a way that the chip would now end up inside of itself
+			if (chip.SubChips.Any(s => !devChip.CanAddSubchip(s.Name)))
+			{
+				chip.SubChips = chip.SubChips.Where(s => devChip.CanAddSubchip(s.Name)).ToArray();
+				(devChip, _) = DevChipInstance.LoadFromDescriptionTest(chip, chipLibrary);
+			}
+
+			if (isNewChip)
+			{
+				devChip.LastSavedDescription = null;
+				devChip.AllParentChipNames.Clear();
+			}
+
+			devChip.SetSimChip(Simulator.BuildSimChip(DescriptionCreator.CreateChipDescription(devChip), chipLibrary));
+			SetNewActiveDevChip(devChip);
+
+			savedContentHash = 0; // everything counts as unsaved
+			UpdateUnsavedWork(false);
+		}
+
+		// If the game was closed before the player had saved their changes, offer to bring those back
+		public void OfferUnsavedWork()
+		{
+			UnsavedWorkDescription unsavedWork = UnsavedWork.Load(description.ProjectName);
+			if (unsavedWork == null) return;
+
+			if (chipLibrary.TryGetChipDescription(unsavedWork.ChipName ?? string.Empty, out ChipDescription saved) && !Saver.HasUnsavedChanges(saved, unsavedWork.Chip))
+			{
+				UnsavedWork.Delete(description.ProjectName);
+				return;
+			}
+
+			RecoveryMenu.Open(unsavedWork);
+		}
+
+		// Write unsaved changes to file (if there are any), so that they can be recovered if the game closes unexpectedly
+		void UpdateUnsavedWork(bool waitUntilDone)
+		{
+			if (UIDrawer.ActiveMenu == UIDrawer.MenuType.Recovery) return; // player hasn't decided yet what to do with what's in the file
+
+			long contentHash = ChipContentHash.Calculate(editModeChip);
+
+			if (contentHash == savedContentHash) DeleteUnsavedWork();
+			else if (contentHash != unsavedWorkContentHash || !hasWrittenUnsavedWork)
+			{
+				UnsavedWork.Write(DescriptionCreator.CreateChipDescription(editModeChip), editModeChip.ChipName, description.ProjectName, waitUntilDone);
+				unsavedWorkContentHash = contentHash;
+				hasWrittenUnsavedWork = true;
+			}
+		}
+
+		void DeleteUnsavedWork()
+		{
+			if (hasWrittenUnsavedWork) UnsavedWork.Delete(description.ProjectName);
+			hasWrittenUnsavedWork = false;
+		}
+
+		void NotifyNothingUnsaved()
+		{
+			savedContentHash = ChipContentHash.Calculate(editModeChip);
+			DeleteUnsavedWork();
 		}
 
 		public void CreateBlankDevChip()
@@ -329,6 +426,8 @@ namespace DLS.Game
 			chipViewStack.Clear();
 			chipViewStack.Push(devChip);
 			viewedChipsString = string.Empty;
+			NotifyNothingUnsaved();
+			devChip.UndoController.RecordPropertyChanges();
 
 			if (devChip.LastSavedDescription != null)
 			{
@@ -544,9 +643,19 @@ namespace DLS.Game
 		public bool ShouldSnapToGrid => KeyboardShortcuts.SnapModeHeld || (description.Prefs_Snapping == 1 && ShowGrid) || description.Prefs_Snapping == 2;
 		public bool ForceStraightWires => KeyboardShortcuts.StraightLineModeHeld || (description.Prefs_StraightWires == 1 && ShowGrid) || description.Prefs_StraightWires == 2;
 
-		public void NotifyExit()
+		// Note: if the player hasn't been asked about unsaved changes (because the game window is being closed), then these will be offered the next time the project is opened
+		public void NotifyExit(bool discardUnsavedChanges = false)
 		{
+			if (hasExited) return;
+			hasExited = true;
 			simThreadActive = false;
+
+			if (discardUnsavedChanges) DeleteUnsavedWork();
+			else
+			{
+				controller.CancelEverything();
+				UpdateUnsavedWork(true);
+			}
 		}
 
 		void SimThread()

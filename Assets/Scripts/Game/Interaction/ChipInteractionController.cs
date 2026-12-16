@@ -51,6 +51,7 @@ namespace DLS.Game
 		public bool ScrollAdjustsSpacing => HasControl && isPlacingNewElements && !newElementsAreDuplicatedElements && !InputHelper.CtrlIsHeld && (InputHelper.ShiftIsHeld || IsPlacingMultipleElements()) && !BottomBarUI.WillUseScrollInput;
 		public bool IsPlacingElementOrCreatingWire => isPlacingNewElements || IsCreatingWire;
 		public bool IsPlacingOrMovingElementOrCreatingWire => isPlacingNewElements || IsMovingSelection || IsCreatingWire || isMovingWireEditPoint;
+		public bool IsMovingElementOrWire => IsMovingSelection || isMovingWireEditPoint;
 		public bool CanInteractWithPin => CanInteract;
 		public bool CanInteractWithPinStateDisplay => CanInteract && !IsCreatingWire && Project.ActiveProject.CanEditViewedChip;
 		public bool CanInteractWithPinHandle => CanInteractWithPinStateDisplay;

@@ -46,6 +46,8 @@ namespace DLS.SaveSystem
 		public static string GetDeletedProjectPath(string projectName) => Path.Combine(DeletedProjectsPath, projectName);
 		public static string GetChipsPath(string projectName) => Path.Combine(GetProjectPath(projectName), "Chips");
 		public static string GetDeletedChipsPath(string projectName) => Path.Combine(GetProjectPath(projectName), "Deleted Chips");
+		public static string GetOlderSavesPath(string projectName, string chipName) => Path.Combine(GetProjectPath(projectName), "Backups", chipName);
+		public static string GetUnsavedWorkPath(string projectName) => Path.Combine(GetProjectPath(projectName), "Unsaved Work.json");
 		public static string GetProjectDescriptionPath(string projectName) => Path.Combine(GetProjectPath(projectName), ProjectFileName);
 	}
 }

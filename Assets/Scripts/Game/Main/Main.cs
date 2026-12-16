@@ -72,6 +72,7 @@ namespace DLS.Game
 			ActiveProject.audioState = audioState; // (must be set before starting, since it's used by the simulation thread)
 			ActiveProject.StartSimulation();
 			UIDrawer.SetActiveMenu(UIDrawer.MenuType.None);
+			ActiveProject.OfferUnsavedWork();
 		}
 
 		static Project CreateProject(string projectName)

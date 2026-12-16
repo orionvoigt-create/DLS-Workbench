@@ -214,6 +214,37 @@ namespace DLS.Game
 			return WirePoints[i] + MoveOffset;
 		}
 
+		public ShapeState GetShapeState() => new(this);
+
+		public void ApplyShapeState(ShapeState state)
+		{
+			WirePoints.Clear();
+			WirePoints.AddRange(state.Points);
+			SourceConnectionInfo.connectionPoint = state.SourceConnectionPoint;
+			SourceConnectionInfo.wireConnectionSegmentIndex = state.SourceSegmentIndex;
+			TargetConnectionInfo.connectionPoint = state.TargetConnectionPoint;
+			TargetConnectionInfo.wireConnectionSegmentIndex = state.TargetSegmentIndex;
+		}
+
+		public void AddToHash(ref ChipContentHash.Hasher hasher)
+		{
+			hasher.Add(SourcePin.Address);
+			hasher.Add(TargetPin.Address);
+			AddConnection(ref hasher, SourceConnectionInfo);
+			AddConnection(ref hasher, TargetConnectionInfo);
+			hasher.Add(WirePoints.Count);
+
+			// (first and last points are not included, since those depend on where the wire is connected)
+			for (int i = 1; i < WirePoints.Count - 1; i++) hasher.Add(WirePoints[i]);
+
+			static void AddConnection(ref ChipContentHash.Hasher hasher, ConnectionInfo connection)
+			{
+				if (!connection.IsConnectedAtWire) return;
+				hasher.Add(connection.wireConnectionSegmentIndex);
+				hasher.Add(connection.connectionPoint);
+			}
+		}
+
 		public void ApplyMoveOffset()
 		{
 			for (int i = 0; i < WirePoints.Count; i++)
@@ -401,6 +432,38 @@ namespace DLS.Game
 
 			float t = Mathf.Clamp01(Vector3.Dot(pointDelta, lineDelta) / sqrLineLength);
 			return a1 + lineDelta * t;
+		}
+
+		// Everything that can be changed about a wire while editing it
+		public readonly struct ShapeState
+		{
+			public readonly Vector2[] Points;
+			public readonly Vector2 SourceConnectionPoint;
+			public readonly Vector2 TargetConnectionPoint;
+			public readonly int SourceSegmentIndex;
+			public readonly int TargetSegmentIndex;
+
+			public ShapeState(WireInstance wire)
+			{
+				Points = wire.WirePoints.ToArray();
+				SourceConnectionPoint = wire.SourceConnectionInfo.connectionPoint;
+				TargetConnectionPoint = wire.TargetConnectionInfo.connectionPoint;
+				SourceSegmentIndex = wire.SourceConnectionInfo.wireConnectionSegmentIndex;
+				TargetSegmentIndex = wire.TargetConnectionInfo.wireConnectionSegmentIndex;
+			}
+
+			public bool Equals(ShapeState other)
+			{
+				if (Points.Length != other.Points.Length || SourceSegmentIndex != other.SourceSegmentIndex || TargetSegmentIndex != other.TargetSegmentIndex) return false;
+				if (SourceConnectionPoint != other.SourceConnectionPoint || TargetConnectionPoint != other.TargetConnectionPoint) return false;
+
+				for (int i = 0; i < Points.Length; i++)
+				{
+					if (Points[i] != other.Points[i]) return false;
+				}
+
+				return true;
+			}
 		}
 
 		public struct ConnectionInfo

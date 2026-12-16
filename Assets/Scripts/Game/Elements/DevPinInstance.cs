@@ -130,6 +130,28 @@ namespace DLS.Game
 			return displayValue;
 		}
 
+		// Everything that the player can change about this pin must be included here (except for its position, see ChipContentHash)
+		public void AddToHash(ref ChipContentHash.Hasher hasher)
+		{
+			hasher.Add(Pin.Name);
+			if (IsInputPin) hasher.Add((int)Pin.Colour); // (colour of an output pin depends on the signal it receives)
+			hasher.Add((int)LayoutSide);
+			hasher.Add(LayoutSlot);
+			hasher.Add((int)pinValueDisplayMode);
+			hasher.Add(IsFlipped);
+		}
+
+		// Set everything that the player can change about this pin (except for its position)
+		public void ApplyProperties(PinDescription desc)
+		{
+			Pin.Name = desc.Name;
+			if (IsInputPin) Pin.Colour = desc.Colour;
+			LayoutSide = desc.Side;
+			LayoutSlot = desc.SideSlot;
+			pinValueDisplayMode = desc.ValueDisplayMode;
+			if (IsFlipped != desc.IsFlipped) Flip();
+		}
+
 		Bounds2D CreateBoundingBox(float pad)
 		{
 			float x1 = HandlePosition.x - faceDir.x * DevPinHandleWidth / 2;

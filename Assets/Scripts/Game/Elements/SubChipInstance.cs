@@ -240,6 +240,44 @@ namespace DLS.Game
 			throw new Exception("Chip for display not found " + chipDesc.Name + " subchip id: " + subchipID);
 		}
 
+		// Everything that the player can change about this subchip must be included here (except for its position, see ChipContentHash)
+		public void AddToHash(ref ChipContentHash.Hasher hasher)
+		{
+			hasher.Add(Label);
+
+			if (InternalData != null)
+			{
+				foreach (uint value in InternalData) hasher.Add(value);
+			}
+
+			if (IsBus) return; // (colour of a bus depends on the signal it receives)
+			foreach (PinInstance pin in OutputPins) hasher.Add((int)pin.Colour);
+			foreach (PinInstance pin in InputPins)
+			{
+				if (pin.IsTwoWay) hasher.Add((int)pin.Colour);
+			}
+		}
+
+		// Set everything that the player can change about this subchip (except for its position)
+		public void ApplyProperties(SubChipDescription desc)
+		{
+			Label = desc.Label;
+			LoadOutputPinColours(desc.OutputPinColourInfo);
+			if (InternalData == null || desc.InternalData == null) return;
+
+			if (IsBus)
+			{
+				if (InternalData.Length > 1 && desc.InternalData[1] != InternalData[1]) FlipBus();
+				return;
+			}
+
+			Array.Copy(desc.InternalData, InternalData, InternalData.Length);
+			if (ChipType == ChipType.Key) Project.ActiveProject.NotifyKeyChipBindingChanged(this, (char)InternalData[0]);
+			else if (ChipType == ChipType.Pulse) Project.ActiveProject.NotifyPulseWidthChanged(this, InternalData[0]);
+			else if (ChipType == ChipType.DisplayLED) Project.ActiveProject.NotifyLEDColourChanged(this, InternalData[0]);
+			else if (ChipType == ChipType.Rom_256x16) Project.ActiveProject.NotifyRomContentsEdited(this);
+		}
+
 		Bounds2D CreateBoundingBox(float pad)
 		{
 			Vector2 halfSize = (Size + Vector2.one * (DrawSettings.ChipOutlineWidth + pad)) / 2;

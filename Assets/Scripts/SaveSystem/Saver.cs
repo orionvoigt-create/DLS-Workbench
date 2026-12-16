@@ -42,7 +42,9 @@ namespace DLS.SaveSystem
 		public static void SaveChip(ChipDescription chipDescription, string projectName)
 		{
 			string serializedDescription = CreateSerializedChipDescription(chipDescription);
-			WriteToFile(serializedDescription, GetChipFilePath(chipDescription.Name, projectName));
+			string filePath = GetChipFilePath(chipDescription.Name, projectName);
+			OlderSaves.KeepCurrentVersion(filePath, serializedDescription, chipDescription.Name, projectName);
+			WriteToFile(serializedDescription, filePath);
 		}
 
 
@@ -94,11 +96,43 @@ namespace DLS.SaveSystem
 			return !UnsavedChangeDetector.IsEquivalentJson(jsonA, jsonB);
 		}
 
-		static void WriteToFile(string data, string path)
+		// Write to a temporary file first, so that the existing file is never left half-written if the game (or the computer) suddenly stops
+		public static void WriteToFile(string data, string path)
 		{
 			Directory.CreateDirectory(Path.GetDirectoryName(path));
-			using StreamWriter writer = new(path);
-			writer.Write(data);
+			string tempPath = path + ".tmp";
+
+			using (FileStream stream = new(tempPath, FileMode.Create, FileAccess.Write))
+			using (StreamWriter writer = new(stream))
+			{
+				writer.Write(data);
+				writer.Flush();
+				stream.Flush(true);
+			}
+
+			if (!File.Exists(path))
+			{
+				File.Move(tempPath, path);
+				return;
+			}
+
+			try
+			{
+				File.Replace(tempPath, path, null);
+			}
+			catch (Exception)
+			{
+				// Not supported by every type of drive
+				File.Copy(tempPath, path, true);
+				File.Delete(tempPath);
+			}
+		}
+
+		// Must be called before the file with the old name is deleted
+		public static void KeepOlderSavesOfRenamedChip(string nameOld, string nameNew, string projectName)
+		{
+			OlderSaves.KeepCurrentVersion(GetChipFilePath(nameOld, projectName), string.Empty, nameOld, projectName);
+			OlderSaves.NotifyChipRenamed(nameOld, nameNew, projectName);
 		}
 
 		static string GetChipFilePath(string chipName, string projectName)

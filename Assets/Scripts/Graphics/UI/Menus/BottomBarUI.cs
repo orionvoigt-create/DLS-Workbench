@@ -421,7 +421,7 @@ namespace DLS.Graphics
 			{
 				if (exit)
 				{
-					Project.ActiveProject.NotifyExit();
+					Project.ActiveProject.NotifyExit(true);
 					UIDrawer.SetActiveMenu(UIDrawer.MenuType.MainMenu);
 				}
 			}

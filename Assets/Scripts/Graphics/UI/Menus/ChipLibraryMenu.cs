@@ -40,7 +40,7 @@ namespace DLS.Graphics
 		static readonly UIHandle ID_NotesInput = new("ChipLibrary_NotesField");
 
 		static readonly string[] tabNames = { "FOLDERS", "STARRED" };
-		static readonly string[] buttonNames_chipAction = { "USE", "OPEN", "DELETE" };
+		static readonly string[] buttonNames_chipAction = { "USE", "OPEN", "OLDER SAVES", "DELETE" };
 		static readonly string[] buttonNames_organize = { "STAR", "MOVE UP", "MOVE DOWN", "MOVE TO" };
 		static readonly string[] buttonNames_organizeStarred = { "UN-STAR", "MOVE UP", "MOVE DOWN" };
 		static readonly string[] buttonNames_folderAction = { "NEW SUBFOLDER", "RENAME", "DELETE" };
@@ -609,7 +609,8 @@ namespace DLS.Graphics
 		{
 			interactableStates[0] = chipExists && project.ViewedChip.CanAddSubchip(chipName);
 			interactableStates[1] = chipExists && !isBuiltin;
-			interactableStates[2] = chipExists && !isBuiltin;
+			interactableStates[2] = chipExists && !isBuiltin && OlderSaves.Any(chipName, project.description.ProjectName);
+			interactableStates[3] = chipExists && !isBuiltin;
 			int buttonIndex = DrawButtons(buttonNames_chipAction, topLeft, width, Anchor.TopLeft, true);
 
 			if (buttonIndex == 0) // use
@@ -623,7 +624,12 @@ namespace DLS.Graphics
 				if (project.ActiveChipHasUnsavedChanges()) UnsavedChangesPopup.OpenPopup(OpenChipIfConfirmed);
 				else OpenChipIfConfirmed(true);
 			}
-			else if (buttonIndex == 2) // delete
+			else if (buttonIndex == 2) // older saves
+			{
+				ExitLibrary();
+				OlderSavesMenu.Open(chipName);
+			}
+			else if (buttonIndex == 3) // delete
 			{
 				(string message, bool warn) = CreateDeleteChipMessage(chipName);
 				StartConfirmingDelete(message, warn ? warningColHigh : warningColMedium);

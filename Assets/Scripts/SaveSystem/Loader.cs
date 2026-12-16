@@ -82,6 +82,31 @@ namespace DLS.SaveSystem
 			return projectDescriptions.ToArray();
 		}
 
+		// Returns null if file is missing or damaged
+		public static ChipDescription TryReadChip(string path)
+		{
+			if (!File.Exists(path)) return null;
+			ChipDescription chip = Serializer.DeserializeChipDescription(File.ReadAllText(path));
+			if (string.IsNullOrEmpty(chip?.Name)) return null;
+
+			chip.SubChips ??= Array.Empty<SubChipDescription>();
+			chip.InputPins ??= Array.Empty<PinDescription>();
+			chip.OutputPins ??= Array.Empty<PinDescription>();
+			chip.Wires ??= Array.Empty<WireDescription>();
+			return chip;
+		}
+
+		static ChipDescription LoadNewestOlderSave(string chipName, string projectName)
+		{
+			foreach (OlderSaves.Entry entry in OlderSaves.GetAll(chipName, projectName))
+			{
+				ChipDescription chip = OlderSaves.Load(entry, chipName);
+				if (chip != null) return chip;
+			}
+
+			throw new Exception("File is missing or damaged, and there are no older saves: " + chipName);
+		}
+
 		static ChipLibrary LoadChipLibrary(ProjectDescription projectDescription)
 		{
 			string chipDirectoryPath = SavePaths.GetChipsPath(projectDescription.ProjectName);
@@ -95,9 +120,7 @@ namespace DLS.SaveSystem
 			for (int i = 0; i < loadedChips.Length; i++)
 			{
 				string chipPath = Path.Combine(chipDirectoryPath, projectDescription.AllCustomChipNames[i] + ".json");
-				string chipSaveString = File.ReadAllText(chipPath);
-
-				ChipDescription chipDesc = Serializer.DeserializeChipDescription(chipSaveString);
+				ChipDescription chipDesc = TryReadChip(chipPath) ?? LoadNewestOlderSave(projectDescription.AllCustomChipNames[i], projectDescription.ProjectName);
 				loadedChips[i] = chipDesc;
 				customChipNameHashset.Add(chipDesc.Name);
 			}

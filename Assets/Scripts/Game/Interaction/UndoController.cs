@@ -13,9 +13,43 @@ namespace DLS.Game
 		int undoIndex = -1;
 		readonly DevChipInstance devChip;
 
+		// State of the chip when it was last checked for changes
+		ChipPropertySnapshot knownProperties;
+		long knownContentHash;
+		UndoAction actionSinceLastCheck;
+
 		public UndoController(DevChipInstance devChip)
 		{
 			this.devChip = devChip;
+		}
+
+		// Test if names, colours, wire shapes, etc. have been changed since last time, and if so, make that undoable.
+		// This should be called whenever the player isn't in the middle of doing something.
+		public void RecordPropertyChanges()
+		{
+			long contentHash = ChipContentHash.Calculate(devChip);
+			if (contentHash == knownContentHash && knownProperties != null && actionSinceLastCheck == null) return;
+
+			ChipPropertySnapshot properties = new(devChip);
+
+			if (knownProperties != null)
+			{
+				// Changes that were made along with an action (such as a pin taking its name from what it has been connected to) become part of that action.
+				ChipPropertySnapshot.ChangeList changes = ChipPropertySnapshot.Compare(knownProperties, properties, actionSinceLastCheck == null);
+				if (changes != null && actionSinceLastCheck != null) actionSinceLastCheck.propertyChanges = changes;
+				else if (changes != null) AddToHistory(new UndoAction { propertyChanges = changes });
+			}
+
+			knownProperties = properties;
+			knownContentHash = contentHash;
+			actionSinceLastCheck = null;
+		}
+
+		void IgnorePropertyChanges()
+		{
+			knownProperties = null;
+			actionSinceLastCheck = null;
+			RecordPropertyChanges();
 		}
 
 		public void Clear()
@@ -26,6 +60,8 @@ namespace DLS.Game
 
 		public void TryUndo()
 		{
+			Project.ActiveProject.controller.CancelEverything();
+			RecordPropertyChanges();
 			if (undoIndex == -1) return;
 
 			UndoAction action = undoHistory[undoIndex];
@@ -36,6 +72,8 @@ namespace DLS.Game
 
 		public void TryRedo()
 		{
+			Project.ActiveProject.controller.CancelEverything();
+			RecordPropertyChanges();
 			if (undoIndex == undoHistory.Count - 1) return;
 
 			UndoAction action = undoHistory[undoIndex + 1];
@@ -138,6 +176,7 @@ namespace DLS.Game
 				pinDescriptions = devPins.Select(DescriptionCreator.CreatePinDescription).ToArray(),
 				pinInInputFlags = devPins.Select(p => p.IsInputPin).ToArray(),
 				wireStateBeforeDelete = wireState,
+				elementOrderBeforeDelete = delete ? devChip.GetElementOrder() : null,
 				isDeleteAction = delete
 			};
 
@@ -158,6 +197,7 @@ namespace DLS.Game
 			{
 				oldSubChip = DescriptionCreator.CreateSubChipDescription(subChip),
 				newSubChip = newSubChip,
+				oldElementOrder = devChip.GetElementOrder(),
 				oldWires = oldWires,
 				newWires = new FullWireState
 				{
@@ -194,6 +234,13 @@ namespace DLS.Game
 
 		void RecordUndoAction(UndoAction action)
 		{
+			RecordPropertyChanges();
+			AddToHistory(action);
+			actionSinceLastCheck = action;
+		}
+
+		void AddToHistory(UndoAction action)
+		{
 			if (undoIndex != undoHistory.Count)
 			{
 				undoHistory.RemoveRange(undoIndex + 1, undoHistory.Count - (undoIndex + 1));
@@ -209,6 +256,9 @@ namespace DLS.Game
 
 			try
 			{
+				bool hasOnlyPropertyChanges = action.GetType() == typeof(UndoAction);
+				if (undo) action.propertyChanges?.Apply(devChip, true, hasOnlyPropertyChanges);
+
 				if (action is MoveUndoAction move)
 				{
 					move.Trigger(undo, devChip);
@@ -225,11 +275,15 @@ namespace DLS.Game
 				{
 					replaceSubChip.Trigger(undo, devChip);
 				}
+
+				if (!undo) action.propertyChanges?.Apply(devChip, false, hasOnlyPropertyChanges);
 			}
 			catch (Exception e)
 			{
 				if (Application.isEditor) Debug.Log($"Undo/redo action failed. Reason: {e.Message} Stack trace: {e.StackTrace}");
 			}
+
+			IgnorePropertyChanges();
 		}
 
 
@@ -319,6 +373,7 @@ namespace DLS.Game
 			public PinDescription[] pinDescriptions;
 			public bool[] pinInInputFlags;
 			public FullWireState wireStateBeforeDelete;
+			public int[] elementOrderBeforeDelete;
 
 			public bool isDeleteAction;
 
@@ -363,6 +418,8 @@ namespace DLS.Game
 					}
 				}
 
+				if (addElement && elementOrderBeforeDelete != null) devChip.SetElementOrder(elementOrderBeforeDelete);
+
 				if (addElement && wireStateBeforeDelete != null)
 				{
 					wireStateBeforeDelete.Restore(devChip);
@@ -374,6 +431,7 @@ namespace DLS.Game
 		{
 			public SubChipDescription oldSubChip;
 			public SubChipDescription newSubChip;
+			public int[] oldElementOrder;
 			public FullWireState oldWires;
 			public FullWireState newWires;
 
@@ -387,6 +445,7 @@ namespace DLS.Game
 				SubChipInstance subChip = new(Project.ActiveProject.chipLibrary.GetChipDescription(add.Name), add);
 				devChip.AddNewSubChip(subChip, false);
 				Project.ActiveProject.controller.Select(subChip, true);
+				if (undo) devChip.SetElementOrder(oldElementOrder);
 
 				(undo ? oldWires : newWires).Restore(devChip);
 			}
@@ -394,6 +453,7 @@ namespace DLS.Game
 
 		class UndoAction
 		{
+			public ChipPropertySnapshot.ChangeList propertyChanges; // (may be null)
 		}
 	}
 }

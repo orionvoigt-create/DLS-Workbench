@@ -307,6 +307,20 @@ namespace DLS.Game
 		}
 
 
+		// The order of elements doesn't affect how the chip works, but it's saved in the file. So, after undoing something it should be the same as
+		// before (otherwise the player would be warned about unsaved changes, even though there aren't any)
+		public int[] GetElementOrder() => Elements.Select(e => e.ID).ToArray();
+
+		public void SetElementOrder(int[] elementIDs)
+		{
+			Dictionary<int, int> indices = new();
+			for (int i = 0; i < elementIDs.Length; i++) indices[elementIDs[i]] = i;
+
+			IMoveable[] ordered = Elements.OrderBy(e => indices.TryGetValue(e.ID, out int index) ? index : int.MaxValue).ToArray();
+			for (int i = 0; i < ordered.Length; i++) Elements[i] = ordered[i];
+			elementsModifiedSinceLastArrayUpdate = true;
+		}
+
 		public void DeleteDevPin(DevPinInstance devPin)
 		{
 			DeleteWiresAttachedToPin(devPin.Pin);

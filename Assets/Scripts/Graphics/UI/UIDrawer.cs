@@ -22,7 +22,9 @@ namespace DLS.Graphics
 			PulseEdit,
 			UnsavedChanges,
 			Search,
-			ChipLabelPopup
+			ChipLabelPopup,
+			Recovery,
+			OlderSaves
 		}
 
 		static MenuType activeMenuOld;
@@ -72,6 +74,8 @@ namespace DLS.Graphics
 			else if (menuToDraw == MenuType.Search) SearchPopup.DrawMenu();
 			else if (menuToDraw == MenuType.ChipLabelPopup) ChipLabelMenu.DrawMenu();
 			else if (menuToDraw == MenuType.PulseEdit) PulseEditMenu.DrawMenu();
+			else if (menuToDraw == MenuType.Recovery) RecoveryMenu.DrawMenu();
+			else if (menuToDraw == MenuType.OlderSaves) OlderSavesMenu.DrawMenu();
 			else
 			{
 				bool showSimPausedBanner = project.simPaused;
