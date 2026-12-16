@@ -2,6 +2,46 @@
 
 Everything that's different from the original [Digital Logic Sim](https://github.com/SebLague/Digital-Logic-Sim) 2.1.6, newest first.
 
+## 1.2.0 (16 December 2026)
+
+Every project opens as before. Parts with new pin names are moved slightly where needed, so that their pins stay on their wires. Once a chip has been saved with this version, older versions won't show the new things in it.
+
+### Nothing gets lost
+- **Older saves:** the last 20 saves of every chip are kept. Go back to one with **OLDER SAVES** in the library.
+- **Recovery:** if the game closes unexpectedly, you get your unsaved changes back the next time you open the project.
+- **Undo works for everything:** names, labels, colours, flipping and the contents of a ROM too, not only parts and wires.
+
+### Names and labels
+- **IN-8, OUT-8 and the 4-bit ones show a name next to every bit**, taken from the chip they're connected to. Right-click a bit to give it a name of your own, or to go back to the smaller shape. In chips you already have, they use the new shape wherever there's enough space for it.
+- Splitters (like 8-1BIT) and all built-in parts have their pin names printed on them. NAND's pins are now called A, B and Y.
+- A new input or output is named after the pin you connect it to, unless you've named it yourself.
+- Labels are dark on light chips. They're hidden when you've zoomed out too far to read them.
+- Parts with settings show them: the length of a PULSE, and the name of the program in a ROM.
+
+### Wires
+- **Label a wire** with a right-click.
+- **Hover over a wire** to see its name, its value, and everything it's connected to.
+- Wires with more than one bit show their value.
+- Wires that cross without being connected have a small bridge.
+
+These can all be switched off in the preferences.
+
+### Parts
+- **BUTTON**: only on while you hold it. Any IN-1 can be changed into one with a right-click, and back.
+- **ALWAYS 1** and **ALWAYS 0**: for inputs that never change.
+- **NOT USED**: right-click a pin of a chip to put a cross on it, to show that it's empty on purpose.
+
+### Running the simulation
+- **Speed bar** at the top: run, pause, speed and clock. It also says when a circuit is too large to reach the speed you've set.
+- **Right arrow** runs one full tick of the clock. **Space** still does a single step.
+
+### Menus
+- **Help** (F1), with all the keys and mouse controls.
+- Right-click menus have the same entries in the same order for every part.
+- The main menu shows the version of this mod, and **tells you when there's a new one. The game can install it by itself.** It asks GitHub once, when the game starts. To switch that off, go to Settings.
+
+The example chips are the same as in 1.1.4.
+
 ## 1.1.4 (15 December 2026)
 
 ### ROM editor

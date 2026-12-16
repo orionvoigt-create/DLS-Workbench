@@ -88,7 +88,7 @@ A ready-made circuit around the MPU: 16 more bytes of RAM, an output display, an
 
 The program that's in the ROM adds INPUT to a total, over and over, and shows the total on the display. Change INPUT while it runs to count in other steps. To go through it by hand, leave RUN off and turn STEP on and off.
 
-A circuit this big runs slowly. To speed it up, set **Steps per clock tick** to 100 in the preferences.
+A circuit this big runs slowly. To speed it up, set **Steps per half clock tick** to 100 in the preferences.
 
 | Address | What's there |
 |---|---|

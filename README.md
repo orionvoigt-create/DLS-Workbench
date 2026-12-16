@@ -13,6 +13,8 @@ Get the latest version from the [Releases page](../../releases/latest):
 
 Windows may warn that the game is from an unknown publisher, because it isn't signed. Choose **More info**, then **Run anyway**.
 
+From version 1.2.0, the main menu tells you when there's a new version and can install it for you. The check only asks GitHub for the latest version number, and can be switched off in Settings.
+
 **Your saves are separate from the original game's.** The first time you run this version, it copies your projects over from the original game. The originals are only read, never changed. Chips you make in one version afterwards don't show up in the other.
 
 **To use the example chips:** extract `Pinout-Chips.zip`, then put the `Pinout Chips` folder in this one (start the game once first, so that it exists):
@@ -30,6 +32,7 @@ Windows may warn that the game is from an unknown publisher, because it isn't si
 - **Bars, subscripts and superscripts**: a bar over a label for active-low signals (Ctrl+B), D₁ (Ctrl+Shift+Minus) and X² (Ctrl+Shift+Plus).
 - **Numbers and labels while editing.** Every input and output pin shows both, and a right-click changes them.
 - **Built-in chips can be labelled too**, including NAND. These labels are stored with the project.
+- **A name for every bit**: IN-8 and OUT-8 show the names of the pins they're connected to, and you can name bits yourself. [More about this](docs/names-and-wires.md)
 
 ### Library
 - **Folders inside folders.**
@@ -40,11 +43,19 @@ Windows may warn that the game is from an unknown publisher, because it isn't si
 ![The library, showing the pinout of a 4-bit counter](docs/images/library.png)
 
 ### Building circuits
+- **Wires tell you what they carry**: labels, values, and a list of everything a wire is connected to. [More about this](docs/names-and-wires.md)
+- **Push buttons, ALWAYS 1 and ALWAYS 0**, and a cross for pins that you leave empty on purpose.
+- **Speed bar**: run, pause, change the speed, or run one tick of the clock at a time.
 - **Connect anything to anything**: input to input, output to output, and wire to wire.
 - **Replace chip**: right-click a chip to swap it for another one with the same number of inputs and outputs. The wires stay connected.
 - **Scroll to change the spacing** between several chips while you're placing them.
 
 ![Choosing a chip to replace a 3-input AND with](docs/images/replace-chip.png)
+
+### Safety net
+- **Older saves**: the last 20 saves of every chip are kept.
+- **Recovery** of unsaved work if the game closes unexpectedly.
+- **Undo for everything**, including names, colours and the contents of a ROM.
 
 ### Fixes
 - Undoing a deleted wire or bus brings back the wires that were attached to it.
