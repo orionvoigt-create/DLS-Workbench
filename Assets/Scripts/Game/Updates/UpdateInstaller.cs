@@ -36,7 +36,7 @@ namespace DLS.Game
 		static float installerStartTime;
 
 		// True if this instance of the game has only been started for installing itself
-		public static bool IsInstalling { get; private set; }
+		public static readonly bool IsInstalling = Array.IndexOf(Environment.GetCommandLineArgs(), InstallArgument) != -1;
 
 		// ---- Old version ----
 
@@ -93,9 +93,14 @@ namespace DLS.Game
 		{
 			string[] args = Environment.GetCommandLineArgs();
 			int index = Array.IndexOf(args, InstallArgument);
-			if (index == -1 || index + 3 >= args.Length) return;
+			if (index == -1) return;
 
-			IsInstalling = true;
+			if (index + 3 >= args.Length)
+			{
+				SingleInstance.CloseImmediately();
+				return;
+			}
+
 			string gameFolder = args[index + 1];
 			string updateFolder = args[index + 2];
 			string newFolder = Path.GetDirectoryName(Path.GetFullPath(Application.dataPath));
@@ -114,9 +119,10 @@ namespace DLS.Game
 
 			File.WriteAllText(Path.Combine(updateFolder, ResultFileName), result);
 
-			// Start the game again (this is still the old version if something went wrong)
-			Process.Start(new ProcessStartInfo { FileName = Path.Combine(gameFolder, ExeName), WorkingDirectory = gameFolder, UseShellExecute = false });
-			Application.Quit();
+			// Start the game again (this is still the old version if something went wrong).
+			// Using the shell means that it doesn't inherit our open files, so that it's able to delete the log.
+			Process.Start(new ProcessStartInfo { FileName = Path.Combine(gameFolder, ExeName), WorkingDirectory = gameFolder, UseShellExecute = true });
+			SingleInstance.CloseImmediately();
 		}
 
 		static void WaitForExit(int processID)

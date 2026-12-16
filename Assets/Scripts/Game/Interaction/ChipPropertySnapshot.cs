@@ -1,4 +1,3 @@
-using System;
 using System.Collections.Generic;
 using DLS.Description;
 using DLS.SaveSystem;
@@ -44,7 +43,7 @@ namespace DLS.Game
 			}
 
 			// If wires have been added or removed, then the others may have been modified because of that (which the corresponding undo action will take care of)
-			if (includeWires && before.wires.AsSpan().SequenceEqual(after.wires))
+			if (includeWires && HasSameElements(before.wires, after.wires))
 			{
 				for (int i = 0; i < after.wires.Length; i++)
 				{

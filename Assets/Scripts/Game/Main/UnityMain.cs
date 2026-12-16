@@ -60,9 +60,12 @@ namespace DLS.Game
 		public static UnityMain instance;
 		AudioUnity audioUnity;
 
+		// True if this has only been started for installing an update, or if the game is already open
+		static bool IsClosing => UpdateInstaller.IsInstalling || SingleInstance.IsDuplicate;
+
 		void Awake()
 		{
-			if (UpdateInstaller.IsInstalling) return;
+			if (IsClosing) return;
 
 			instance = this;
 			audioUnity = FindFirstObjectByType<AudioUnity>();
@@ -81,7 +84,7 @@ namespace DLS.Game
 
 		void Update()
 		{
-			if (UpdateInstaller.IsInstalling) return;
+			if (IsClosing) return;
 
 			noteFreq = SimAudio.CalculateFrequency(noteIndex / (double)numNoteDivisions);
 			refNoteFreq = SimAudio.CalculateFrequency(refIndex / (double)numNoteDivisions);

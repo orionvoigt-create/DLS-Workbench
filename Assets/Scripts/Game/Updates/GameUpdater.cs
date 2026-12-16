@@ -5,7 +5,6 @@ using System.Net.Http;
 using System.Security.Cryptography;
 using System.Threading;
 using System.Threading.Tasks;
-using DLS.SaveSystem;
 using Newtonsoft.Json.Linq;
 using UnityEngine;
 
@@ -59,7 +58,9 @@ namespace DLS.Game
 		public static bool CanInstall => latestRelease != null && latestRelease.DownloadUrl != null && canReplaceGameFiles;
 
 		static string GameFolder => Path.GetDirectoryName(Path.GetFullPath(Application.dataPath));
-		static string UpdateFolder => Path.Combine(SavePaths.AllData, "Update");
+
+		// (this can't be in the same place as the saves, since Windows doesn't allow programs that are started from there to write to any other folders)
+		static string UpdateFolder => Path.Combine(GameFolder, "Pinout-Update");
 		static string ExtractFolder => Path.Combine(UpdateFolder, "New version");
 		public static string NewVersionFolder => Path.Combine(ExtractFolder, "Digital-Logic-Sim-Pinout");
 
@@ -98,7 +99,7 @@ namespace DLS.Game
 				}
 				catch (Exception e)
 				{
-					Debug.Log("Couldn't check for updates: " + e.Message);
+					Debug.Log("Couldn't check for updates: " + e.GetBaseException().Message);
 					stage = Stage.CheckFailed;
 				}
 			});
