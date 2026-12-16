@@ -96,7 +96,18 @@ namespace DLS.Graphics
 
 				// ---- Handle button inputs ----
 				if (copyPasteButtonIndex == 0) CopyAll();
-				else if (copyPasteButtonIndex == 1) PasteAll();
+				else if (copyPasteButtonIndex == 1)
+				{
+					string[] pasteStrings = StringHelper.SplitByLine(InputHelper.GetClipboardContents());
+					if (dataDisplayMode != DataDisplayMode.HEX && IsHexProgram(pasteStrings))
+					{
+						ConvertDisplayData(dataDisplayMode, DataDisplayMode.HEX);
+						UI.GetWheelSelectorState(ID_DataDisplayMode).index = (int)DataDisplayMode.HEX;
+						dataDisplayMode = modeNew = DataDisplayMode.HEX;
+					}
+
+					PasteAll(pasteStrings);
+				}
 				else if (clearAll) ClearAll();
 
 				if (result == MenuHelper.CancelConfirmResult.Cancel || KeyboardShortcuts.CancelShortcutTriggered)
@@ -157,9 +168,22 @@ namespace DLS.Graphics
 			InputHelper.CopyToClipboard(sb.ToString());
 		}
 
-		static void PasteAll()
+		// Rows like 2405 could also be decimal, so look at all rows together: if any of them has a letter (and all of them are valid hex), it's a hex program
+		static bool IsHexProgram(string[] rows)
 		{
-			string[] pasteStrings = StringHelper.SplitByLine(InputHelper.GetClipboardContents());
+			bool hasLetter = false;
+			foreach (string row in rows)
+			{
+				if (string.IsNullOrWhiteSpace(row)) continue;
+				if (!TryParseDisplayStringToUInt(row, DataDisplayMode.HEX, ActiveRomDataBitCount, out _)) return false;
+				foreach (char c in row) hasLetter |= char.IsLetter(c);
+			}
+
+			return hasLetter;
+		}
+
+		static void PasteAll(string[] pasteStrings)
+		{
 			for (int i = 0; i < Mathf.Min(IDS_inputRow.Length, pasteStrings.Length); i++)
 			{
 				string pasteString = AutoFormatInputString(pasteStrings[i]);

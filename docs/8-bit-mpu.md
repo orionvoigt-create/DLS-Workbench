@@ -6,7 +6,7 @@ A small working processor, made from the example chips. Every instruction takes 
 
 ## Running a program
 1. Open **8-bit MPU**, right-click the ROM and choose **EDIT**.
-2. Set the display to **HEX** and type one instruction per row, or use **PASTE ALL**.
+2. Set the display to **HEX** and type one instruction per row, or use **PASTE ALL**. In any other display, codes like `2405` are read as normal numbers. Since version 1.1.4, **PASTE ALL** switches to HEX by itself if any row has a letter in it.
 3. With RESET off, turn CLK on and off once. Then turn RESET on, and keep turning CLK on and off.
 
 ## Displays
@@ -110,7 +110,7 @@ To run another program, change the ROM inside **8-bit MPU**, save it, and open t
 ```
 
 ## More programs for the MPU Board
-Copy a program and use **PASTE ALL** in the ROM inside **8-bit MPU**. Save it, and open the board again.
+Copy a program and use **PASTE ALL** in the ROM inside **8-bit MPU**. Check that the display says **HEX** before you click **CONFIRM**. Then save the chip, and open the board again.
 
 ### Add up a list
 Puts 5, 10, 20 and 30 in the RAM at `10` to `13`. Then it adds them up in a loop, with the address in R2. The display shows `41`, which is 65.

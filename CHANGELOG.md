@@ -2,6 +2,14 @@
 
 Everything that's different from the original [Digital Logic Sim](https://github.com/SebLague/Digital-Logic-Sim) 2.1.6, newest first.
 
+## 1.1.4 (15 December 2026)
+
+### ROM editor
+- **PASTE ALL** now recognizes hex programs. If any row has a letter in it, like `240A`, the whole program is read as hex and the display switches to HEX. Before, rows like `2405` were read as decimal numbers unless the display was already set to HEX, so a pasted program could be wrong without looking wrong.
+- Programs without any letters are still read the way the display is set, so set it to HEX first.
+
+The example chips are the same as in 1.1.3.
+
 ## 1.1.3 (15 December 2026)
 
 Only the example chips have changed. The game is the same as in 1.1.
