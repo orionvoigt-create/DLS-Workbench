@@ -8,6 +8,7 @@ namespace DLS.Description
 		public int ResolutionY;
 		public FullScreenMode fullscreenMode;
 		public bool VSyncEnabled;
+		public bool DisableUpdateCheck;
 
 		public static AppSettings Default() =>
 			new()

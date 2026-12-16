@@ -62,6 +62,8 @@ namespace DLS.Game
 
 		void Awake()
 		{
+			if (UpdateInstaller.IsInstalling) return;
+
 			instance = this;
 			audioUnity = FindFirstObjectByType<AudioUnity>();
 			ResetStatics();
@@ -70,7 +72,7 @@ namespace DLS.Game
 			audioUnity.audioState = audioState;
 
 			Main.Init(audioState);
-
+			GameUpdater.OnGameStarted();
 
 			if (openInMainMenu || !Application.isEditor) Main.LoadMainMenu();
 			else Main.CreateOrLoadProject(testProjectName, openA ? chipToOpenA : chipToOpenB);
@@ -79,6 +81,8 @@ namespace DLS.Game
 
 		void Update()
 		{
+			if (UpdateInstaller.IsInstalling) return;
+
 			noteFreq = SimAudio.CalculateFrequency(noteIndex / (double)numNoteDivisions);
 			refNoteFreq = SimAudio.CalculateFrequency(refIndex / (double)numNoteDivisions);
 			if (Application.isEditor) EditorDebugUpdate();
@@ -173,6 +177,7 @@ namespace DLS.Game
 			InteractionState.Reset();
 			CameraController.Reset();
 			WorldDrawer.Reset();
+			GameUpdater.Reset();
 		}
 
 		[System.Serializable]

@@ -28,6 +28,7 @@ namespace DLS.Graphics
 		static readonly string[] SettingsWheelFullScreenOptions = { "OFF", "MAXIMIZED", "BORDERLESS", "EXCLUSIVE" };
 		static readonly FullScreenMode[] FullScreenModes = { FullScreenMode.Windowed, FullScreenMode.MaximizedWindow, FullScreenMode.FullScreenWindow, FullScreenMode.ExclusiveFullScreen };
 		static readonly string[] SettingsWheelVSyncOptions = { "DISABLED", "ENABLED" };
+		static readonly string[] SettingsWheelUpdateOptions = { "ON START", "NEVER" };
 
 		static readonly Func<string, bool> projectNameValidator = ProjectNameValidator;
 		static readonly UI.ScrollViewDrawContentFunc loadProjectScrollViewDrawer = DrawAllProjectsInScrollView;
@@ -73,7 +74,9 @@ namespace DLS.Graphics
 		static int selectedProjectIndex;
 
 		static readonly string authorString = "Created by: Sebastian Lague (unofficial pinout mod)";
-		static readonly string versionString = $"Pinout mod {Main.ModVersion} (based on version {Main.DLSVersion})";
+		static readonly string versionString = CreateVersionString(string.Empty);
+		static readonly string versionString_upToDate = CreateVersionString(" - up to date");
+		static readonly string versionString_checkFailed = CreateVersionString(" - couldn't check for updates");
 		static string SelectedProjectName => allProjectDescriptions[selectedProjectIndex].ProjectName;
 
 		static string FormatButtonString(string s) => capitalize ? s.ToUpper() : s;
@@ -128,6 +131,9 @@ namespace DLS.Graphics
 				case PopupKind.NamePopup_NewProject:
 					DrawNamePopup();
 					break;
+				case PopupKind.Update:
+					if (UpdatePopup.Draw()) activePopup = PopupKind.None;
+					break;
 			}
 		}
 
@@ -172,6 +178,16 @@ namespace DLS.Graphics
 			else if (buttonIndex == 4 || KeyboardShortcuts.MainMenu_QuitShortcutTriggered) // Quit
 			{
 				Quit();
+			}
+			else if (UpdatePopup.DrawOffer(new Vector2(UI.Centre.x, 12)))
+			{
+				activePopup = PopupKind.Update;
+			}
+
+			if (GameUpdater.LastUpdateMessage != null)
+			{
+				Color messageCol = GameUpdater.LastUpdateSucceeded ? new Color(0.46f, 1, 0.54f) : Color.yellow;
+				UI.DrawText(GameUpdater.LastUpdateMessage, theme.FontRegular, theme.FontSizeRegular, new Vector2(UI.Centre.x, 6.5f), Anchor.TextCentre, messageCol);
 			}
 		}
 
@@ -305,7 +321,7 @@ namespace DLS.Graphics
 		{
 			DrawSettings.UIThemeDLS theme = DrawSettings.ActiveUITheme;
 
-			float regionWidth = 30;
+			float regionWidth = 36;
 			float labelOriginLeft = UI.Centre.x - regionWidth / 2;
 			float elementOriginRight = UI.Centre.x + regionWidth / 2;
 			Vector2 wheelSize = new(16, 2.5f);
@@ -333,6 +349,12 @@ namespace DLS.Graphics
 				UI.DrawText("VSync", theme.FontRegular, theme.FontSizeRegular, pos, Anchor.CentreLeft, Color.white);
 				int vsyncSetting = UI.WheelSelector(EditedAppSettings.VSyncEnabled ? 1 : 0, SettingsWheelVSyncOptions, new Vector2(elementOriginRight, pos.y), wheelSize, theme.OptionsWheel, Anchor.CentreRight);
 				EditedAppSettings.VSyncEnabled = vsyncSetting == 1;
+
+				// -- Updates --
+				pos += Vector2.down * 4;
+				UI.DrawText("Check for updates", theme.FontRegular, theme.FontSizeRegular, pos, Anchor.CentreLeft, Color.white);
+				int updateSetting = UI.WheelSelector(EditedAppSettings.DisableUpdateCheck ? 1 : 0, SettingsWheelUpdateOptions, new Vector2(elementOriginRight, pos.y), wheelSize, theme.OptionsWheel, Anchor.CentreRight);
+				EditedAppSettings.DisableUpdateCheck = updateSetting == 1;
 
 				// Background panel
 				UI.ModifyPanel(backgroundPanelID, UI.GetCurrentBoundsScope().Centre, UI.GetCurrentBoundsScope().Size + Vector2.one * 3, ColHelper.MakeCol255(37, 37, 43));
@@ -469,8 +491,17 @@ namespace DLS.Graphics
 			Vector2 versionPos = UI.PrevBounds.CentreLeft + Vector2.right * pad;
 			Vector2 datePos = UI.PrevBounds.CentreRight + Vector2.left * pad;
 			UI.DrawText(authorString, theme.FontRegular, theme.FontSizeRegular, versionPos, Anchor.TextCentreLeft, col);
-			UI.DrawText(versionString, theme.FontRegular, theme.FontSizeRegular, datePos, Anchor.TextCentreRight, col);
+
+			string versionText = GameUpdater.CurrentStage switch
+			{
+				GameUpdater.Stage.UpToDate => versionString_upToDate,
+				GameUpdater.Stage.CheckFailed => versionString_checkFailed,
+				_ => versionString
+			};
+			UI.DrawText(versionText, theme.FontRegular, theme.FontSizeRegular, datePos, Anchor.TextCentreRight, col);
 		}
+
+		static string CreateVersionString(string status) => $"Pinout mod {Main.ModVersion}{status} (based on version {Main.DLSVersion})";
 
 		static string ResolutionToString(Vector2Int r) => $"{r.x} x {r.y}";
 
@@ -493,7 +524,8 @@ namespace DLS.Graphics
 			DeleteConfirmation,
 			NamePopup_RenameProject,
 			NamePopup_DuplicateProject,
-			NamePopup_NewProject
+			NamePopup_NewProject,
+			Update
 		}
 	}
 }

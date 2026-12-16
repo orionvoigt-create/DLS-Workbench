@@ -105,6 +105,7 @@ namespace DLS.Graphics
 				new Line("Version", Main.ModVersion.ToString()),
 				new Line("What it adds", "Chips with pins, labels and datasheets like real ones."),
 				new Line("", "It's unofficial: please don't report its bugs to Sebastian."),
+				new Line("Updates", "The main menu tells you when there's a new version."),
 				new Line("Download and news", "github.com/orionvoigt-create/Digital-Logic-Sim-Pinout"),
 				new Line("Your saves", "Are separate from those of the original game."),
 				new Line("Ctrl+Alt+Shift+O", "Opens the folder that they're in."))
