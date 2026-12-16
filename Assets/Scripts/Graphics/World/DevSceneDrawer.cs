@@ -31,6 +31,8 @@ namespace DLS.Graphics
 		static bool canEditViewedChip;
 		static bool fadeSmallText;
 		static SignalNames signalNames; // (null when not drawing the active scene)
+		static Bounds2D visibleWorldBounds;
+		static List<WireCrossings.Hop> wireHops; // places where the wire that's currently being drawn goes over others (null if none)
 
 		public static void DrawActiveScene()
 		{
@@ -50,6 +52,7 @@ namespace DLS.Graphics
 
 			DrawWires();
 			DrawWireEditPoints(controller.wireToEdit);
+			DrawWireLabels();
 
 			// Draw dev pins and subchips (non-selected only)
 			DrawMoveableElements(false);
@@ -90,15 +93,134 @@ namespace DLS.Graphics
 
 			orderedWires.Sort(WireComparison);
 
+			bool haveWiresMoved = WireCrossings.Update(chip);
+			WireLabels.Update(chip, haveWiresMoved);
+
+			Vector2 viewSize = new Vector2(InputHelper.WorldCam.aspect, 1) * (InputHelper.WorldCam.orthographicSize * 2);
+			visibleWorldBounds = Bounds2D.CreateFromCentreAndSize(InputHelper.WorldCam.transform.position, viewSize + Vector2.one);
+
+			// Don't bother with the crossings if they'd be too small to see
+			const float minRadiusInPixels = 2;
+			bool drawCrossings = !Project.ActiveProject.description.Prefs_PlainWireCrossings && WireCrossings.HopRadius * PixelsPerUnit > minRadiusInPixels;
+
 			// Draw
 			foreach (WireInstance wire in orderedWires)
 			{
+				if (drawCrossings)
+				{
+					wireHops = WireCrossings.GetHops(wire);
+					DrawGapsAroundWire(wire);
+				}
+
 				DrawWire(wire);
+				wireHops = null;
+			}
+
+			foreach (WireInstance wire in chip.Wires)
+			{
+				DrawWireJoints(wire);
 			}
 
 			foreach (WireInstance wire in controller.DuplicatedWires)
 			{
 				DrawWire(wire);
+			}
+		}
+
+		static float PixelsPerUnit => Screen.height / (InputHelper.WorldCam.orthographicSize * 2);
+
+		static float GetTotalWireWidth(WireInstance wire) => ((int)wire.bitCount - 1) * WireThickness * 2 * 0.925f + WireThickness * 2;
+
+		// Cut off all wires going underneath this one a little bit before they get there
+		static void DrawGapsAroundWire(WireInstance wire)
+		{
+			List<WireCrossings.Crossing> crossings = WireCrossings.GetGaps(wire);
+			if (crossings == null) return;
+
+			const float gap = 0.05f;
+			float halfWidth = GetTotalWireWidth(wire) / 2 + gap;
+
+			foreach (WireCrossings.Crossing crossing in crossings)
+			{
+				if (!visibleWorldBounds.PointInBounds(crossing.Point)) continue;
+
+				// (if not at a right angle, then the wire underneath takes up more space)
+				float cos = Mathf.Abs(Vector2.Dot(crossing.UnderDir, crossing.OverDir));
+				float sin = Mathf.Sqrt(Mathf.Max(0.01f, 1 - cos * cos));
+				float halfLength = (GetTotalWireWidth(crossing.Under) / 2 + halfWidth * cos) / sin + 0.01f;
+
+				Vector2 size = new(halfLength * 2, halfWidth * 2);
+				bool isHorizontal = Mathf.Abs(crossing.OverDir.y) < 0.001f;
+				bool isVertical = Mathf.Abs(crossing.OverDir.x) < 0.001f;
+
+				if (isHorizontal) Draw.Quad(crossing.Point, size, ActiveTheme.BackgroundCol);
+				else if (isVertical) Draw.Quad(crossing.Point, new Vector2(size.y, size.x), ActiveTheme.BackgroundCol);
+				else
+				{
+					// (two triangles, since quads can't be rotated)
+					Vector2 along = crossing.OverDir * halfLength;
+					Vector2 across = new Vector2(-crossing.OverDir.y, crossing.OverDir.x) * halfWidth;
+					Draw.Triangle(crossing.Point - along - across, crossing.Point - along + across, crossing.Point + along + across, ActiveTheme.BackgroundCol);
+					Draw.Triangle(crossing.Point - along - across, crossing.Point + along + across, crossing.Point + along - across, ActiveTheme.BackgroundCol);
+				}
+			}
+		}
+
+		// Draw dots where this wire is connected to other wires
+		static void DrawWireJoints(WireInstance wire)
+		{
+			if (wire.SourceConnectionInfo.IsConnectedAtWire) DrawJoint(wire.GetWirePoint(0));
+			if (wire.TargetConnectionInfo.IsConnectedAtWire) DrawJoint(wire.GetWirePoint(wire.WirePointCount - 1));
+
+			void DrawJoint(Vector2 pos)
+			{
+				if (!visibleWorldBounds.PointInBounds(pos)) return;
+
+				if (wire.bitCount == PinBitCount.Bit1)
+				{
+					Draw.Point(pos, 0.08f, wire.GetColour(0));
+				}
+				else
+				{
+					Draw.Point(pos, 0.11f, Color.black);
+					Draw.Point(pos, 0.07f, Color.white);
+				}
+			}
+		}
+
+		static void DrawWireLabels()
+		{
+			float valueAlpha = GetSmallTextAlpha(FontSizeWireLabel);
+			bool showValues = !Project.ActiveProject.description.Prefs_HideWireValues && valueAlpha > 0;
+			if (WireLabels.All.Count == 0) return;
+
+			Draw.StartLayer(Vector2.zero, 1, false);
+
+			foreach (WireLabels.Label label in WireLabels.All)
+			{
+				string name = label.Wire.Name;
+				bool hasValue = label.HasValue && showValues;
+				if ((name == null && !hasValue) || !visibleWorldBounds.PointInBounds(label.Position)) continue;
+
+				float length = WireLabels.GetLabelLength(label.Wire, hasValue);
+				Vector2 size = new(length, FontSizeWireLabel + 0.04f);
+				float alpha = name == null ? valueAlpha : 1;
+				Draw.Quad(label.Position, label.IsVertical ? new Vector2(size.y, size.x) : size, new Color(0.06f, 0.06f, 0.06f, 0.9f * alpha));
+
+				// (vertical text is read from bottom to top)
+				Vector2 dir = label.IsVertical ? Vector2.up : Vector2.right;
+				Vector2 offset = dir * (length / 2 - WireLabels.Padding);
+
+				if (name != null) DrawLabelText(name, label.Position - offset, Anchor.TextCentreLeft, Color.white, label.IsVertical);
+				if (hasValue) DrawLabelText(WireInfo.GetHexString(label.Wire.SignalState, label.Wire.bitCount), label.Position + offset, Anchor.TextCentreRight, new Color(1, 0.8f, 0.2f, valueAlpha), label.IsVertical);
+			}
+
+			Draw.StartLayer(Vector2.zero, 1, false);
+
+			static void DrawLabelText(string text, Vector2 pos, Anchor anchor, Color col, bool isVertical)
+			{
+				if (isVertical) Draw.TextVertical(FontBold, text, FontSizeWireLabel, pos, anchor, col);
+				else Draw.Text(FontBold, text, FontSizeWireLabel, pos, anchor, col);
 			}
 		}
 
@@ -193,7 +315,7 @@ namespace DLS.Graphics
 			const float fullyVisibleSize = 8;
 			if (!fadeSmallText) return 1;
 
-			float sizeInPixels = fontSize * Screen.height / (InputHelper.WorldCam.orthographicSize * 2);
+			float sizeInPixels = fontSize * PixelsPerUnit;
 			return Mathf.InverseLerp(hiddenSize, fullyVisibleSize, sizeInPixels);
 		}
 
@@ -1057,7 +1179,9 @@ namespace DLS.Graphics
 
 			// Draw
 			Color col = wire.GetColour(0);
-			float interactSqrDst = WireDrawer.DrawWireStraight(wire.BitWires[0].Points, thickness, col, mousePos);
+			float interactSqrDst = wireHops == null
+				? WireDrawer.DrawWireStraight(wire.BitWires[0].Points, thickness, col, mousePos)
+				: WireDrawer.DrawWireWithHops(wire.BitWires[0].Points, wireHops, thickness, col, mousePos);
 
 			// Draw connection points (if connects to wire)
 			float radius = highlightWire ? 0.07f : 0.06f;
@@ -1240,7 +1364,20 @@ namespace DLS.Graphics
 			}
 		}
 
-		static int WireOrderCompare(WireInstance a, WireInstance b) => a.drawOrder.CompareTo(b.drawOrder);
+		static int WireOrderCompare(WireInstance a, WireInstance b)
+		{
+			int result = a.drawOrder.CompareTo(b.drawOrder);
+			return result == 0 ? a.spawnOrder.CompareTo(b.spawnOrder) : result;
+		}
+
+		// Compare which wire is drawn on top, if at least one of them is thick (in which case this doesn't depend on the signals that they're carrying)
+		public static int WireOrderCompareIgnoringSignal(WireInstance a, WireInstance b)
+		{
+			int result = a.IsBusWire.CompareTo(b.IsBusWire);
+			if (result == 0) result = a.bitCount.CompareTo(b.bitCount);
+			if (result == 0) result = b.ConnectedWireRecursionDepth.CompareTo(a.ConnectedWireRecursionDepth);
+			return result == 0 ? a.spawnOrder.CompareTo(b.spawnOrder) : result;
+		}
 
 		static int WireDrawOrder(WireInstance wire)
 		{

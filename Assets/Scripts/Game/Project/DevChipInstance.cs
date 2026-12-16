@@ -146,7 +146,7 @@ namespace DLS.Game
 						break;
 				}
 
-				loadedWire = new WireInstance(sourceConnection, targetConnection, wireDescription.Points, wireIndex);
+				loadedWire = new WireInstance(sourceConnection, targetConnection, wireDescription.Points, wireIndex) { Name = wireDescription.Name };
 			}
 			else
 			{

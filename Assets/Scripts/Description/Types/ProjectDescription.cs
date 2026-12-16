@@ -23,6 +23,11 @@ namespace DLS.Description
 		public int Prefs_SimTargetStepsPerSecond;
 		public int Prefs_SimStepsPerClockTick;
 
+		// (these are stored such that the default value is to show them)
+		public bool Prefs_HideWireValues;
+		public bool Prefs_HideWireInfo;
+		public bool Prefs_PlainWireCrossings;
+
 		// List of all player-created chips (in order of creation -- oldest first)
 		public string[] AllCustomChipNames;
 

@@ -150,7 +150,8 @@ namespace DLS.SaveSystem
 				ConnectionType = WireConnectionType.ToPins,
 				ConnectedWireIndex = -1,
 				ConnectedWireSegmentIndex = -1,
-				Points = wirePoints
+				Points = wirePoints,
+				Name = wire.Name
 			};
 
 			WireInstance.ConnectionInfo source = wire.SourceConnectionInfo;

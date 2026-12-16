@@ -97,6 +97,7 @@ namespace DLS.Graphics
 
 		static readonly MenuEntry[] entries_wire =
 		{
+			new(Format("LABEL"), OpenWireLabelPopup, CanEditWire),
 			new(Format("EDIT"), EditWire, CanEditWire),
 			new(Format("DELETE"), Delete, CanDelete)
 		};
@@ -260,7 +261,7 @@ namespace DLS.Graphics
 
 		static string CreateWireHeaderString(WireInstance wire)
 		{
-			string pinName = wire.SourcePin.Name;
+			string pinName = wire.Name ?? wire.SourcePin.Name;
 			if (string.IsNullOrWhiteSpace(pinName)) return "WIRE";
 
 			return "WIRE: " + pinName;
@@ -430,6 +431,12 @@ namespace DLS.Graphics
 		{
 			SubChipInstance subChip = (SubChipInstance)interactionContext;
 			ChipLabelMenu.Open(subChip.Label, label => subChip.Label = label);
+		}
+
+		static void OpenWireLabelPopup()
+		{
+			WireInstance wire = (WireInstance)interactionContext;
+			ChipLabelMenu.Open(wire.Name, label => wire.Name = string.IsNullOrWhiteSpace(label) ? null : label.Trim());
 		}
 
 		public static void EditWire()

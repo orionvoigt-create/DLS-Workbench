@@ -23,6 +23,7 @@ namespace DLS.Graphics
 		public const float FontSizeOnChipPinLabel = 0.16f;
 		public const float FontSizePinNumber = 0.1f;
 		public const float FontSizeChipSetting = 0.13f;
+		public const float FontSizeWireLabel = 0.15f;
 		public const float OnChipPinLabelPadding = 0.07f;
 		public const float PinTagNumberFontSize = 0.17f;
 		public const float PinTagSpacing = 0.09f;

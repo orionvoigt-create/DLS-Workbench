@@ -30,6 +30,9 @@ namespace DLS.Game
 		// An offset to be applied to all wire points (this is used when a wire is being moved, but the move has not yet been confirmed)
 		public Vector2 MoveOffset;
 
+		// Label that the player has given to this wire (null if there isn't one)
+		public string Name;
+
 		public ConnectionInfo SourceConnectionInfo;
 		public ConnectionInfo TargetConnectionInfo;
 
@@ -224,6 +227,7 @@ namespace DLS.Game
 			SourceConnectionInfo.wireConnectionSegmentIndex = state.SourceSegmentIndex;
 			TargetConnectionInfo.connectionPoint = state.TargetConnectionPoint;
 			TargetConnectionInfo.wireConnectionSegmentIndex = state.TargetSegmentIndex;
+			Name = state.Name;
 		}
 
 		public void AddToHash(ref ChipContentHash.Hasher hasher)
@@ -233,6 +237,7 @@ namespace DLS.Game
 			AddConnection(ref hasher, SourceConnectionInfo);
 			AddConnection(ref hasher, TargetConnectionInfo);
 			hasher.Add(WirePoints.Count);
+			hasher.Add(Name);
 
 			// (first and last points are not included, since those depend on where the wire is connected)
 			for (int i = 1; i < WirePoints.Count - 1; i++) hasher.Add(WirePoints[i]);
@@ -442,6 +447,7 @@ namespace DLS.Game
 			public readonly Vector2 TargetConnectionPoint;
 			public readonly int SourceSegmentIndex;
 			public readonly int TargetSegmentIndex;
+			public readonly string Name;
 
 			public ShapeState(WireInstance wire)
 			{
@@ -450,11 +456,12 @@ namespace DLS.Game
 				TargetConnectionPoint = wire.TargetConnectionInfo.connectionPoint;
 				SourceSegmentIndex = wire.SourceConnectionInfo.wireConnectionSegmentIndex;
 				TargetSegmentIndex = wire.TargetConnectionInfo.wireConnectionSegmentIndex;
+				Name = wire.Name;
 			}
 
 			public bool Equals(ShapeState other)
 			{
-				if (Points.Length != other.Points.Length || SourceSegmentIndex != other.SourceSegmentIndex || TargetSegmentIndex != other.TargetSegmentIndex) return false;
+				if (Name != other.Name || Points.Length != other.Points.Length || SourceSegmentIndex != other.SourceSegmentIndex || TargetSegmentIndex != other.TargetSegmentIndex) return false;
 				if (SourceConnectionPoint != other.SourceConnectionPoint || TargetConnectionPoint != other.TargetConnectionPoint) return false;
 
 				for (int i = 0; i < Points.Length; i++)

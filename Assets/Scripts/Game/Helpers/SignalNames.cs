@@ -153,7 +153,7 @@ namespace DLS.Game
 		}
 
 		// Find where a bit comes out on the other side of a splitter or merger
-		static (PinInstance pin, int bit) GetPinOnOtherSide(SubChipInstance chip, PinInstance pin, int bit)
+		public static (PinInstance pin, int bit) GetPinOnOtherSide(SubChipInstance chip, PinInstance pin, int bit)
 		{
 			PinInstance[] legs = GetLegs(chip);
 			int index = Array.IndexOf(legs, pin);

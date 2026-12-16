@@ -12,7 +12,7 @@ namespace DLS.Graphics
 	{
 		const float entrySpacing = 0.5f;
 		const float menuWidth = 55;
-		const float verticalOffset = 22;
+		const float verticalOffset = 26;
 
 		public const int DisplayMode_Always = 0;
 		public const int DisplayMode_OnHover = 1;
@@ -51,6 +51,24 @@ namespace DLS.Graphics
 			"Paused"
 		};
 
+		static readonly string[] WireValueOptions =
+		{
+			"Show",
+			"Hide"
+		};
+
+		static readonly string[] WireInfoOptions =
+		{
+			"On Hover",
+			"Off"
+		};
+
+		static readonly string[] WireCrossingOptions =
+		{
+			"Bridges",
+			"Plain"
+		};
+
 		static readonly Vector2 entrySize = new(menuWidth, DrawSettings.SelectorWheelHeight);
 		public static readonly Vector2 settingFieldSize = new(entrySize.x / 3, entrySize.y);
 
@@ -58,6 +76,9 @@ namespace DLS.Graphics
 		static readonly UIHandle ID_MainPinNames = new("PREFS_MainPinNames");
 		static readonly UIHandle ID_ChipPinNames = new("PREFS_ChipPinNames");
 		static readonly UIHandle ID_GridDisplay = new("PREFS_GridDisplay");
+		static readonly UIHandle ID_WireValues = new("PREFS_WireValues");
+		static readonly UIHandle ID_WireInfo = new("PREFS_WireInfo");
+		static readonly UIHandle ID_WireCrossings = new("PREFS_WireCrossings");
 		static readonly UIHandle ID_Snapping = new("PREFS_Snapping");
 		static readonly UIHandle ID_StraightWires = new("PREFS_StraightWires");
 		static readonly UIHandle ID_SimStatus = new("PREFS_SimStatus");
@@ -99,6 +120,9 @@ namespace DLS.Graphics
 				int mainPinNamesMode = DrawNextWheel("Show I/O pin labels", PinDisplayOptions, ID_MainPinNames);
 				int chipPinNamesMode = DrawNextWheel("Show chip pin names", PinDisplayOptions, ID_ChipPinNames);
 				int gridDisplayMode = DrawNextWheel(showGridLabel, GridDisplayOptions, ID_GridDisplay);
+				bool hideWireValues = DrawNextWheel("Values on wires", WireValueOptions, ID_WireValues) == 1;
+				bool hideWireInfo = DrawNextWheel("Wire info", WireInfoOptions, ID_WireInfo) == 1;
+				bool plainWireCrossings = DrawNextWheel("Wire crossings", WireCrossingOptions, ID_WireCrossings) == 1;
 				DrawHeader("EDITING:");
 				int snappingMode = DrawNextWheel("Snap to grid", SnappingOptions, ID_Snapping);
 				int straightWireMode = DrawNextWheel("Straight wires", StraightWireOptions, ID_StraightWires);
@@ -135,6 +159,9 @@ namespace DLS.Graphics
 				project.description.Prefs_MainPinLabelsDisplayMode = mainPinNamesMode;
 				project.description.Prefs_ChipPinNamesDisplayMode = chipPinNamesMode;
 				project.description.Prefs_GridDisplayMode = gridDisplayMode;
+				project.description.Prefs_HideWireValues = hideWireValues;
+				project.description.Prefs_HideWireInfo = hideWireInfo;
+				project.description.Prefs_PlainWireCrossings = plainWireCrossings;
 				project.description.Prefs_Snapping = snappingMode;
 				project.description.Prefs_StraightWires = straightWireMode;
 				project.description.Prefs_SimTargetStepsPerSecond = targetSimTicksPerSecond;
@@ -204,6 +231,9 @@ namespace DLS.Graphics
 			UI.GetWheelSelectorState(ID_MainPinNames).index = projDesc.Prefs_MainPinLabelsDisplayMode;
 			UI.GetWheelSelectorState(ID_ChipPinNames).index = projDesc.Prefs_ChipPinNamesDisplayMode;
 			UI.GetWheelSelectorState(ID_GridDisplay).index = projDesc.Prefs_GridDisplayMode;
+			UI.GetWheelSelectorState(ID_WireValues).index = projDesc.Prefs_HideWireValues ? 1 : 0;
+			UI.GetWheelSelectorState(ID_WireInfo).index = projDesc.Prefs_HideWireInfo ? 1 : 0;
+			UI.GetWheelSelectorState(ID_WireCrossings).index = projDesc.Prefs_PlainWireCrossings ? 1 : 0;
 			UI.GetWheelSelectorState(ID_Snapping).index = projDesc.Prefs_Snapping;
 			UI.GetWheelSelectorState(ID_StraightWires).index = projDesc.Prefs_StraightWires;
 			UI.GetWheelSelectorState(ID_SimStatus).index = projDesc.Prefs_SimPaused ? 1 : 0;

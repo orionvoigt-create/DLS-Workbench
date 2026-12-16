@@ -26,5 +26,9 @@ namespace DLS.Description
 		public int TargetConnectedWireSegmentIndex;
 
 		public Vector2[] Points;
+
+		// Label given to the wire by the player (null if there isn't one)
+		[JsonProperty(NullValueHandling = NullValueHandling.Ignore)]
+		public string Name;
 	}
 }

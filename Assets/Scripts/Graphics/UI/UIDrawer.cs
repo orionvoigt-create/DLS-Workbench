@@ -78,6 +78,8 @@ namespace DLS.Graphics
 			else if (menuToDraw == MenuType.OlderSaves) OlderSavesMenu.DrawMenu();
 			else
 			{
+				WireInfoPanel.DrawIfHovering(project);
+
 				bool showSimPausedBanner = project.simPaused;
 				if (showSimPausedBanner) SimPausedUI.DrawPausedBanner();
 				if (project.chipViewStack.Count > 1) ViewedChipsBar.DrawViewedChipsBanner(project, showSimPausedBanner);
