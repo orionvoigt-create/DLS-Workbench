@@ -22,6 +22,10 @@ namespace DLS.Description
 		[JsonProperty(NullValueHandling = NullValueHandling.Ignore)]
 		public string ProgramName;
 
+		// IDs of pins that the player has marked as not being used (null if there are none)
+		[JsonProperty(NullValueHandling = NullValueHandling.Ignore)]
+		public int[] UnusedPins;
+
 		public SubChipDescription(string name, int id, string label, Vector2 position, OutputPinColourInfo[] outputPinColInfo, uint[] internalData = null)
 		{
 			Name = name;
@@ -31,6 +35,7 @@ namespace DLS.Description
 			OutputPinColourInfo = outputPinColInfo;
 			InternalData = internalData;
 			ProgramName = null;
+			UnusedPins = null;
 		}
 	}
 

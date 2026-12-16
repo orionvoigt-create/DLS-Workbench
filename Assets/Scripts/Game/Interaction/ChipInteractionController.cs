@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using System.Linq;
 using DLS.Description;
 using DLS.Graphics;
+using DLS.Simulation;
 using DLS.SaveSystem;
 using Seb.Helpers;
 using UnityEngine;
@@ -34,6 +35,10 @@ namespace DLS.Game
 		public bool isMovingWireEditPoint;
 
 		public DevChipInstance ActiveDevChip => project.ViewedChip;
+		DevPinInstance pressedButton;
+		bool isPressedButtonHeld;
+		int pressedButtonStartFrame;
+
 		public bool IsMovingSelection { get; private set; }
 		public bool IsCreatingSelectionBox { get; private set; }
 		public Vector2 SelectionBoxCentre => (SelectionBoxStartPos + InputHelper.MousePosWorld) / 2;
@@ -174,7 +179,34 @@ namespace DLS.Game
 
 		public void ToggleDevPinState(DevPinInstance devPin, int bitIndex)
 		{
-			if (HasControl) devPin.ToggleState(bitIndex);
+			if (!HasControl) return;
+
+			if (devPin.IsButton) PressButton(devPin);
+			else devPin.ToggleState(bitIndex);
+		}
+
+		void PressButton(DevPinInstance devPin)
+		{
+			PinState.Set(ref devPin.Pin.PlayerInputState, PinState.LogicHigh);
+			pressedButton = devPin;
+			isPressedButtonHeld = true;
+			pressedButtonStartFrame = Simulator.simulationFrame;
+		}
+
+		// Push buttons stay on for as long as the mouse is held down on them
+		public void UpdatePressedButton()
+		{
+			if (pressedButton == null) return;
+			if (!InputHelper.IsMouseHeld(MouseButton.Left)) isPressedButtonHeld = false;
+			if (isPressedButtonHeld) return;
+
+			// Even if it was only clicked very briefly, make sure that this doesn't go unnoticed by the simulation
+			const int minSteps = 50;
+			int elapsedSteps = Simulator.simulationFrame - pressedButtonStartFrame;
+			if (elapsedSteps >= 0 && elapsedSteps < (project.simPaused ? 1 : minSteps)) return;
+
+			if (pressedButton.IsButton) PinState.Set(ref pressedButton.Pin.PlayerInputState, PinState.LogicLow);
+			pressedButton = null;
 		}
 
 		public void ToggleDevPinDirection(DevPinInstance devPin)
@@ -854,6 +886,8 @@ namespace DLS.Game
 				WireToPlace.FinishPlacingWire(info);
 				ActiveDevChip.AddWire(WireToPlace, false);
 				ActiveDevChip.UndoController.RecordAddWire(WireToPlace);
+				WireToPlace.SourcePin.IsMarkedUnused = false;
+				WireToPlace.TargetPin.IsMarkedUnused = false;
 				NameNewPins(WireToPlace);
 			}
 		}

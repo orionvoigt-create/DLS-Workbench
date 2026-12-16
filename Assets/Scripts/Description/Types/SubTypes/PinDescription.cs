@@ -28,6 +28,10 @@ namespace DLS.Description
 		[JsonProperty(DefaultValueHandling = DefaultValueHandling.Ignore)]
 		public bool IsTall;
 
+		// Is this input a push button, rather than a switch? (only for pins with a single bit)
+		[JsonProperty(DefaultValueHandling = DefaultValueHandling.Ignore)]
+		public bool IsButton;
+
 		// Labels that the player has given to individual bits, starting with the lowest one (null if none of them have a label)
 		[JsonProperty(NullValueHandling = NullValueHandling.Ignore)]
 		public string[] BitLabels;
@@ -49,6 +53,7 @@ namespace DLS.Description
 			IsTwoWay = false;
 			IsFlipped = false;
 			IsTall = false;
+			IsButton = false;
 			BitLabels = null;
 			Notes = null;
 		}

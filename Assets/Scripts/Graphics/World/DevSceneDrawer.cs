@@ -625,6 +625,7 @@ namespace DLS.Graphics
 				if (i == 0 && ChipTypeHelper.IsBusOriginType(subchip.Description.ChipType)) continue;
 
 				DrawPin(subchip.AllPins[i]);
+				if (subchip.AllPins[i].IsMarkedUnused) DrawUnusedPinMark(subchip.AllPins[i]);
 			}
 
 
@@ -661,7 +662,8 @@ namespace DLS.Graphics
 
 				// Display on single line if name fits comfortably, otherwise use 'formatted' version (split across multiple lines)
 				string displayName = isKeyChip ? subchip.activationKeyString : subchip.MultiLineName;
-				if (Draw.CalculateTextBoundsSize(subchip.Description.Name, FontSizeChipName, FontBold).x < nameRegionSize.x - PinRadius * 2.5f)
+				if (ChipTypeHelper.IsConstantType(subchip.ChipType)) displayName = subchip.ChipType == ChipType.Constant_1 ? "1" : "0";
+				else if (Draw.CalculateTextBoundsSize(subchip.Description.Name, FontSizeChipName, FontBold).x < nameRegionSize.x - PinRadius * 2.5f)
 				{
 					displayName = subchip.Description.Name;
 				}
@@ -1007,8 +1009,20 @@ namespace DLS.Graphics
 				}
 			}
 
-			Draw.Point(devPin.StateDisplayPosition, DevPinStateDisplayRadius + DevPinStateDisplayOutline, ColHelper.Darken(stateCol, 1.25f));
-			Draw.Point(devPin.StateDisplayPosition, DevPinStateDisplayRadius, stateCol);
+			if (devPin.IsButton)
+			{
+				// Looks like a button with a light in it, which gets pushed in a little
+				bool isPressed = PinState.FirstBitHigh(devPin.Pin.PlayerInputState);
+				Draw.Point(devPin.StateDisplayPosition, DevPinStateDisplayRadius + DevPinStateDisplayOutline, Color.black);
+				Draw.Point(devPin.StateDisplayPosition, DevPinStateDisplayRadius, ColHelper.MakeCol(isPressed ? 0.4f : 0.6f));
+				Draw.Point(devPin.StateDisplayPosition, DevPinStateDisplayRadius * (isPressed ? 0.62f : 0.72f) + 0.015f, Color.black);
+				Draw.Point(devPin.StateDisplayPosition, DevPinStateDisplayRadius * (isPressed ? 0.62f : 0.72f), stateCol);
+			}
+			else
+			{
+				Draw.Point(devPin.StateDisplayPosition, DevPinStateDisplayRadius + DevPinStateDisplayOutline, ColHelper.Darken(stateCol, 1.25f));
+				Draw.Point(devPin.StateDisplayPosition, DevPinStateDisplayRadius, stateCol);
+			}
 
 			// Draw pin and handle
 			if (devPin.IsTwoWay) DrawDirectionArrow(devPin);
@@ -1275,6 +1289,17 @@ namespace DLS.Graphics
 			{
 				DrawMultiBitPin(pin);
 			}
+		}
+
+		static void DrawUnusedPinMark(PinInstance pin)
+		{
+			const float size = 0.055f;
+			const float thickness = 0.015f;
+			Color col = new(0.85f, 0.85f, 0.85f);
+			Vector2 centre = pin.GetWorldPos() + pin.ForwardDir * (PinRadius + size + 0.02f);
+
+			Draw.Line(centre + new Vector2(-size, -size), centre + new Vector2(size, size), thickness, col);
+			Draw.Line(centre + new Vector2(-size, size), centre + new Vector2(size, -size), thickness, col);
 		}
 
 		static void DrawSingleBitPin(PinInstance pin)

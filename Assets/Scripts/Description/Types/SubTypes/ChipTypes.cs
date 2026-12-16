@@ -50,7 +50,11 @@ namespace DLS.Description
 		BusTerminus_8Bit,
 		
 		// ---- Audio ----
-		Buzzer
+		Buzzer,
 
+		// (new types must be added at the end)
+		In_Button,
+		Constant_1,
+		Constant_0
 	}
 }

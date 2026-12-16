@@ -24,12 +24,15 @@ namespace DLS.Game
 					ChipType.Clock,
 					ChipType.Pulse,
 					ChipType.Key,
-					ChipType.TriStateBuffer
+					ChipType.TriStateBuffer,
+					ChipType.Constant_1,
+					ChipType.Constant_0
 				),
 				CreateChipCollection("IN/OUT",
 					ChipType.In_1Bit,
 					ChipType.In_4Bit,
 					ChipType.In_8Bit,
+					ChipType.In_Button,
 					ChipType.Out_1Bit,
 					ChipType.Out_4Bit,
 					ChipType.Out_8Bit,
@@ -62,16 +65,21 @@ namespace DLS.Game
 			};
 		}
 
-		// Two-way pins didn't exist yet when older projects were created, so add them to the folder where the other input/output pins are
-		public static void AddMissingTwoWayPins(List<ChipCollection> collections)
+		// Some parts didn't exist yet when older projects were created, so add them to the folder where the parts that are most similar to them are
+		public static void AddMissingParts(List<ChipCollection> collections)
 		{
-			ChipType[] twoWayPins = { ChipType.InOut_1Bit, ChipType.InOut_4Bit, ChipType.InOut_8Bit };
+			AddMissing(ChipType.Out_8Bit, ChipType.InOut_1Bit, ChipType.InOut_4Bit, ChipType.InOut_8Bit);
+			AddMissing(ChipType.In_8Bit, ChipType.In_Button);
+			AddMissing(ChipType.Nand, ChipType.Constant_1, ChipType.Constant_0);
 
-			foreach (string pinName in twoWayPins.Select(ChipTypeHelper.GetName))
+			void AddMissing(ChipType similarPart, params ChipType[] newParts)
 			{
-				if (collections.Any(c => Contains(c, pinName))) continue;
-				ChipCollection folder = collections.Find(c => Contains(c, ChipTypeHelper.GetName(ChipType.Out_8Bit)));
-				folder?.Chips.Add(pinName); // (if there's no such folder, then the library will put it in the default one)
+				foreach (string partName in newParts.Select(ChipTypeHelper.GetName))
+				{
+					if (collections.Any(c => Contains(c, partName))) continue;
+					ChipCollection folder = collections.Find(c => Contains(c, ChipTypeHelper.GetName(similarPart)));
+					folder?.Chips.Add(partName); // (if there's no such folder, then the library will put it in the default one)
+				}
 			}
 
 			static bool Contains(ChipCollection collection, string chipName) => collection.Chips.Any(c => ChipDescription.NameMatch(c, chipName));

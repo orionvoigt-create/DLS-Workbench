@@ -90,6 +90,7 @@ namespace DLS.SaveSystem
 			);
 
 			description.ProgramName = string.IsNullOrWhiteSpace(subChip.ProgramName) ? null : subChip.ProgramName;
+			if (subChip.AllPins.Any(p => p.IsMarkedUnused)) description.UnusedPins = subChip.AllPins.Where(p => p.IsMarkedUnused).Select(p => p.Address.PinID).ToArray();
 			return description;
 		}
 
@@ -196,6 +197,7 @@ namespace DLS.SaveSystem
 				IsTwoWay = devPin.IsTwoWay,
 				IsFlipped = devPin.IsFlipped,
 				IsTall = devPin.IsTall,
+				IsButton = devPin.IsButton,
 				BitLabels = (string[])devPin.BitLabels?.Clone()
 			};
 

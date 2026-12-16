@@ -47,6 +47,7 @@ namespace DLS.Game
 			AllPins = InputPins.Concat(OutputPins).ToArray();
 			UpdatePinLayout();
 			LoadOutputPinColours(subChipDesc.OutputPinColourInfo);
+			LoadUnusedPins(subChipDesc.UnusedPins);
 
 			// Displays
 			Displays = CreateDisplayInstances(description);
@@ -253,6 +254,11 @@ namespace DLS.Game
 				foreach (uint value in InternalData) hasher.Add(value);
 			}
 
+			foreach (PinInstance pin in AllPins)
+			{
+				if (pin.IsMarkedUnused) hasher.Add(pin.Address.PinID);
+			}
+
 			if (IsBus) return; // (colour of a bus depends on the signal it receives)
 			foreach (PinInstance pin in OutputPins) hasher.Add((int)pin.Colour);
 			foreach (PinInstance pin in InputPins)
@@ -267,6 +273,7 @@ namespace DLS.Game
 			Label = desc.Label;
 			ProgramName = desc.ProgramName;
 			LoadOutputPinColours(desc.OutputPinColourInfo);
+			LoadUnusedPins(desc.UnusedPins);
 			if (InternalData == null || desc.InternalData == null) return;
 
 			if (IsBus)
@@ -280,6 +287,11 @@ namespace DLS.Game
 			else if (ChipType == ChipType.Pulse) Project.ActiveProject.NotifyPulseWidthChanged(this, InternalData[0]);
 			else if (ChipType == ChipType.DisplayLED) Project.ActiveProject.NotifyLEDColourChanged(this, InternalData[0]);
 			else if (ChipType == ChipType.Rom_256x16) Project.ActiveProject.NotifyRomContentsEdited(this);
+		}
+
+		void LoadUnusedPins(int[] pinIDs)
+		{
+			foreach (PinInstance pin in AllPins) pin.IsMarkedUnused = pinIDs != null && Array.IndexOf(pinIDs, pin.Address.PinID) != -1;
 		}
 
 		Bounds2D CreateBoundingBox(float pad)

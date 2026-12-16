@@ -48,7 +48,7 @@ namespace DLS.SaveSystem
 				desc.StarredList[i] = starred;
 			}
 
-			BuiltinCollectionCreator.AddMissingTwoWayPins(desc.ChipCollections);
+			BuiltinCollectionCreator.AddMissingParts(desc.ChipCollections);
 
 			foreach (ChipCollection collection in desc.ChipCollections)
 			{

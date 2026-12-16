@@ -166,6 +166,7 @@ namespace DLS.Game
 					parentText = (devPin.IsTwoWay ? "I/O " : devPin.Pin.IsSourcePin ? "INPUT " : "OUTPUT ") + devPin.Pin.Name;
 				}
 
+				if (group.Key is SubChipInstance { AllPins: { Length: 1 } }) pinNames.Clear(); // (it's clear which pin is meant)
 				yield return pinNames.Count == 0 ? parentText : parentText + ": " + string.Join(", ", CombineNumberedNames(pinNames));
 			}
 		}

@@ -47,6 +47,7 @@ namespace DLS.Game
 			LayoutSlot = pinDescription.SideSlot;
 			if (pinDescription.IsFlipped) Flip();
 			IsTall = pinDescription.IsTall && BitCount != PinBitCount.Bit1;
+			IsButton = pinDescription.IsButton && CanBeButton;
 			BitLabels = (string[])pinDescription.BitLabels?.Clone();
 		}
 
@@ -54,6 +55,18 @@ namespace DLS.Game
 
 		// Tall pins have the state of each bit on its own row (with the name of the bit next to it). Otherwise, the bits are arranged in two rows.
 		public bool IsTall { get; private set; }
+
+		// Push buttons are only on while being held down with the mouse
+		public bool IsButton { get; private set; }
+		public bool CanBeButton => IsInputPin && !IsTwoWay && BitCount == PinBitCount.Bit1;
+
+		public void SetIsButton(bool isButton)
+		{
+			if (IsButton == isButton || !CanBeButton) return;
+
+			IsButton = isButton;
+			PinState.Set(ref Pin.PlayerInputState, PinState.LogicLow);
+		}
 
 		public Vector2Int StateGridDimensions => BitCount switch
 		{
@@ -203,6 +216,7 @@ namespace DLS.Game
 			hasher.Add((int)pinValueDisplayMode);
 			hasher.Add(IsFlipped);
 			hasher.Add(IsTall);
+			hasher.Add(IsButton);
 			AddLabelsToHash(ref hasher);
 		}
 
@@ -222,6 +236,7 @@ namespace DLS.Game
 			pinValueDisplayMode = desc.ValueDisplayMode;
 			if (IsFlipped != desc.IsFlipped) Flip();
 			SetTall(desc.IsTall);
+			SetIsButton(desc.IsButton);
 			BitLabels = (string[])desc.BitLabels?.Clone();
 		}
 

@@ -22,6 +22,7 @@ namespace DLS.Game
 		public PinColour Colour;
 		public PinColour? ReceivedColour; // colour of the signal on a two-way dev pin (null if there isn't anything connected to it)
 		public string Name;
+		public bool IsMarkedUnused; // has the player marked this pin of a chip as intentionally not being connected to anything?
 
 		// Edge of the parent chip that this pin is on, and its offset from the centre of that edge
 		public PinSide Side;

@@ -92,9 +92,6 @@ namespace DLS.Graphics
 		};
 
 
-		static readonly MenuEntry[] entries_subChipOutput = pinColEntries;
-
-
 		static readonly MenuEntry[] entries_wire =
 		{
 			new(Format("LABEL"), OpenWireLabelPopup, CanEditWire),
@@ -166,9 +163,9 @@ namespace DLS.Graphics
 				bool openSubChipContextMenu = hoverElement is SubChipInstance && !inCustomizeMenu;
 				bool openDevPinContextMenu = (hoverElement is PinInstance pin && pin.parent is DevPinInstance) || hoverElement is DevPinInstance;
 				bool openWireContextMenu = hoverElement is WireInstance;
-				bool openSubchipOutputPinContextMenu = hoverElement is PinInstance pin2 && pin2.parent is SubChipInstance && (pin2.IsSourcePin || pin2.IsTwoWay) && !pin2.IsBusPin && !inCustomizeMenu;
+				bool openSubchipPinContextMenu = hoverElement is PinInstance pin2 && pin2.parent is SubChipInstance && !pin2.IsBusPin && !inCustomizeMenu;
 
-				if (openSubChipContextMenu || openDevPinContextMenu || openWireContextMenu || openSubchipOutputPinContextMenu)
+				if (openSubChipContextMenu || openDevPinContextMenu || openWireContextMenu || openSubchipPinContextMenu)
 				{
 					interactionContextName = string.Empty;
 					interactionContext = hoverElement;
@@ -215,11 +212,11 @@ namespace DLS.Graphics
 
 						activeContextMenuEntries = entries_wire;
 					}
-					else if (openSubchipOutputPinContextMenu)
+					else if (openSubchipPinContextMenu)
 					{
 						PinInstance pinContext = (PinInstance)interactionContext;
 						headerName = CreatePinHeaderName(pinContext);
-						activeContextMenuEntries = entries_subChipOutput;
+						activeContextMenuEntries = CreateSubChipPinEntries(pinContext);
 					}
 
 					SetContextMenuOpen(headerName);
@@ -239,6 +236,7 @@ namespace DLS.Graphics
 			if (bitIndex != -1) entries.Insert(0, new MenuEntry("Label bit " + bitIndex, () => OpenBitLabelPopup(devPin, bitIndex), CanEditCurrentChip));
 
 			if (devPin.IsTwoWay) entries.Add(new MenuEntry(Format("FLIP"), devPin.Flip, CanEditCurrentChip));
+			if (devPin.CanBeButton) entries.Add(new MenuEntry(Format(devPin.IsButton ? "SWITCH" : "PUSH BUTTON"), () => devPin.SetIsButton(!devPin.IsButton), CanEditCurrentChip));
 
 			if (devPin.IsTall) entries.Add(new MenuEntry(Format("SMALL"), () => devPin.SetTall(false), CanEditCurrentChip));
 			else if (devPin.BitCount != PinBitCount.Bit1)
@@ -251,6 +249,20 @@ namespace DLS.Graphics
 
 			entries.Add(dividerMenuEntry);
 			entries.AddRange(pinColEntries);
+			return entries.ToArray();
+		}
+
+		static MenuEntry[] CreateSubChipPinEntries(PinInstance pin)
+		{
+			bool isConnected = Project.ActiveProject.ViewedChip.Nets.GetNet(pin) != null;
+			List<MenuEntry> entries = new() { new MenuEntry(Format(pin.IsMarkedUnused ? "USED" : "NOT USED"), () => pin.IsMarkedUnused = !pin.IsMarkedUnused, () => !isConnected && CanEditCurrentChip()) };
+
+			if (GetPinsToSetColOf(pin).Any())
+			{
+				entries.Add(dividerMenuEntry);
+				entries.AddRange(pinColEntries);
+			}
+
 			return entries.ToArray();
 		}
 

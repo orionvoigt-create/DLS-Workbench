@@ -16,6 +16,7 @@ namespace DLS.Game
 			{
 				// ---- I/O Pins ----
 				CreateInputOrOutputPin(ChipType.In_1Bit),
+				CreateInputOrOutputPin(ChipType.In_Button),
 				CreateInputOrOutputPin(ChipType.Out_1Bit),
 				CreateInputOrOutputPin(ChipType.In_4Bit),
 				CreateInputOrOutputPin(ChipType.Out_4Bit),
@@ -30,6 +31,8 @@ namespace DLS.Game
 				CreateTristateBuffer(),
 				CreateClock(),
 				CreatePulse(),
+				CreateConstant(ChipType.Constant_1),
+				CreateConstant(ChipType.Constant_0),
 				// ---- Memory ----
 				dev_CreateRAM_8(),
 				CreateROM_8(),
@@ -148,6 +151,15 @@ namespace DLS.Game
 			PinDescription[] outputPins = { CreatePinDescription("CLK", 0) };
 
 			return CreateBuiltinChipDescription(ChipType.Clock, size, col, null, outputPins, pinLabels: PinLabelMode.OnChip, canEnlarge: false);
+		}
+
+		static ChipDescription CreateConstant(ChipType type)
+		{
+			Color col = new(0.1f, 0.1f, 0.1f);
+			PinDescription[] outputPins = { CreatePinDescription("OUT", 0) };
+
+			// (name of the pin isn't printed on it, since the large 1 or 0 already says everything)
+			return CreateBuiltinChipDescription(type, Vector2.one * (GridSize * 3), col, null, outputPins);
 		}
 
 		static ChipDescription CreatePulse()
@@ -307,6 +319,7 @@ namespace DLS.Game
 			PinDescription[] pin = { CreatePinDescription(name, 0, numBits) };
 			pin[0].IsTwoWay = isTwoWay;
 			pin[0].IsTall = numBits != PinBitCount.Bit1;
+			pin[0].IsButton = type == ChipType.In_Button;
 
 			PinDescription[] inputs = isInput ? pin : null;
 			PinDescription[] outputs = isOutput && !isTwoWay ? pin : null;

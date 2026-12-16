@@ -240,6 +240,16 @@ namespace DLS.Simulation
 					PinState.Set(ref chip.OutputPins[0].State, high ? PinState.LogicHigh : PinState.LogicLow);
 					break;
 				}
+				case ChipType.Constant_1:
+				{
+					chip.OutputPins[0].State = PinState.LogicHigh;
+					break;
+				}
+				case ChipType.Constant_0:
+				{
+					chip.OutputPins[0].State = PinState.LogicLow;
+					break;
+				}
 				case ChipType.Pulse:
 				{
 					const int pulseDurationIndex = 0;

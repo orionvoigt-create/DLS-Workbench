@@ -14,6 +14,8 @@ namespace DLS.Description
 			{ ChipType.Clock, "CLOCK" },
 			{ ChipType.Pulse, "PULSE" },
 			{ ChipType.TriStateBuffer, "3-STATE BUFFER" },
+			{ ChipType.Constant_1, "ALWAYS 1" },
+			{ ChipType.Constant_0, "ALWAYS 0" },
 			// ---- Memory ----
 			{ ChipType.dev_Ram_8Bit, "dev.RAM-8" },
 			{ ChipType.Rom_256x16, $"ROM 256{mulSymbol}16" },
@@ -39,6 +41,7 @@ namespace DLS.Description
 			{ ChipType.In_1Bit, "IN-1" },
 			{ ChipType.In_4Bit, "IN-4" },
 			{ ChipType.In_8Bit, "IN-8" },
+			{ ChipType.In_Button, "BUTTON" },
 			{ ChipType.Out_1Bit, "OUT-1" },
 			{ ChipType.Out_4Bit, "OUT-4" },
 			{ ChipType.Out_8Bit, "OUT-8" },
@@ -65,6 +68,8 @@ namespace DLS.Description
 
 		// Chips that split a signal up into its bits, or put bits together
 		public static bool IsConversionType(ChipType type) => type is ChipType.Split_4To1Bit or ChipType.Split_8To4Bit or ChipType.Split_8To1Bit or ChipType.Merge_1To4Bit or ChipType.Merge_1To8Bit or ChipType.Merge_4To8Bit;
+
+		public static bool IsConstantType(ChipType type) => type is ChipType.Constant_1 or ChipType.Constant_0;
 
 		public static bool IsRomType(ChipType type) => type == ChipType.Rom_256x16;
 
@@ -118,6 +123,7 @@ namespace DLS.Description
 			return type switch
 			{
 				ChipType.In_1Bit => (true, false, PinBitCount.Bit1),
+				ChipType.In_Button => (true, false, PinBitCount.Bit1),
 				ChipType.Out_1Bit => (false, true, PinBitCount.Bit1),
 				ChipType.In_4Bit => (true, false, PinBitCount.Bit4),
 				ChipType.Out_4Bit => (false, true, PinBitCount.Bit4),

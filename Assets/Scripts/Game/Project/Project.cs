@@ -126,6 +126,7 @@ namespace DLS.Game
 		public void Update()
 		{
 			HandleProjectInput();
+			controller.UpdatePressedButton();
 
 			if (UIDrawer.ActiveMenu is UIDrawer.MenuType.None or UIDrawer.MenuType.BottomBarMenuPopup)
 			{
