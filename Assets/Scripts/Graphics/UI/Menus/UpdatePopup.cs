@@ -8,18 +8,39 @@ using static DLS.Graphics.DrawSettings;
 
 namespace DLS.Graphics
 {
-	// Main menu popup for downloading and installing a newer version of the game
+	// Popup for downloading and installing a newer version of the game
 	public static class UpdatePopup
 	{
 		const float width = 62;
 		const float lineHeight = 2.2f;
 		static readonly Color headerCol = new(0.46f, 1, 0.54f);
 
+		static bool hasNotified;
+
+		// (can be ready to install here if the download finished at the same moment as it was cancelled)
+		public static bool IsUpdateAvailable => GameUpdater.CurrentStage is GameUpdater.Stage.Available or GameUpdater.Stage.ReadyToInstall;
+
+		// While a project is open, the update can be found in the menu. Let the player know about that once.
+		public static void NotifyIfAvailable()
+		{
+			if (hasNotified || !IsUpdateAvailable) return;
+			hasNotified = true;
+			Toast.Show($"Version {GameUpdater.NewVersionName} is available (see MENU)");
+		}
+
+		public static void Reset() => hasNotified = false;
+
+		// Open the popup, or the website if the game can't update itself
+		public static void OpenFromProject()
+		{
+			if (GameUpdater.CanInstall) UIDrawer.SetActiveMenu(UIDrawer.MenuType.Update);
+			else Application.OpenURL(GameUpdater.NewVersionPageUrl);
+		}
+
 		// Short note in the main menu. Returns true if the player wants to know more.
 		public static bool DrawOffer(Vector2 centre)
 		{
-			// (can be ready to install here if the download finished at the same moment as it was cancelled)
-			if (GameUpdater.CurrentStage is not (GameUpdater.Stage.Available or GameUpdater.Stage.ReadyToInstall)) return false;
+			if (!IsUpdateAvailable) return false;
 
 			UI.DrawText($"Version {GameUpdater.NewVersionName} is available", ActiveUITheme.FontBold, ActiveUITheme.FontSizeRegular, centre + Vector2.up * 2.2f, Anchor.TextCentre, headerCol);
 			bool canInstall = GameUpdater.CanInstall;

@@ -27,9 +27,6 @@ namespace DLS.Game
 		public int descriptionCreator_wireIndex;
 		public int drawOrder;
 
-		// An offset to be applied to all wire points (this is used when a wire is being moved, but the move has not yet been confirmed)
-		public Vector2 MoveOffset;
-
 		// Label that the player has given to this wire (null if there isn't one)
 		public string Name;
 
@@ -121,6 +118,13 @@ namespace DLS.Game
 		// the same signal, so the sources are joined together (if only one of the wires has a source, then that can simply connect to a target of the other).
 		public PinInstance GetPinForConnectionFrom(WireInstance otherWire) => !SourcePin.IsSourcePin && otherWire.SourcePin.IsSourcePin ? TargetPin : SourcePin;
 
+		// Make the wire go in the opposite direction (the segment index of any wires that are attached to it has to be updated afterwards)
+		public void SwapEnds()
+		{
+			WirePoints.Reverse();
+			(SourceConnectionInfo, TargetConnectionInfo) = (TargetConnectionInfo, SourceConnectionInfo);
+		}
+
 		void InitCommon()
 		{
 			InitBitWires();
@@ -185,7 +189,7 @@ namespace DLS.Game
 			{
 				Vector2 posA = connection.connectedWire.GetWirePoint(connection.wireConnectionSegmentIndex, queryID);
 				Vector2 posB = connection.connectedWire.GetWirePoint(connection.wireConnectionSegmentIndex + 1, queryID);
-				calculated = (queryID, ClosestPointOnLineSegment(connection.connectionPoint + MoveOffset, posA, posB));
+				calculated = (queryID, ClosestPointOnLineSegment(connection.connectionPoint, posA, posB));
 			}
 
 			return calculated.point;
@@ -214,7 +218,7 @@ namespace DLS.Game
 			}
 
 			// Other points
-			return WirePoints[i] + MoveOffset;
+			return WirePoints[i];
 		}
 
 		public ShapeState GetShapeState() => new(this);
@@ -234,32 +238,20 @@ namespace DLS.Game
 		{
 			hasher.Add(SourcePin.Address);
 			hasher.Add(TargetPin.Address);
-			AddConnection(ref hasher, SourceConnectionInfo);
-			AddConnection(ref hasher, TargetConnectionInfo);
+			AddConnection(ref hasher, SourceConnectionInfo, 0);
+			AddConnection(ref hasher, TargetConnectionInfo, WirePoints.Count - 1);
 			hasher.Add(WirePoints.Count);
 			hasher.Add(Name);
 
 			// (first and last points are not included, since those depend on where the wire is connected)
 			for (int i = 1; i < WirePoints.Count - 1; i++) hasher.Add(WirePoints[i]);
 
-			static void AddConnection(ref ChipContentHash.Hasher hasher, ConnectionInfo connection)
+			void AddConnection(ref ChipContentHash.Hasher hasher, ConnectionInfo connection, int pointIndex)
 			{
 				if (!connection.IsConnectedAtWire) return;
 				hasher.Add(connection.wireConnectionSegmentIndex);
-				hasher.Add(connection.connectionPoint);
+				hasher.AddRounded(GetWirePoint(pointIndex)); // (where it really is on the other wire, since the stored point can be slightly off)
 			}
-		}
-
-		public void ApplyMoveOffset()
-		{
-			for (int i = 0; i < WirePoints.Count; i++)
-			{
-				WirePoints[i] += MoveOffset;
-			}
-
-			SourceConnectionInfo.connectionPoint += MoveOffset;
-			TargetConnectionInfo.connectionPoint += MoveOffset;
-			MoveOffset = Vector2.zero;
 		}
 
 		public void SetWirePoint(Vector2 p, int i)
@@ -359,7 +351,7 @@ namespace DLS.Game
 
 		// If this wire connects to another wire that is about to be deleted, we want to remove that dependency by 
 		// copying over the deleted wire's points and connection info to this wire so it can continue to exist without the deleted wire.
-		public void RemoveConnectionDependency(WireInstance dependency)
+		public void RemoveConnectionDependency(WireInstance dependency, DevChipInstance chip)
 		{
 			// If a bus wire is being deleted, we don't need to bother removing the dependency because all connected wires will be deleted along with it.
 			if (dependency.IsBusWire) return;
@@ -373,7 +365,7 @@ namespace DLS.Game
 				WirePoints.InsertRange(0, pointsToCopy);
 
 				// if some other wire connects to this wire, it needs to know how many points have been inserted here so that it can still connect in the correct place
-				Project.ActiveProject.ViewedChip.NotifyConnectedWiresPointsInserted(this, -1, 0, pointsToCopy.Count);
+				chip.NotifyConnectedWiresPointsInserted(this, -1, 0, pointsToCopy.Count);
 				SourceConnectionInfo = newConnection;
 			}
 
@@ -449,6 +441,16 @@ namespace DLS.Game
 			public readonly int TargetSegmentIndex;
 			public readonly string Name;
 
+			public ShapeState(Vector2[] points, Vector2 sourceConnectionPoint, Vector2 targetConnectionPoint, int sourceSegmentIndex, int targetSegmentIndex, string name)
+			{
+				Points = points;
+				SourceConnectionPoint = sourceConnectionPoint;
+				TargetConnectionPoint = targetConnectionPoint;
+				SourceSegmentIndex = sourceSegmentIndex;
+				TargetSegmentIndex = targetSegmentIndex;
+				Name = name;
+			}
+
 			public ShapeState(WireInstance wire)
 			{
 				Points = wire.WirePoints.ToArray();
@@ -481,7 +483,7 @@ namespace DLS.Game
 			public WireInstance connectedWire;
 			public int wireConnectionSegmentIndex; // Index of first point on segment where this connection is made
 
-			// The original connection point (plus move offsets). This allows the wire to keep its connection as close to this point as possible when things are moved around.
+			// The original connection point. This allows the wire to keep its connection as close to this point as possible when things are moved around.
 			public Vector2 connectionPoint;
 
 			public bool IsConnectedAtWire => connectedWire != null;

@@ -12,7 +12,7 @@ namespace DLS.Game
 	public static class Main
 	{
 		public static readonly Version DLSVersion = new(2, 1, 6);
-		public static readonly Version ModVersion = new(1, 2, 0); // version of the Pinout mod
+		public static readonly Version ModVersion = new(1, 3, 0); // version of the Pinout mod
 		public static readonly Version DLSVersion_EarliestCompatible = new(2, 0, 0);
 		public const string LastUpdatedString = "5 May 2025";
 		public static AppSettings ActiveAppSettings;
@@ -21,6 +21,7 @@ namespace DLS.Game
 
 		public static Vector2Int FullScreenResolution => new(Display.main.systemWidth, Display.main.systemHeight);
 		public static AudioState audioState;
+		static int framesSinceProjectOpened;
 
 		public static void Init(AudioState audioState)
 		{
@@ -36,6 +37,7 @@ namespace DLS.Game
 			{
 				CameraController.Update();
 				ActiveProject.Update();
+				UpdateLastProject();
 
 				InteractionState.ClearFrame();
 				WorldDrawer.DrawWorld(ActiveProject);
@@ -53,10 +55,55 @@ namespace DLS.Game
 			ActiveAppSettings = newSettings;
 			Saver.SaveAppSettings(newSettings);
 			// Apply settings to app
+			CommandKeys.ApplyChanges(newSettings.Shortcuts);
 			int width = newSettings.fullscreenMode is FullScreenMode.Windowed ? newSettings.ResolutionX : FullScreenResolution.x;
 			int height = newSettings.fullscreenMode is FullScreenMode.Windowed ? newSettings.ResolutionY : FullScreenResolution.y;
 			Screen.SetResolution(width, height, newSettings.fullscreenMode);
 			QualitySettings.vSyncCount = newSettings.VSyncEnabled ? 1 : 0;
+		}
+
+		// Continue where the player left off last time (if possible)
+		public static void OpenLastProjectOrMainMenu()
+		{
+			string projectName = ActiveAppSettings.LastProject;
+			LoadMainMenu();
+			if (ActiveAppSettings.DisableResume || string.IsNullOrEmpty(projectName) || !Loader.ProjectExists(projectName)) return;
+
+			// If anything goes wrong, then the game should start in the main menu the next time (see UpdateLastProject for where this is set again)
+			SetLastProject(null);
+
+			try
+			{
+				if (!MainMenu.CanOpenProject(Loader.LoadProjectDescription(projectName)).canOpen) return;
+				CreateOrLoadProject(projectName);
+				if (GameUpdater.LastUpdateMessage != null) Toast.Show(GameUpdater.LastUpdateMessage);
+			}
+			catch (Exception e)
+			{
+				Debug.LogException(e);
+				LoadMainMenu();
+			}
+		}
+
+		// Once the project has been open for a moment without any problems, remember it for the next time
+		static void UpdateLastProject()
+		{
+			const int minFrames = 30;
+			framesSinceProjectOpened++;
+			if (framesSinceProjectOpened == minFrames) SetLastProject(ActiveProject.description.ProjectName);
+		}
+
+		public static void SaveShortcuts()
+		{
+			ActiveAppSettings.Shortcuts = CommandKeys.GetChanges();
+			Saver.SaveAppSettings(ActiveAppSettings);
+		}
+
+		public static void SetLastProject(string projectName)
+		{
+			if (ActiveAppSettings.LastProject == projectName) return;
+			ActiveAppSettings.LastProject = projectName;
+			Saver.SaveAppSettings(ActiveAppSettings);
 		}
 
 		public static void LoadMainMenu()
@@ -69,7 +116,10 @@ namespace DLS.Game
 			if (Loader.ProjectExists(projectName)) ActiveProject = LoadProject(projectName);
 			else ActiveProject = CreateProject(projectName);
 
-			ActiveProject.LoadDevChipOrCreateNewIfDoesntExist(startupChipName);
+			if (string.IsNullOrEmpty(startupChipName) && !ActiveAppSettings.DisableResume) ActiveProject.OpenChipsFromLastTime();
+			else ActiveProject.LoadDevChipOrCreateNewIfDoesntExist(startupChipName);
+
+			framesSinceProjectOpened = 0;
 			ActiveProject.audioState = audioState; // (must be set before starting, since it's used by the simulation thread)
 			ActiveProject.StartSimulation();
 			UIDrawer.SetActiveMenu(UIDrawer.MenuType.None);

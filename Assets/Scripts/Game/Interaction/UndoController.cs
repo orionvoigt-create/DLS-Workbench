@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using DLS.Description;
 using DLS.SaveSystem;
+using DLS.Simulation;
 using UnityEngine;
 
 namespace DLS.Game
@@ -52,6 +53,16 @@ namespace DLS.Game
 			RecordPropertyChanges();
 		}
 
+		// The parts of this chip have been updated (since the chips that they were made from have changed).
+		// This isn't something that can be undone, but earlier actions still can (unless they refer to something that no longer exists).
+		public void NotifyChangedFromOutside(Action change, bool canStillUndo)
+		{
+			RecordPropertyChanges();
+			change();
+			if (!canStillUndo) Clear();
+			IgnorePropertyChanges();
+		}
+
 		public void Clear()
 		{
 			undoHistory.Clear();
@@ -82,6 +93,24 @@ namespace DLS.Game
 			UndoRedo(action, false);
 		}
 
+		// Make any kind of change to the chip, and record it as a single step
+		public void RecordChange(Action change) => RecordChange(change, null);
+
+		// Change the chip to the given state. Parts that have moved into another chip (or out of it) can keep what's stored in them.
+		public void ChangeState(ChipState state, PartLink[] links) => RecordChange(() => devChip.ApplyState(state, links), links);
+
+		void RecordChange(Action change, PartLink[] links)
+		{
+			RecordPropertyChanges();
+			ChipState before = new(devChip);
+			long contentHashBefore = ChipContentHash.Calculate(devChip);
+
+			change();
+
+			if (ChipContentHash.Calculate(devChip) != contentHashBefore) AddToHistory(new ChipStateAction { before = before, after = new ChipState(devChip), links = links });
+			IgnorePropertyChanges();
+		}
+
 		public void RecordAddWire(WireInstance wire) => RecordAddOrDeleteWire(wire, false);
 
 		public void RecordDeleteWire(WireInstance wire) => RecordAddOrDeleteWire(wire, true);
@@ -107,14 +136,15 @@ namespace DLS.Game
 		}
 
 
-		public void RecordMoveElements(List<IMoveable> movedElements)
+		public void RecordMoveElements(List<IMoveable> movedElements, Dictionary<int, (WireInstance.ShapeState before, WireInstance.ShapeState after)> wireChanges)
 		{
 			int count = movedElements.Count;
 			MoveUndoAction moveUndoAction = new()
 			{
 				subChipIDs = new int[count],
 				originalPositions = new Vector2[count],
-				newPositions = new Vector2[count]
+				newPositions = new Vector2[count],
+				wireChanges = wireChanges
 			};
 
 			// Selected elements
@@ -126,15 +156,10 @@ namespace DLS.Game
 				moveUndoAction.newPositions[i] = element.Position;
 			}
 
-			// Wire move offsets
-			int wireCount = devChip.Wires.Count;
-			moveUndoAction.wireMoveOffsets = new Vector2[wireCount];
-			for (int i = 0; i < wireCount; i++)
-			{
-				moveUndoAction.wireMoveOffsets[i] = devChip.Wires[i].MoveOffset;
-			}
 
-			RecordUndoAction(moveUndoAction);
+			// (wires have already been changed at this point, so don't look for any other changes to them)
+			AddToHistory(moveUndoAction);
+			IgnorePropertyChanges();
 		}
 
 		public void RecordDeleteElements(List<IMoveable> deletedElements)
@@ -152,6 +177,7 @@ namespace DLS.Game
 		{
 			List<SubChipInstance> subchips = elements.OfType<SubChipInstance>().ToList();
 			DevPinInstance[] devPins = elements.OfType<DevPinInstance>().ToArray();
+			NoteInstance[] notes = elements.OfType<NoteInstance>().ToArray();
 
 			// When deleting elements, store full state of ALL wires, not just those affected by the deletion.
 			// This is because other wires may be connected to the deleted wires (in which case their points are modified),
@@ -175,6 +201,7 @@ namespace DLS.Game
 				subchipDescriptions = subchips.Select(DescriptionCreator.CreateSubChipDescription).ToArray(),
 				pinDescriptions = devPins.Select(DescriptionCreator.CreatePinDescription).ToArray(),
 				pinInInputFlags = devPins.Select(p => p.IsInputPin).ToArray(),
+				noteDescriptions = notes.Select(n => n.CreateDescription()).ToArray(),
 				wireStateBeforeDelete = wireState,
 				elementOrderBeforeDelete = delete ? devChip.GetElementOrder() : null,
 				isDeleteAction = delete
@@ -183,8 +210,8 @@ namespace DLS.Game
 			RecordUndoAction(deleteAction);
 		}
 
-		// Replace subchip with a different chip, and connect its wires to the pins of the new one
-		public void ReplaceSubChip(SubChipInstance subChip, ChipDescription newChip)
+		// Replace subchip with a different chip, and connect its wires to the pins of the new one (returns the ID of the new subchip)
+		public int ReplaceSubChip(SubChipInstance subChip, ChipDescription newChip)
 		{
 			Dictionary<int, int> newPinIDs = ChipReplaceHelper.MatchPins(subChip.Description, newChip);
 			SubChipDescription newSubChip = ChipReplaceHelper.CreateReplacement(subChip, newChip, newPinIDs, devChip);
@@ -208,6 +235,7 @@ namespace DLS.Game
 
 			RecordUndoAction(action);
 			UndoRedo(action, false);
+			return newSubChip.ID;
 		}
 
 		static FullWireState CreateFullWireState(DevChipInstance devChip, HashSet<WireInstance> wiresThatWillBeDeleted)
@@ -275,6 +303,10 @@ namespace DLS.Game
 				{
 					replaceSubChip.Trigger(undo, devChip);
 				}
+				else if (action is ChipStateAction chipState)
+				{
+					chipState.Trigger(undo, devChip);
+				}
 
 				if (!undo) action.propertyChanges?.Apply(devChip, false, hasOnlyPropertyChanges);
 			}
@@ -292,7 +324,7 @@ namespace DLS.Game
 			public int[] subChipIDs;
 			public Vector2[] originalPositions;
 			public Vector2[] newPositions;
-			public Vector2[] wireMoveOffsets;
+			public Dictionary<int, (WireInstance.ShapeState before, WireInstance.ShapeState after)> wireChanges;
 
 
 			public void Trigger(bool undo, DevChipInstance devChip)
@@ -305,10 +337,9 @@ namespace DLS.Game
 					Project.ActiveProject.controller.Select(element, true);
 				}
 
-				for (int i = 0; i < devChip.Wires.Count; i++)
+				foreach ((int wireIndex, (WireInstance.ShapeState before, WireInstance.ShapeState after)) in wireChanges)
 				{
-					devChip.Wires[i].MoveOffset = wireMoveOffsets[i] * (undo ? -1 : 1);
-					devChip.Wires[i].ApplyMoveOffset();
+					devChip.Wires[wireIndex].ApplyShapeState(undo ? before : after);
 				}
 			}
 		}
@@ -372,6 +403,7 @@ namespace DLS.Game
 
 			public PinDescription[] pinDescriptions;
 			public bool[] pinInInputFlags;
+			public NoteDescription[] noteDescriptions;
 			public FullWireState wireStateBeforeDelete;
 			public int[] elementOrderBeforeDelete;
 
@@ -418,6 +450,18 @@ namespace DLS.Game
 					}
 				}
 
+				// ---- Handle notes ----
+				foreach (NoteDescription noteDescription in noteDescriptions)
+				{
+					if (addElement)
+					{
+						NoteInstance note = new(noteDescription);
+						devChip.AddNote(note);
+						Project.ActiveProject.controller.Select(note, true);
+					}
+					else devChip.DeleteElement(devChip.GetNotes().First(n => n.ID == noteDescription.ID));
+				}
+
 				if (addElement && elementOrderBeforeDelete != null) devChip.SetElementOrder(elementOrderBeforeDelete);
 
 				if (addElement && wireStateBeforeDelete != null)
@@ -448,6 +492,18 @@ namespace DLS.Game
 				if (undo) devChip.SetElementOrder(oldElementOrder);
 
 				(undo ? oldWires : newWires).Restore(devChip);
+			}
+		}
+
+		class ChipStateAction : UndoAction
+		{
+			public ChipState before;
+			public ChipState after;
+			public PartLink[] links; // (may be null)
+
+			public void Trigger(bool undo, DevChipInstance devChip)
+			{
+				foreach (IMoveable element in devChip.ApplyState(undo ? before : after, links)) Project.ActiveProject.controller.Select(element, true);
 			}
 		}
 

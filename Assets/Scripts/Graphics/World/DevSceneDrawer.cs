@@ -19,6 +19,8 @@ namespace DLS.Graphics
 		public const int DisplayOffState = 0;
 		public const int DisplayOnState = 1;
 		public const int DisplayHighlightState = 2;
+		const float SevenSegmentHeightAspect = 1.75f;
+		static readonly Color SelectedPinCol = new(1, 0.8f, 0.2f);
 
 		static readonly string[] BitNumbers = { "0", "1", "2", "3", "4", "5", "6", "7" };
 		static readonly Color UnnamedBitCol = new(1, 1, 1, 0.4f);
@@ -28,10 +30,11 @@ namespace DLS.Graphics
 
 		// State
 		static ChipInteractionController controller;
-		static bool canEditViewedChip;
+		static bool playerControlsInputs;
 		static bool fadeSmallText;
 		static SignalNames signalNames; // (null when not drawing the active scene)
 		static Bounds2D visibleWorldBounds;
+		static Vector2? sidewaysDisplayCentre; // if this is set, then displays are drawn turned by 90 degrees around this point
 		static List<WireCrossings.Hop> wireHops; // places where the wire that's currently being drawn goes over others (null if none)
 
 		public static void DrawActiveScene()
@@ -48,8 +51,9 @@ namespace DLS.Graphics
 			WorldDrawer.DrawGridIfActive(ActiveTheme.GridCol);
 
 			controller = Project.ActiveProject.controller;
-			canEditViewedChip = Project.ActiveProject.CanEditViewedChip;
+			playerControlsInputs = !Project.ActiveProject.IsLookingInside;
 
+			NoteDrawer.DrawNotes(controller);
 			DrawWires();
 			DrawWireEditPoints(controller.wireToEdit);
 			DrawWireLabels();
@@ -70,6 +74,9 @@ namespace DLS.Graphics
 				DrawPin(InteractionState.PinUnderMouse);
 			}
 
+			if (controller.IsCreatingMultipleWires) DrawMultipleWiresPreview();
+			FindHighlight.Draw();
+
 			// Draw selection box
 			if (controller.IsCreatingSelectionBox)
 			{
@@ -84,7 +91,7 @@ namespace DLS.Graphics
 			// Create list of wires sorted by draw order
 			orderedWires.Clear();
 			orderedWires.AddRange(chip.Wires);
-			if (controller.WireToPlace != null) orderedWires.Add(controller.WireToPlace);
+			if (controller.WireToPlace != null && !controller.IsCreatingMultipleWires) orderedWires.Add(controller.WireToPlace);
 
 			foreach (WireInstance wire in orderedWires)
 			{
@@ -124,6 +131,30 @@ namespace DLS.Graphics
 			foreach (WireInstance wire in controller.DuplicatedWires)
 			{
 				DrawWire(wire);
+			}
+		}
+
+		// While connecting multiple pins at once, show which of them belong together
+		static void DrawMultipleWiresPreview()
+		{
+			const float thickness = 0.03f;
+			List<(PinInstance from, PinInstance to)> connections = controller.GetMultipleWireConnections();
+
+			foreach (PinInstance pin in controller.SelectedPins)
+			{
+				(PinInstance from, PinInstance to) connection = connections.Find(c => c.from == pin);
+
+				if (connection.to != null)
+				{
+					Draw.Line(pin.GetWorldPos(), connection.to.GetWorldPos(), thickness, SelectedPinCol);
+					Draw.Point(connection.to.GetWorldPos(), PinRadius, SelectedPinCol);
+				}
+				else if (connections.Count == 0)
+				{
+					// Not over another pin yet
+					Vector2 offset = pin.GetWorldPos() - controller.WireToPlace.FirstPin.GetWorldPos();
+					Draw.Line(pin.GetWorldPos(), InputHelper.MousePosWorld + offset, thickness, new Color(SelectedPinCol.r, SelectedPinCol.g, SelectedPinCol.b, 0.4f));
+				}
 			}
 		}
 
@@ -381,7 +412,7 @@ namespace DLS.Graphics
 						DrawSubchipDisplays(subchip, sim);
 					}
 
-					if (element.IsSelected)
+					if (element.IsSelected && element is not NoteInstance)
 					{
 						Color boxCol = ActiveTheme.SelectionBoxCol;
 						if (controller.IsMovingSelection)
@@ -519,13 +550,14 @@ namespace DLS.Graphics
 		{
 			PinInstance[] legs = SignalNames.GetLegs(chip);
 			int bitsPerLeg = (int)legs[0].bitCount;
-			float nameLength = chip.Size.x * 0.56f;
+			float nameLength = chip.Description.Size.x * 0.56f;
+			bool isVertical = !legs[0].IsOnVerticalEdge;
 
 			for (int i = 0; i < legs.Length; i++)
 			{
 				PinInstance leg = legs[i];
 				Vector2 pos = leg.GetWorldPos() - leg.ForwardDir * (ChipOutlineWidth / 2 - SubChipPinInset + OnChipPinLabelPadding);
-				Anchor anchor = leg.Side == PinSide.Left ? Anchor.TextCentreLeft : Anchor.TextCentreRight;
+				Anchor anchor = leg.Side is PinSide.Left or PinSide.Bottom ? Anchor.TextCentreLeft : Anchor.TextCentreRight;
 
 				string name = signalNames?.GetLegName(leg);
 				Color nameCol = col;
@@ -537,13 +569,14 @@ namespace DLS.Graphics
 					nameCol = UnnamedBitCol;
 				}
 
-				DrawSmallText(name, FontSizeOnChipPinLabel, pos, anchor, nameCol, false, nameLength);
+				DrawSmallText(name, FontSizeOnChipPinLabel, pos, anchor, nameCol, isVertical, nameLength);
 			}
 
 			// Name of the chip goes on the other side ("8-1BIT" is shortened to "8-1")
 			string chipName = chip.Description.Name.Replace("BIT", string.Empty);
-			float sideX = legs[0].Side == PinSide.Left ? 1 : -1;
-			Draw.Text(FontBold, chipName, FontSizePinLabel, chip.Position + Vector2.right * (sideX * chip.Size.x * 0.29f), Anchor.TextCentre, col);
+			Vector2 namePos = chip.Position - legs[0].ForwardDir * (chip.Description.Size.x * 0.29f);
+			if (isVertical) Draw.TextVertical(FontBold, chipName, FontSizePinLabel, namePos, Anchor.TextCentre, col);
+			else Draw.Text(FontBold, chipName, FontSizePinLabel, namePos, Anchor.TextCentre, col);
 		}
 
 		public static void DrawSubChipLabel(SubChipInstance chip)
@@ -604,6 +637,7 @@ namespace DLS.Graphics
 			ChipDescription desc = subchip.Description;
 			Color chipCol = desc.Colour;
 			Vector2 pos = subchip.Position;
+			Vector2 size = subchip.Size;
 			bool isKeyChip = subchip.ChipType == ChipType.Key;
 
 			if (isKeyChip)
@@ -630,11 +664,11 @@ namespace DLS.Graphics
 
 
 			// Draw outline and body
-			Draw.Quad(pos, desc.Size + Vector2.one * ChipOutlineWidth, outlineCol);
-			Draw.Quad(pos, desc.Size, chipCol);
+			Draw.Quad(pos, size + Vector2.one * ChipOutlineWidth, outlineCol);
+			Draw.Quad(pos, size, chipCol);
 
 			// Mouse over detection
-			if (InputHelper.MouseInsideBounds_World(pos, desc.Size))
+			if (InputHelper.MouseInsideBounds_World(pos, size))
 			{
 				// If mouse is over one of this chip's pins, then prioritize keeping the pin highlighted (so interaction is not too fiddly)
 				if (InteractionState.PinUnderMouse == null || InteractionState.PinUnderMouse.parent != subchip)
@@ -668,28 +702,57 @@ namespace DLS.Graphics
 					displayName = subchip.Description.Name;
 				}
 
+				// Use vertical text if the chip is turned sideways and has become too narrow for its name
 				bool nameCentre = desc.NameLocation == NameDisplayLocation.Centre || isKeyChip;
+				bool isVertical = false;
+
+				if (subchip.Orientation.IsSideways)
+				{
+					Vector2 nameSize = CalculateChipNameBounds(displayName);
+					isVertical = !nameCentre || nameSize.x > nameRegionSize.x || nameSize.y > nameRegionSize.y;
+					if (isVertical) displayName = displayName == subchip.MultiLineName ? desc.Name : displayName;
+				}
+
 				Anchor textAnchor = nameCentre ? Anchor.TextCentre : Anchor.CentreTop;
 				Vector2 textPos = nameCentre ? nameRegionCentre : nameRegionCentre + Vector2.up * (nameRegionSize.y / 2 - GridSize / 2);
+				bool isTopTurned = !nameCentre && subchip.Orientation.Turns != 0;
+
+				if (isTopTurned)
+				{
+					// The top of the chip is on a different side now
+					Vector2 topDir = subchip.Orientation.Apply(Vector2.up);
+					float textHeight = CalculateChipNameBounds(displayName).y;
+					float distance = Mathf.Abs(Vector2.Dot(nameRegionSize, topDir)) / 2 - GridSize / 2 - textHeight / 2;
+					textAnchor = Anchor.TextCentre;
+					textPos = nameRegionCentre + topDir * distance;
+
+					if (!hasOnChipPinLabels)
+					{
+						float edgeDistance = Mathf.Abs(Vector2.Dot(size, topDir)) / 2;
+						float bandWidth = (edgeDistance - Vector2.Dot(textPos - pos, topDir)) * 2;
+						Vector2 bandSize = topDir.x != 0 ? new Vector2(bandWidth, size.y) : new Vector2(size.x, bandWidth);
+						Draw.Quad(pos + topDir * (edgeDistance - bandWidth / 2), bandSize, GetChipDisplayBorderCol(chipCol));
+					}
+				}
 
 				// Draw background band behind text if placed at top (so it doesn't look out of place..)
-				if (desc.NameLocation == NameDisplayLocation.Top && !hasOnChipPinLabels)
+				if (desc.NameLocation == NameDisplayLocation.Top && !hasOnChipPinLabels && !isTopTurned)
 				{
 					Color bgBandCol = GetChipDisplayBorderCol(chipCol);
-					Vector2 topLeft = pos + new Vector2(-desc.Size.x / 2, desc.Size.y / 2);
+					Vector2 topLeft = pos + new Vector2(-size.x / 2, size.y / 2);
 					TextRenderer.BoundingBox textBounds = Draw.CalculateTextBounds(displayName, FontBold, FontSizeChipName, textPos, textAnchor);
 					float h = (topLeft.y - textBounds.Centre.y) * 2;
 
-					Vector2 s = new(desc.Size.x, h);
+					Vector2 s = new(size.x, h);
 					Vector2 c = topLeft + new Vector2(s.x, -s.y) / 2;
 					Draw.Quad(c, s, bgBandCol);
 				}
 
 				// Names of built-in chips may have to be shrunk to make space for the names of their pins (others are always large enough)
 				float fontSize = FontSizeChipName;
-				float maxNameWidth = nameRegionSize.x - 0.06f;
+				float maxNameWidth = (isVertical ? nameRegionSize.y : nameRegionSize.x) - 0.06f;
 				string setting = BuiltinSettingText.Get(subchip);
-				bool isSettingBelowName = setting != null && desc.Size.y < GridSize * 4;
+				bool isSettingBelowName = setting != null && Mathf.Min(size.x, size.y) < GridSize * 4;
 				if (isSettingBelowName) fontSize = FontSizeOnChipPinLabel;
 
 				if (subchip.ChipType != ChipType.Custom)
@@ -700,25 +763,39 @@ namespace DLS.Graphics
 
 				if (isSettingBelowName)
 				{
-					textPos += Vector2.up * (desc.Size.y * 0.17f);
-					DrawSmallText(setting, FontSizeChipSetting, textPos + Vector2.down * (desc.Size.y * 0.4f), Anchor.TextCentre, ActiveTheme.PinTagNumberCol, false, maxNameWidth);
+					Vector2 textUpDir = isVertical ? Vector2.left : Vector2.up;
+					float textSpace = isVertical ? size.x : size.y;
+					textPos += textUpDir * (textSpace * 0.17f);
+					DrawSmallText(setting, FontSizeChipSetting, textPos - textUpDir * (textSpace * 0.4f), Anchor.TextCentre, ActiveTheme.PinTagNumberCol, isVertical, maxNameWidth);
 				}
 				else if (setting != null)
 				{
-					DrawSmallText(setting, FontSizeChipSetting, pos + Vector2.down * (desc.Size.y / 2 - GridSize), Anchor.TextCentre, ActiveTheme.PinTagNumberCol, false, desc.Size.x - GridSize);
+					DrawSmallText(setting, FontSizeChipSetting, pos + Vector2.down * (size.y / 2 - GridSize), Anchor.TextCentre, ActiveTheme.PinTagNumberCol, false, size.x - GridSize);
 				}
 
-				Draw.Text(FontBold, displayName, fontSize, textPos, textAnchor, nameTextCol, ChipNameLineSpacing);
+				if (isVertical) Draw.TextVertical(FontBold, displayName, fontSize, textPos, Anchor.TextCentre, nameTextCol);
+				else Draw.Text(FontBold, displayName, fontSize, textPos, textAnchor, nameTextCol, ChipNameLineSpacing);
 			}
 		}
 
 		public static void DrawSubchipDisplays(SubChipInstance subchip, SimChip sim = null, bool outOfBoundsDisplay = false)
 		{
+			if (subchip.Displays.Count == 0) return;
 			Bounds2D subchipMask = Bounds2D.CreateFromCentreAndSize(subchip.Position, subchip.Size);
 
 			Span<Bounds2D> allBounds = outOfBoundsDisplay ? stackalloc Bounds2D[subchip.Displays.Count] : null;
 
 			(Vector2 displayOffset, float displayScale) = GetBuiltinDisplayTransform(subchip);
+
+			// When a chip is turned or mirrored, the displays move along as a group, but stay readable (either upright, or from bottom to top)
+			if (!subchip.Orientation.IsDefault)
+			{
+				Bounds2D group = Bounds2D.CreateEmpty();
+				foreach (DisplayInstance display in subchip.Displays) group = Bounds2D.Grow(group, CalculateDisplayBounds(display, displayOffset, displayScale));
+				Vector2 groupCentre = subchip.Orientation.Apply(group.Centre);
+				displayOffset += groupCentre - group.Centre;
+				if (subchip.Orientation.IsSideways) sidewaysDisplayCentre = subchip.Position + groupCentre;
+			}
 
 			using (Draw.BeginMaskScope(subchipMask.Min, subchipMask.Max))
 			{
@@ -730,6 +807,8 @@ namespace DLS.Graphics
 					if (outOfBoundsDisplay) allBounds[i] = bounds;
 				}
 			}
+
+			sidewaysDisplayCentre = null;
 
 			if (outOfBoundsDisplay)
 			{
@@ -751,11 +830,40 @@ namespace DLS.Graphics
 			if (subchip.ChipType == ChipType.Custom || !subchip.HasPrintedPinNames || subchip.Displays.Count == 0) return (Vector2.zero, 1);
 
 			const float border = GridSize * 0.5f;
-			float left = Mathf.Max(border, subchip.LabelInsets.Left);
-			float right = Mathf.Max(border, subchip.LabelInsets.Right);
-			float scale = Mathf.Min(1, (subchip.Size.x - left - right) / subchip.Displays[0].Desc.Scale);
+			float left = Mathf.Max(border, subchip.UnturnedLabelInsets.Left);
+			float right = Mathf.Max(border, subchip.UnturnedLabelInsets.Right);
+			float scale = Mathf.Min(1, (subchip.Description.Size.x - left - right) / subchip.Displays[0].Desc.Scale);
 			return (Vector2.right * ((left - right) / 2), scale);
 		}
+
+		static Bounds2D CalculateDisplayBounds(DisplayInstance display, Vector2 posParent, float parentScale)
+		{
+			Vector2 pos = posParent + display.Desc.Position * parentScale;
+			float scale = display.Desc.Scale * parentScale;
+
+			if (display.DisplayType is ChipType.Custom)
+			{
+				Bounds2D bounds = Bounds2D.CreateEmpty();
+				foreach (DisplayInstance child in display.ChildDisplays) bounds = Bounds2D.Grow(bounds, CalculateDisplayBounds(child, pos, scale));
+				return bounds;
+			}
+
+			float height = display.DisplayType is ChipType.SevenSegmentDisplay ? SevenSegmentHeightAspect : 1;
+			return Bounds2D.CreateFromCentreAndSize(pos, new Vector2(scale, scale * height));
+		}
+
+		// ---- Drawing of displays that may be turned sideways ----
+		static Vector2 TurnDisplayPoint(Vector2 point)
+		{
+			if (sidewaysDisplayCentre == null) return point;
+			Vector2 offset = point - sidewaysDisplayCentre.Value;
+			return sidewaysDisplayCentre.Value + new Vector2(-offset.y, offset.x);
+		}
+
+		static Vector2 TurnDisplaySize(Vector2 size) => sidewaysDisplayCentre == null ? size : new Vector2(size.y, size.x);
+		static Bounds2D CreateDisplayBounds(Vector2 centre, Vector2 size) => Bounds2D.CreateFromCentreAndSize(TurnDisplayPoint(centre), TurnDisplaySize(size));
+		static void DrawDisplayQuad(Vector2 centre, Vector2 size, Color col) => Draw.Quad(TurnDisplayPoint(centre), TurnDisplaySize(size), col);
+		static void DrawDisplayDiamond(Vector2 centre, Vector2 size, Color col) => Draw.Diamond(TurnDisplayPoint(centre), TurnDisplaySize(size), col);
 
 		public static Bounds2D DrawDisplayWithBackground(DisplayInstance display, Vector2 pos, SubChipInstance rootChip, SimChip sim = null, float scale = 1)
 		{
@@ -848,7 +956,7 @@ namespace DLS.Graphics
 			const float borderFrac = 0.95f;
 			const float pixelSizeT = 0.925f;
 			// Draw background
-			Draw.Quad(centre, Vector2.one * scale, Color.black);
+			DrawDisplayQuad(centre, Vector2.one * scale, Color.black);
 			float size = scale * borderFrac;
 
 			bool useSim = simSource != null;
@@ -873,11 +981,11 @@ namespace DLS.Graphics
 					}
 
 					Vector2 pos = bottomLeft + Vector2.one * pixelSize / 2 + Vector2.right * (pixelSize * x) + Vector2.up * (pixelSize * y);
-					Draw.Quad(pos, pixelDrawSize, col);
+					DrawDisplayQuad(pos, pixelDrawSize, col);
 				}
 			}
 
-			return Bounds2D.CreateFromCentreAndSize(centre, Vector2.one * scale);
+			return CreateDisplayBounds(centre, Vector2.one * scale);
 
 			float Unpack4BitColChannel(uint raw)
 			{
@@ -891,7 +999,7 @@ namespace DLS.Graphics
 			const float borderFrac = 0.95f;
 			const float pixelSizeT = 0.925f;
 			// Draw background
-			Draw.Quad(centre, Vector2.one * scale, Color.black);
+			DrawDisplayQuad(centre, Vector2.one * scale, Color.black);
 			float size = scale * borderFrac;
 
 			bool useSim = simSource != null;
@@ -915,22 +1023,21 @@ namespace DLS.Graphics
 					}
 
 					Vector2 pos = bottomLeft + Vector2.one * pixelSize / 2 + Vector2.right * (pixelSize * x) + Vector2.up * (pixelSize * y);
-					Draw.Point(pos, pixelDrawSize.x / 2, col);
+					Draw.Point(TurnDisplayPoint(pos), pixelDrawSize.x / 2, col);
 				}
 			}
 
-			return Bounds2D.CreateFromCentreAndSize(centre, Vector2.one * scale);
+			return CreateDisplayBounds(centre, Vector2.one * scale);
 		}
 
 		public static Bounds2D DrawDisplay_SevenSegment(Vector2 centre, float scale, int A, int B, int C, int D, int E, int F, int G)
 		{
-			const float targetHeightAspect = 1.75f;
 			const float segmentThicknessFac = 0.165f;
 			const float segmentVerticalSpacingFac = 0.07f;
 			const float displayInsetFac = 0.2f;
 
 			float boundsWidth = scale;
-			float boundsHeight = boundsWidth * targetHeightAspect;
+			float boundsHeight = boundsWidth * SevenSegmentHeightAspect;
 			float segmentThickness = scale * segmentThicknessFac;
 
 			// Width of horizontal segments
@@ -949,20 +1056,20 @@ namespace DLS.Graphics
 
 			// Draw bounds
 			Vector2 boundsSize = new(boundsWidth, boundsHeight);
-			Draw.Quad(centre, boundsSize, Color.black);
+			DrawDisplayQuad(centre, boundsSize, Color.black);
 
 			// Draw horizontal segments
-			Draw.Diamond(centre, new Vector2(segmentWidth, segmentThickness), cols[G]); // mid
-			Draw.Diamond(centre + Vector2.up * segmentRegionHeight / 2, segmentSizeHorizontal, cols[A]); // top
-			Draw.Diamond(centre - Vector2.up * segmentRegionHeight / 2, segmentSizeHorizontal, cols[D]); // bottom
+			DrawDisplayDiamond(centre, new Vector2(segmentWidth, segmentThickness), cols[G]); // mid
+			DrawDisplayDiamond(centre + Vector2.up * segmentRegionHeight / 2, segmentSizeHorizontal, cols[A]); // top
+			DrawDisplayDiamond(centre - Vector2.up * segmentRegionHeight / 2, segmentSizeHorizontal, cols[D]); // bottom
 
 			// Draw vertical segments
-			Draw.Diamond(centre - offsetX + offsetY, segmentSizeVertical, cols[F]); // left top
-			Draw.Diamond(centre - offsetX - offsetY, segmentSizeVertical, cols[E]); // left bottom
-			Draw.Diamond(centre + offsetX + offsetY, segmentSizeVertical, cols[B]); // right top
-			Draw.Diamond(centre + offsetX - offsetY, segmentSizeVertical, cols[C]); // right bottom
+			DrawDisplayDiamond(centre - offsetX + offsetY, segmentSizeVertical, cols[F]); // left top
+			DrawDisplayDiamond(centre - offsetX - offsetY, segmentSizeVertical, cols[E]); // left bottom
+			DrawDisplayDiamond(centre + offsetX + offsetY, segmentSizeVertical, cols[B]); // right top
+			DrawDisplayDiamond(centre + offsetX - offsetY, segmentSizeVertical, cols[C]); // right bottom
 
-			return Bounds2D.CreateFromCentreAndSize(centre, boundsSize);
+			return CreateDisplayBounds(centre, boundsSize);
 		}
 
 		public static Bounds2D DrawDisplay_LED(Vector2 centre, float scale, Color col)
@@ -970,10 +1077,10 @@ namespace DLS.Graphics
 			const float pixelSizeT = 0.975f;
 			Vector2 pixelDrawSize = Vector2.one * (scale * pixelSizeT);
 			
-			Draw.Quad(centre, Vector2.one * scale, Color.black);
-			Draw.Quad(centre, pixelDrawSize, col);
+			DrawDisplayQuad(centre, Vector2.one * scale, Color.black);
+			DrawDisplayQuad(centre, pixelDrawSize, col);
 			
-			return Bounds2D.CreateFromCentreAndSize(centre, Vector2.one * scale);
+			return CreateDisplayBounds(centre, Vector2.one * scale);
 		}
 
 		public static void DrawDevPin(DevPinInstance devPin)
@@ -997,7 +1104,7 @@ namespace DLS.Graphics
 			// Toggle state on mouse down
 			bool mouseOverStateIndicator = devPin.PointIsInStateIndicatorBounds(InputHelper.MousePosWorld);
 			bool interactingWithStateDisplay = mouseOverStateIndicator && devPin.IsInputPin && controller.CanInteractWithPinStateDisplay;
-			Color stateCol = devPin.Pin.GetStateCol(0, interactingWithStateDisplay, canEditViewedChip);
+			Color stateCol = devPin.Pin.GetStateCol(0, interactingWithStateDisplay, playerControlsInputs);
 
 			// Highlight on hover and toggle on mouse down
 			if (interactingWithStateDisplay)
@@ -1062,7 +1169,7 @@ namespace DLS.Graphics
 					// Highlight on hover, toggle on press
 					bool mouseOverStateToggle = InputHelper.MouseInsideBounds_World(pos, squareDisplaySize);
 					bool isInteractingWithStateDisplay = mouseOverStateToggle && isInteractable;
-					Color stateCol = devPin.Pin.GetStateCol(currBitIndex, isInteractingWithStateDisplay, canEditViewedChip);
+					Color stateCol = devPin.Pin.GetStateCol(currBitIndex, isInteractingWithStateDisplay, playerControlsInputs);
 
 					if (isInteractingWithStateDisplay)
 					{
@@ -1108,7 +1215,7 @@ namespace DLS.Graphics
 		// Show whether the player is currently sending to a two-way pin, or receiving from it (click to change)
 		static void DrawDirectionArrow(DevPinInstance devPin)
 		{
-			bool isSending = canEditViewedChip && devPin.Pin.IsPlayerSending;
+			bool isSending = playerControlsInputs && devPin.Pin.IsPlayerSending;
 			bool isHovering = controller.CanInteractWithPinStateDisplay && devPin.PointIsOnDirectionArrow(InputHelper.MousePosWorld);
 
 			if (isHovering)
@@ -1314,6 +1421,8 @@ namespace DLS.Graphics
 			bool canInteract = controller.CanInteractWithPin;
 
 			Color pinCol = mouseOverPin && canInteract ? ActiveTheme.PinHighlightCol : ActiveTheme.PinCol;
+			if (controller.SelectedPins.Contains(pin)) pinCol = SelectedPinCol;
+
 			// If hovering over pin while creating a wire, colour should indicate whether it is a valid connection
 			if (mouseOverPin && canInteract && controller.IsCreatingWire && !controller.CanCompleteWireConnection(pin))
 			{
@@ -1337,6 +1446,8 @@ namespace DLS.Graphics
 			bool canInteract = controller.CanInteractWithPin;
 
 			Color pinCol = mouseOverPin && canInteract ? ActiveTheme.PinHighlightCol : ActiveTheme.PinCol;
+			if (controller.SelectedPins.Contains(pin)) pinCol = SelectedPinCol;
+
 			// If hovering over pin while creating a wire, colour should indicate whether it is a valid connection
 			if (mouseOverPin && canInteract && controller.IsCreatingWire && !controller.CanCompleteWireConnection(pin))
 			{

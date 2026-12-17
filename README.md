@@ -43,6 +43,12 @@ From version 1.2.0, the main menu tells you when there's a new version and can i
 ![The library, showing the pinout of a 4-bit counter](docs/images/library.png)
 
 ### Building circuits
+- **Several open chips, with a tab for each.** The game starts where you left off.
+- **Copy and paste between chips, turn and mirror parts, line them up, and tidy their wires.**
+- **Connect eight pins with one drag.**
+- **Make a chip out of the parts you've selected**, unpack a chip into its parts, or change it while looking inside.
+- **Notes, coloured areas, a minimap, and a search** for large chips.
+- **Your own keyboard shortcuts.** [How all of this works](docs/editing.md)
 - **Wires tell you what they carry**: labels, values, and a list of everything a wire is connected to. [More about this](docs/names-and-wires.md)
 - **Push buttons, ALWAYS 1 and ALWAYS 0**, and a cross for pins that you leave empty on purpose.
 - **Speed bar**: run, pause, change the speed, or run one tick of the clock at a time.

@@ -1,3 +1,4 @@
+using System;
 using DLS.Description;
 using DLS.Game;
 using DLS.SaveSystem;
@@ -61,7 +62,11 @@ namespace DLS.Graphics
 				if (button == 0 || KeyboardShortcuts.CancelShortcutTriggered) ChipLibraryMenu.OpenAtChip(chipName);
 				else if (button == 1 || (KeyboardShortcuts.ConfirmShortcutTriggered && selectedChip != null))
 				{
-					if (Project.ActiveProject.ActiveChipHasUnsavedChanges()) UnsavedChangesPopup.OpenPopup(OpenSelectedIfConfirmed);
+					// This replaces what's currently open if the chip already has a tab
+					Project project = Project.ActiveProject;
+					ChipTab tab = project.FindTab(chipName);
+					DevChipInstance[] unsavedChips = tab == null ? Array.Empty<DevChipInstance>() : project.GetUnsavedChips(tab);
+					if (unsavedChips.Length > 0) UnsavedChangesPopup.OpenPopup(unsavedChips, OpenSelectedIfConfirmed);
 					else OpenSelectedIfConfirmed(true);
 				}
 			}

@@ -15,6 +15,7 @@ namespace DLS.Game
 		Bounds2D SelectionBoundingBox { get; }
 		Bounds2D BoundingBox { get; }
 		int ID { get; }
+		bool IsObstacle { get; } // if false, then other things can be on top of it
 
 		public bool ShouldBeIncludedInSelectionBox(Vector2 selectionCentre, Vector2 selectionSize);
 	}

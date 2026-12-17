@@ -17,6 +17,7 @@ namespace DLS.Game
 
 				if (element is DevPinInstance devPin) devPin.AddToHash(ref hasher);
 				else if (element is SubChipInstance subChip) subChip.AddToHash(ref hasher);
+				else if (element is NoteInstance note) note.AddToHash(ref hasher);
 			}
 
 			foreach (WireInstance wire in chip.Wires)
@@ -69,6 +70,14 @@ namespace DLS.Game
 			{
 				Add(x.x.GetHashCode());
 				Add(x.y.GetHashCode());
+			}
+
+			// For positions that are the result of a calculation, and thus might not be exactly the same each time
+			public void AddRounded(Vector2 x)
+			{
+				const float precision = 4096;
+				Add(Mathf.RoundToInt(x.x * precision));
+				Add(Mathf.RoundToInt(x.y * precision));
 			}
 		}
 	}

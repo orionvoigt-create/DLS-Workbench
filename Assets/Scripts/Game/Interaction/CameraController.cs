@@ -30,8 +30,14 @@ namespace DLS.Game
 		public static ViewState activeView;
 		static Dictionary<string, ViewState> chipViewStateLookup = new();
 
-		static bool CanMove => UIDrawer.ActiveMenu is UIDrawer.MenuType.None or UIDrawer.MenuType.BottomBarMenuPopup or UIDrawer.MenuType.ChipCustomization;
-		static bool CanZoom => UIDrawer.ActiveMenu is UIDrawer.MenuType.None or UIDrawer.MenuType.BottomBarMenuPopup or UIDrawer.MenuType.ChipCustomization;
+		// Smooth movement to a different place
+		const float FlightDuration = 0.3f;
+		static ViewState flightView; // the view that's being moved (null if it isn't moving)
+		static ViewState flightStart, flightTarget;
+		static float flightStartTime;
+
+		static bool CanMove => UIDrawer.ActiveMenu is UIDrawer.MenuType.None or UIDrawer.MenuType.BottomBarMenuPopup or UIDrawer.MenuType.ChipCustomization or UIDrawer.MenuType.Find;
+		static bool CanZoom => CanMove;
 		static bool CanStartNewInput => !InteractionState.MouseIsOverUI;
 
 		static bool InChipView => UIDrawer.ActiveMenu != UIDrawer.MenuType.ChipCustomization;
@@ -42,6 +48,7 @@ namespace DLS.Game
 			customizeView = new ViewState();
 			mainMenuView = new ViewState();
 			activeView = new ViewState();
+			flightView = null;
 
 			camera = Object.FindAnyObjectByType<Camera>();
 			camT = camera.transform;
@@ -61,17 +68,65 @@ namespace DLS.Game
 			{
 				if (KeyboardShortcuts.ResetCameraShortcutTriggered)
 				{
-					chipViewStateLookup.Remove(Project.ActiveProject.ViewedChip.ChipName);
+					chipViewStateLookup.Remove(GetChipKey(Project.ActiveProject));
 				}
 
 				Vector2 mouseScreenPos = InputHelper.MousePos;
 				Vector2 mouseWorldPos = camera.ScreenToWorldPoint(mouseScreenPos);
 
+				UpdateFlight();
 				HandlePanInput(mouseScreenPos, mouseWorldPos);
 				HandleZoomInput(mouseScreenPos);
 			}
 
 			UpdateCameraState();
+		}
+
+		// Move smoothly to the given view of the current chip
+		public static void FlyTo(ViewState target)
+		{
+			flightView = activeView;
+			flightStart = activeView.Copy();
+			flightTarget = target.Copy();
+			flightStartTime = Time.time;
+		}
+
+		// Move to something, and zoom if it's too small or too large to be seen well. Part of the screen may be covered on the left side.
+		public static void FlyTo(Bounds2D target, float coveredWidthT = 0)
+		{
+			const float maxComfortableSize = 5.5f;
+			float aspect = (float)Screen.width / Screen.height;
+			float minSize = Mathf.Max(target.Height / 2, target.Width / 2 / (aspect * (1 - coveredWidthT))) * 1.4f;
+			float orthoSize = Mathf.Clamp(activeView.OrthoSize, minSize, Mathf.Max(minSize, maxComfortableSize));
+			orthoSize = Mathf.Clamp(orthoSize, zoomRange.x, zoomRange.y);
+
+			FlyTo(new ViewState { OrthoSize = orthoSize, Pos = target.Centre + Vector2.left * (orthoSize * aspect * coveredWidthT) });
+		}
+
+		public static void MoveTo(Vector2 position)
+		{
+			flightView = null;
+			MovePosition(position - activeView.Pos);
+		}
+
+		static void UpdateFlight()
+		{
+			if (flightView == null) return;
+
+			// Let the player take over at any time
+			bool isInterrupted = isMovingCamera || isDragZoomingCamera || (InputHelper.MouseScrollDelta.y != 0 && CanStartNewInput);
+
+			if (flightView != activeView || isInterrupted)
+			{
+				flightView = null;
+				return;
+			}
+
+			float t = Mathf.Clamp01((Time.time - flightStartTime) / FlightDuration);
+			float easedT = t * t * (3 - 2 * t);
+			activeView.Pos = Vector2.Lerp(flightStart.Pos, flightTarget.Pos, easedT);
+			activeView.OrthoSize = Mathf.Lerp(flightStart.OrthoSize, flightTarget.OrthoSize, easedT);
+			if (t >= 1) flightView = null;
 		}
 
 		// Pan with middle-mouse drag or alt+left-mouse drag
@@ -207,7 +262,7 @@ namespace DLS.Game
 			else
 			{
 				DevChipInstance viewedChip = Project.ActiveProject.ViewedChip;
-				string viewedChipKey = viewedChip.ChipName;
+				string viewedChipKey = GetChipKey(Project.ActiveProject);
 
 				if (!chipViewStateLookup.TryGetValue(viewedChipKey, out activeViewNew))
 				{
@@ -217,6 +272,12 @@ namespace DLS.Game
 			}
 
 			return activeViewNew;
+		}
+
+		static string GetChipKey(Project project)
+		{
+			string name = project.ViewedChip.ChipName;
+			return string.IsNullOrEmpty(name) ? project.ActiveTab.KeyWhileUnnamed : name;
 		}
 
 		// Calculate view params to fit given chip into screen (or as much as possible within max zoom setting)
@@ -251,16 +312,25 @@ namespace DLS.Game
 
 			// Set cam orthoSize to fit contents of chip on screen
 			const float uiScreenHeight = UI.Width * 9 / 16f;
-			float topBarHeight = SpeedBarUI.IsVisible(Project.ActiveProject) ? SpeedBarUI.Height : 0;
+			float topBarHeight = UIDrawer.GetTopBarHeight(Project.ActiveProject);
 			float visibleHeightT = 1 - (BottomBarUI.barHeight + topBarHeight) / uiScreenHeight;
 			view.OrthoSize = Mathf.Max(bounds.Height / visibleHeightT, bounds.Width * 9 / 16f) * 0.5f;
 			view.OrthoSize += view.OrthoSize * 0.1f; // Padding
-			view.OrthoSize = Mathf.Clamp(view.OrthoSize, zoomRange.x, zoomRange.y);
+			const float minSize = 3.5f; // (so that small chips aren't shown enormously large)
+			view.OrthoSize = Mathf.Clamp(view.OrthoSize, minSize, zoomRange.y);
 
 			// Move cam slightly from bounds centre to account for regions at the top and bottom of the screen that are blocked by bars
 			float worldUnitsPerUIUnit = view.OrthoSize * 2 / uiScreenHeight;
 			view.Pos = bounds.Centre + Vector2.down * ((BottomBarUI.barHeight - topBarHeight) * worldUnitsPerUIUnit / 2);
 			return view;
+		}
+
+		// Get the part of the chip that was visible when the player last looked at it (null if they haven't)
+		public static ViewState GetLastView(string chipName) => chipViewStateLookup.TryGetValue(chipName, out ViewState view) ? view : null;
+
+		public static void SetLastView(string chipName, Vector2 pos, float orthoSize)
+		{
+			chipViewStateLookup[chipName] = new ViewState { Pos = pos, OrthoSize = Mathf.Clamp(orthoSize, zoomRange.x, zoomRange.y) };
 		}
 
 		public static void NotifyChipNameChanged(string nameNew)
@@ -272,6 +342,8 @@ namespace DLS.Game
 		{
 			public float OrthoSize = StartupOrthoSize;
 			public Vector2 Pos = Vector2.zero;
+
+			public ViewState Copy() => new() { OrthoSize = OrthoSize, Pos = Pos };
 		}
 	}
 }

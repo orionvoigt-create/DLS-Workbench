@@ -29,11 +29,22 @@ namespace DLS.Description
 		public bool Prefs_PlainWireCrossings;
 		public bool Prefs_HideSpeedBar;
 
+		[JsonProperty(DefaultValueHandling = DefaultValueHandling.Ignore)]
+		public bool Prefs_HideMinimap;
+
 		// List of all player-created chips (in order of creation -- oldest first)
 		public string[] AllCustomChipNames;
 
 		public List<StarredItem> StarredList;
 		public List<ChipCollection> ChipCollections;
+
+		// Parts that have been placed recently (null if there are none)
+		[JsonProperty(NullValueHandling = NullValueHandling.Ignore)]
+		public List<RecentPart> RecentParts;
+
+		// Chips to open along with the project (null if there are none)
+		[JsonProperty(NullValueHandling = NullValueHandling.Ignore)]
+		public List<OpenChip> OpenChips;
 
 		// Built-in chips that the player has labelled (null if there are none)
 		[JsonProperty(NullValueHandling = NullValueHandling.Ignore)]

@@ -1,4 +1,5 @@
 using System;
+using System.Linq;
 using DLS.Description;
 using DLS.Game;
 using DLS.SaveSystem;
@@ -13,15 +14,22 @@ namespace DLS.Graphics
 	// Shown when opening a project if the game was closed last time before the changes to a chip were saved
 	public static class RecoveryMenu
 	{
-		static UnsavedWorkDescription unsavedWork;
+		static UnsavedWorkDescription[] unsavedChips;
 		static string message;
 
-		public static void Open(UnsavedWorkDescription contents)
+		public static void Open(UnsavedWorkDescription[] contents)
 		{
-			unsavedWork = contents;
-			string chip = string.IsNullOrWhiteSpace(contents.ChipName) ? "a new chip" : contents.ChipName;
-			message = $"The game was closed before you saved {chip}.\nYour changes from {DescribeTime(contents.Time)} are still here.";
+			unsavedChips = contents;
+			string chips = GetName(0) + contents.Length switch
+			{
+				1 => string.Empty,
+				2 => $" and {GetName(1)}",
+				_ => $" and {contents.Length - 1} other chips"
+			};
+			message = $"The game was closed before you saved {chips}.\nYour changes from {DescribeTime(contents[0].Time)} are still here.";
 			UIDrawer.SetActiveMenu(UIDrawer.MenuType.Recovery);
+
+			static string GetName(int index) => string.IsNullOrWhiteSpace(unsavedChips[index].ChipName) ? "a new chip" : unsavedChips[index].ChipName;
 		}
 
 		public static void DrawMenu()
@@ -44,8 +52,17 @@ namespace DLS.Graphics
 
 				UIDrawer.SetActiveMenu(UIDrawer.MenuType.None);
 				Project project = Project.ActiveProject;
-				if (button == 0) UnsavedWork.Delete(project.description.ProjectName);
-				else project.OpenAsUnsaved(unsavedWork.Chip, !project.chipLibrary.HasChip(unsavedWork.ChipName));
+				if (button == 0)
+				{
+					UnsavedWork.Delete(project.description.ProjectName);
+					return;
+				}
+
+				// (the chip that the player was looking at comes first in the list, so open that one last)
+				foreach (UnsavedWorkDescription work in unsavedChips.Reverse())
+				{
+					project.OpenAsUnsaved(work.Chip, !project.chipLibrary.HasChip(work.ChipName));
+				}
 			}
 		}
 

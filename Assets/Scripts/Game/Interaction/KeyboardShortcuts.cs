@@ -1,3 +1,4 @@
+using DLS.Graphics;
 using Seb.Helpers;
 using UnityEngine;
 
@@ -12,29 +13,43 @@ namespace DLS.Game
 		public static bool MainMenu_QuitShortcutTriggered => CtrlShortcutTriggered(KeyCode.Q);
 
 		// ---- Bottom Bar Menu shortcuts ----
-		public static bool SaveShortcutTriggered => CtrlShortcutTriggered(KeyCode.S);
-		public static bool LibraryShortcutTriggered => CtrlShortcutTriggered(KeyCode.L);
-		public static bool PreferencesShortcutTriggered => CtrlShortcutTriggered(KeyCode.P);
-		public static bool CreateNewChipShortcutTriggered => CtrlShortcutTriggered(KeyCode.N);
-		public static bool QuitToMainMenuShortcutTriggered => CtrlShortcutTriggered(KeyCode.Q);
-		public static bool SearchShortcutTriggered => CtrlShortcutTriggered(KeyCode.F);
+		public static bool SaveShortcutTriggered => IsTriggered(Command.Save);
+		public static bool LibraryShortcutTriggered => IsTriggered(Command.Library);
+		public static bool PreferencesShortcutTriggered => IsTriggered(Command.Preferences);
+		public static bool CreateNewChipShortcutTriggered => IsTriggered(Command.NewChip);
+		public static bool QuitToMainMenuShortcutTriggered => IsTriggered(Command.MainMenu);
+		public static bool SearchShortcutTriggered => IsTriggered(Command.FindChip);
+		public static bool FindInChipShortcutTriggered => IsTriggered(Command.FindInChip);
 
+		public static bool NextTabShortcutTriggered => IsTriggered(Command.NextTab);
+		public static bool PreviousTabShortcutTriggered => IsTriggered(Command.PreviousTab);
+		public static bool CloseTabShortcutTriggered => IsTriggered(Command.CloseTab);
 
 		// ---- Misc shortcuts ----
-		public static bool DuplicateShortcutTriggered => MultiModeHeld && InputHelper.IsKeyDownThisFrame(KeyCode.D);
-		public static bool ToggleGridShortcutTriggered => CtrlShortcutTriggered(KeyCode.G);
-		public static bool ResetCameraShortcutTriggered => CtrlShortcutTriggered(KeyCode.R);
-		public static bool UndoShortcutTriggered => CtrlShortcutTriggered(KeyCode.Z);
-		public static bool RedoShortcutTriggered => CtrlShiftShortcutTriggered(KeyCode.Z);
+		public static bool DuplicateShortcutTriggered => IsTriggered(Command.Duplicate);
+		public static bool SelectAllShortcutTriggered => IsTriggered(Command.SelectAll);
+		public static bool CopyShortcutTriggered => IsTriggered(Command.Copy);
+		public static bool CutShortcutTriggered => IsTriggered(Command.Cut);
+		public static bool PasteShortcutTriggered => IsTriggered(Command.Paste);
+		public static bool ToggleGridShortcutTriggered => IsTriggered(Command.ToggleGrid);
+		public static bool ResetCameraShortcutTriggered => IsTriggered(Command.ResetCamera);
+		public static bool UndoShortcutTriggered => IsTriggered(Command.Undo);
+		public static bool RedoShortcutTriggered => IsTriggered(Command.Redo);
 
-		// ---- Single key shortcuts ----
+		// (note: if the circuit uses a KEY chip with the same key as one of these, it's up to the caller to decide which one comes first)
+		public static bool RotateShortcutTriggered => CommandKeys.IsTriggered(Command.Rotate);
+		public static bool MirrorShortcutTriggered => CommandKeys.IsTriggered(Command.Mirror);
+		public static bool TogglePinNamesShortcutTriggered => IsTriggered(Command.TogglePinNames);
+		public static bool RecentPartsShortcutTriggered => CommandKeys.IsTriggered(Command.RecentParts);
+		public static bool RecentPartsKeyHeld => CommandKeys.IsHeld(Command.RecentParts);
+		public static bool ToggleMinimapShortcutTriggered => IsTriggered(Command.ToggleMinimap);
 		public static bool CancelShortcutTriggered => InputHelper.IsKeyDownThisFrame(KeyCode.Escape);
 		public static bool ConfirmShortcutTriggered => InputHelper.IsKeyDownThisFrame(KeyCode.Return) || InputHelper.IsKeyDownThisFrame(KeyCode.KeypadEnter);
-		public static bool DeleteShortcutTriggered => InputHelper.IsKeyDownThisFrame(KeyCode.Backspace) || InputHelper.IsKeyDownThisFrame(KeyCode.Delete);
-		public static bool SimNextStepShortcutTriggered => InputHelper.IsKeyDownThisFrame(KeyCode.Space) && !InputHelper.CtrlIsHeld;
-		public static bool SimNextClockTickShortcutTriggered => InputHelper.IsKeyDownThisFrame(KeyCode.RightArrow) && !InputHelper.CtrlIsHeld;
-		public static bool HelpShortcutTriggered => InputHelper.IsKeyDownThisFrame(KeyCode.F1);
-		public static bool SimPauseToggleShortcutTriggered => CtrlShortcutTriggered(KeyCode.Space);
+		public static bool DeleteShortcutTriggered => IsTriggered(Command.Delete);
+		public static bool SimNextStepShortcutTriggered => IsTriggered(Command.Step);
+		public static bool SimNextClockTickShortcutTriggered => IsTriggered(Command.ClockTick);
+		public static bool HelpShortcutTriggered => IsTriggered(Command.Help);
+		public static bool SimPauseToggleShortcutTriggered => IsTriggered(Command.TogglePaused);
 
 		// ---- Dev shortcuts ----
 		public static bool OpenSaveDataFolderShortcutTriggered => InputHelper.IsKeyDownThisFrame(KeyCode.O) && InputHelper.CtrlIsHeld && InputHelper.ShiftIsHeld && InputHelper.AltIsHeld;
@@ -50,8 +65,32 @@ namespace DLS.Game
 		public static bool TakeFirstFromCollectionModifierHeld => InputHelper.CtrlIsHeld || InputHelper.AltIsHeld || InputHelper.ShiftIsHeld;
 
 		// ---- Helpers ----
+		// Note: if there's a KEY chip with the same key in the circuit, then the player most likely wants to press that
+		static bool IsTriggered(Command command) => CommandKeys.IsTriggered(command) && !IsKeyUsedByCircuit(command) && !MightBeTyping();
+
+		// Inside of menus, keys on their own might be meant for a text field
+		static bool MightBeTyping()
+		{
+			bool isInMenu = UIDrawer.ActiveMenu is not (UIDrawer.MenuType.None or UIDrawer.MenuType.MainMenu or UIDrawer.MenuType.BottomBarMenuPopup);
+			return isInMenu && !InputHelper.CtrlIsHeld && !InputHelper.AltIsHeld && !IsFunctionKeyDown();
+		}
+
+		static bool IsFunctionKeyDown()
+		{
+			for (KeyCode key = KeyCode.F1; key <= KeyCode.F15; key++)
+			{
+				if (InputHelper.IsKeyDownThisFrame(key)) return true;
+			}
+
+			return false;
+		}
+
+		static bool IsKeyUsedByCircuit(Command command)
+		{
+			char key = CommandKeys.GetCharacter(command);
+			return key != '\0' && !InputHelper.ShiftIsHeld && UIDrawer.ActiveMenu != UIDrawer.MenuType.MainMenu && Project.ActiveProject?.IsKeyUsedByCircuit(key) == true;
+		}
+
 		static bool CtrlShortcutTriggered(KeyCode key) => InputHelper.IsKeyDownThisFrame(key) && InputHelper.CtrlIsHeld && !(InputHelper.AltIsHeld || InputHelper.ShiftIsHeld);
-		static bool CtrlShiftShortcutTriggered(KeyCode key) => InputHelper.IsKeyDownThisFrame(key) && InputHelper.CtrlIsHeld && InputHelper.ShiftIsHeld && !(InputHelper.AltIsHeld);
-		static bool ShiftShortcutTriggered(KeyCode key) => InputHelper.IsKeyDownThisFrame(key) && InputHelper.ShiftIsHeld && !(InputHelper.AltIsHeld || InputHelper.CtrlIsHeld);
 	}
 }

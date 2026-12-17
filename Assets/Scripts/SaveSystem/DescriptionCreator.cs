@@ -26,6 +26,7 @@ namespace DLS.SaveSystem
 			desc.SubChips = chip.GetSubchips().Select(CreateSubChipDescription).ToArray();
 			desc.Wires = chip.Wires.Select(CreateWireDescription).ToArray();
 			desc.Displays = hasSavedDesc ? descOld.Displays : null;
+			desc.CanvasNotes = chip.GetNotes().Any() ? chip.GetNotes().Select(n => n.CreateDescription()).ToArray() : null;
 			desc.Notes = hasSavedDesc ? descOld.Notes : null;
 			desc.ChipType = ChipType.Custom;
 			return desc;
@@ -90,6 +91,8 @@ namespace DLS.SaveSystem
 			);
 
 			description.ProgramName = string.IsNullOrWhiteSpace(subChip.ProgramName) ? null : subChip.ProgramName;
+			description.Turns = subChip.Orientation.Turns;
+			description.IsMirrored = subChip.Orientation.IsMirrored;
 			if (subChip.AllPins.Any(p => p.IsMarkedUnused)) description.UnusedPins = subChip.AllPins.Where(p => p.IsMarkedUnused).Select(p => p.Address.PinID).ToArray();
 			return description;
 		}

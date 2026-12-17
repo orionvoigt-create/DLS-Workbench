@@ -34,6 +34,9 @@ namespace DLS.Graphics
 		static string displayedStepCountText;
 		static float slowTextTime;
 		static string slowText;
+		static int keysVersion = -1;
+		static string stepText, tickText;
+		static float stepButtonWidth, tickButtonWidth;
 
 		public static bool IsVisible(Project project) => !project.description.Prefs_HideSpeedBar;
 
@@ -48,8 +51,9 @@ namespace DLS.Graphics
 
 			// ---- Buttons ----
 			if (DrawButton(project.simPaused ? "RUN" : "PAUSE", 6.5f, theme.MenuButtonTheme)) project.TogglePaused();
-			if (DrawButton($"STEP {shortcutTextCol}Space", 10.5f, theme.ChipButton)) project.AdvanceStep();
-			if (DrawButton($"TICK {shortcutTextCol}Right", 10.5f, theme.ChipButton)) project.AdvanceClockTick();
+			UpdateButtonTexts();
+			if (DrawButton(stepText, stepButtonWidth, theme.ChipButton)) project.AdvanceStep();
+			if (DrawButton(tickText, tickButtonWidth, theme.ChipButton)) project.AdvanceClockTick();
 
 			// ---- Speed ----
 			DrawSlider(project, new Vector2(x + 2, centreY), ignoreInputs);
@@ -96,6 +100,22 @@ namespace DLS.Graphics
 				bool pressed = UI.Button(text, buttonTheme, new Vector2(x, centreY), new Vector2(width, Height - pad * 2), true, false, false, Anchor.CentreLeft, ignoreInputs: ignoreInputs);
 				x += width + buttonSpacing;
 				return pressed;
+			}
+		}
+
+		static void UpdateButtonTexts()
+		{
+			if (keysVersion == CommandKeys.Version) return;
+			keysVersion = CommandKeys.Version;
+
+			(stepText, stepButtonWidth) = Create("STEP", Command.Step);
+			(tickText, tickButtonWidth) = Create("TICK", Command.ClockTick);
+
+			static (string text, float width) Create(string name, Command command)
+			{
+				string key = CommandKeys.GetName(command);
+				float textWidth = UI.CalculateTextSize(name + " " + key, ActiveUITheme.ChipButton.fontSize, ActiveUITheme.ChipButton.font).x;
+				return ($"{name} {shortcutTextCol}{key}", textWidth + 1.5f);
 			}
 		}
 

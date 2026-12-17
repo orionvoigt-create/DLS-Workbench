@@ -26,6 +26,14 @@ namespace DLS.Description
 		[JsonProperty(NullValueHandling = NullValueHandling.Ignore)]
 		public int[] UnusedPins;
 
+		// Number of quarter turns (clockwise) that the chip has been rotated by
+		[JsonProperty(DefaultValueHandling = DefaultValueHandling.Ignore)]
+		public int Turns;
+
+		// Has the chip been mirrored from left to right? (before turning it)
+		[JsonProperty(DefaultValueHandling = DefaultValueHandling.Ignore)]
+		public bool IsMirrored;
+
 		public SubChipDescription(string name, int id, string label, Vector2 position, OutputPinColourInfo[] outputPinColInfo, uint[] internalData = null)
 		{
 			Name = name;
@@ -36,6 +44,8 @@ namespace DLS.Description
 			InternalData = internalData;
 			ProgramName = null;
 			UnusedPins = null;
+			Turns = 0;
+			IsMirrored = false;
 		}
 	}
 

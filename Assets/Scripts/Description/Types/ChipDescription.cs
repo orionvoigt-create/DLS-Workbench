@@ -29,6 +29,10 @@ namespace DLS.Description
 		public WireDescription[] Wires;
 		public DisplayDescription[] Displays;
 
+		// Text and coloured areas on the canvas (null if there aren't any)
+		[JsonProperty(NullValueHandling = NullValueHandling.Ignore)]
+		public NoteDescription[] CanvasNotes;
+
 		// What the chip does, in the player's own words (null if nothing has been written)
 		[JsonProperty(NullValueHandling = NullValueHandling.Ignore)]
 		public string Notes;

@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using DLS.Description;
 using DLS.Game;
 using Seb.Helpers;
@@ -19,16 +20,19 @@ namespace DLS.Graphics
 
 		const string shortcutTextCol = "<color=#666666ff>";
 
-		static readonly string[] menuButtonNames =
+		static readonly (string name, Command command)[] menuEntries =
 		{
-			$"NEW CHIP     {shortcutTextCol}Ctrl+N",
-			$"SAVE CHIP    {shortcutTextCol}Ctrl+S",
-			$"FIND CHIP    {shortcutTextCol}Ctrl+F",
-			$"LIBRARY      {shortcutTextCol}Ctrl+L",
-			$"PREFS        {shortcutTextCol}Ctrl+P",
-			$"HELP         {shortcutTextCol}F1    ",
-			$"QUIT         {shortcutTextCol}Ctrl+Q"
+			("NEW CHIP", Command.NewChip),
+			("SAVE CHIP", Command.Save),
+			("FIND CHIP", Command.FindChip),
+			("LIBRARY", Command.Library),
+			("PREFS", Command.Preferences),
+			("HELP", Command.Help),
+			("QUIT", Command.MainMenu)
 		};
+
+		static readonly string[] menuButtonNames = new string[menuEntries.Length]; // (these include the keys)
+		static int keysVersion = -1;
 
 		const int NewChipButtonIndex = 0;
 		const int SaveChipButtonIndex = 1;
@@ -57,6 +61,8 @@ namespace DLS.Graphics
 		// True if scrolling will move the chip bar
 		public static bool WillUseScrollInput => canScrollChipBar && MouseIsOverBar();
 
+		public static bool IsCollectionPopupOpen => activeCollection != null;
+
 		static bool MenuButtonsAndShortcutsEnabled => Project.ActiveProject.CanEditViewedChip;
 
 		public static void DrawUI(Project project)
@@ -76,6 +82,7 @@ namespace DLS.Graphics
 
 		static void DrawPopupMenu()
 		{
+			UpdateMenuButtonNames();
 			ButtonTheme theme = DrawSettings.ActiveUITheme.MenuPopupButtonTheme;
 			float menuWidth = Draw.CalculateTextBoundsSize(menuButtonNames[0].AsSpan(), theme.fontSize, theme.font).x + 1;
 			Vector2 pos = new(buttonSpacing, barHeight + buttonSpacing);
@@ -94,6 +101,12 @@ namespace DLS.Graphics
 					}
 
 					pos = UI.PrevBounds.TopLeft;
+				}
+
+				if (UpdatePopup.IsUpdateAvailable && UI.Button("UPDATE TO " + GameUpdater.NewVersionName, DrawSettings.ActiveUITheme.MenuButtonTheme, pos, size, true, false, false, Anchor.BottomLeft))
+				{
+					UIDrawer.SetActiveMenu(UIDrawer.MenuType.None);
+					UpdatePopup.OpenFromProject();
 				}
 
 				Bounds2D uiBounds = UI.GetCurrentBoundsScope();
@@ -123,6 +136,20 @@ namespace DLS.Graphics
 				else if (i == OptionsButtonIndex) OpenPreferencesMenu();
 				else if (i == HelpButtonIndex) UIDrawer.SetActiveMenu(UIDrawer.MenuType.Help);
 				else if (i == QuitButtonIndex) ExitToMainMenu();
+			}
+		}
+
+		static void UpdateMenuButtonNames()
+		{
+			if (keysVersion == CommandKeys.Version) return;
+			keysVersion = CommandKeys.Version;
+
+			const int nameLength = 13;
+			int keyLength = menuEntries.Max(e => CommandKeys.GetName(e.command).Length);
+
+			for (int i = 0; i < menuEntries.Length; i++)
+			{
+				menuButtonNames[i] = menuEntries[i].name.PadRight(nameLength) + shortcutTextCol + CommandKeys.GetName(menuEntries[i].command).PadRight(Mathf.Max(6, keyLength));
 			}
 		}
 
@@ -417,7 +444,8 @@ namespace DLS.Graphics
 
 		static void ExitToMainMenu()
 		{
-			if (Project.ActiveProject.ActiveChipHasUnsavedChanges()) UnsavedChangesPopup.OpenPopup(ExitIfTrue);
+			DevChipInstance[] unsavedChips = Project.ActiveProject.GetUnsavedChips();
+			if (unsavedChips.Length > 0) UnsavedChangesPopup.OpenPopup(unsavedChips, ExitIfTrue);
 			else ExitIfTrue(true);
 
 			static void ExitIfTrue(bool exit)
@@ -435,19 +463,7 @@ namespace DLS.Graphics
 		static void OpenLibraryMenu() => UIDrawer.SetActiveMenu(UIDrawer.MenuType.ChipLibrary);
 		static void OpenPreferencesMenu() => UIDrawer.SetActiveMenu(UIDrawer.MenuType.Preferences);
 
-		static void CreateNewChip()
-		{
-			if (Project.ActiveProject.ActiveChipHasUnsavedChanges()) UnsavedChangesPopup.OpenPopup(ConfirmNewChip);
-			else ConfirmNewChip(true);
-
-			static void ConfirmNewChip(bool confirm)
-			{
-				if (confirm)
-				{
-					Project.ActiveProject.CreateBlankDevChip();
-				}
-			}
-		}
+		static void CreateNewChip() => Project.ActiveProject.OpenBlankChipInTab();
 
 		static void HandleKeyboardShortcuts()
 		{

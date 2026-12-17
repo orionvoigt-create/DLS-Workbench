@@ -16,11 +16,15 @@ namespace DLS.Graphics
 		const float totalWidth = keyColumnWidth + textColumnWidth;
 		const float rowHeight = 2;
 		const int rowCount = 21;
+		const string KeysPageName = "KEYS";
 
 		static readonly Color headerCol = new(0.46f, 1, 0.54f);
 		static readonly Color keyCol = new(1, 0.85f, 0.45f);
 
-		static readonly Page[] pages =
+		static Page[] pages = CreatePages();
+
+		// (the keys can be changed by the player, so this is done each time the menu is opened)
+		static Page[] CreatePages() => new Page[]
 		{
 			new("GUIDE",
 				Header("MAKING A CHIP"),
@@ -28,18 +32,37 @@ namespace DLS.Graphics
 				new Line("Connect pins", "Click one pin, then the other. Click in between for corners."),
 				new Line("Join wires", "Start or end a wire on another wire."),
 				new Line("Try it out", "Click an input to switch it on or off."),
-				new Line("Save it", "Ctrl+S. Then you can use it as a part in other chips."),
+				new Line("Save it", "MENU: SAVE CHIP. Then you can use it as a part in other chips."),
 				Header("CHIPS WITH REAL PINOUTS"),
 				new Line("Name and number", "Right-click an input or output: LABEL & NUMBER."),
 				new Line("Arrange the pins", "Save with CUSTOMIZE, and drag pins to any side of the chip."),
 				new Line("Read the datasheet", "Right-click a chip: PINOUT shows what each pin does."),
 				new Line("Pins you don't need", "Right-click a pin of a chip: NOT USED puts a cross on it."),
-				new Line("See how it works", "Right-click a chip: VIEW looks inside, OPEN lets you change it."),
+				new Line("See how it works", "Right-click a chip: VIEW looks inside. EDIT lets you change it."),
 				new Line("Use another chip", "Right-click: REPLACE CHIP keeps the wires if the pins fit."),
 				Header("IF SOMETHING GOES WRONG"),
-				new Line("Undo", "Ctrl+Z. Works for names, colours and the contents of a ROM too."),
+				new Line("Undo", "Works for names, colours and the contents of a ROM too."),
 				new Line("Older saves", "The library keeps the last 20 saves of every chip."),
 				new Line("After a crash", "Open the project again, and you can get unsaved work back.")),
+			new("TOOLS",
+				Header("WITH SEVERAL PARTS SELECTED"),
+				new Line("ALIGN, SPACE", "Put them in line, or leave the same space between them."),
+				new Line("TIDY WIRES", "Finds better paths for the wires. Right-click works for one."),
+				new Line("AREA", "Puts a coloured box with a title around them."),
+				new Line("MAKE CHIP", "Turns them into a chip of their own. The wires stay connected."),
+				new Line("Copy and paste", "Works between chips too."),
+				Header("WIRES"),
+				new Line("Several at once", "Shift+click the first and the last pin, then drag from one."),
+				new Line("Moving a chip", "Wires with square corners keep them when you move a chip."),
+				Header("RIGHT-CLICK"),
+				new Line("A chip: UNPACK", "Replaces it with the parts that it's made of."),
+				new Line("Empty space: NOTE", "Writes something next to your circuit."),
+				Header("SEVERAL CHIPS"),
+				new Line("Open more than one", "Each gets a tab at the top. A dot means unsaved changes."),
+				new Line("Close a tab", "Click the cross, or use the middle mouse button."),
+				Header("LARGE CHIPS"),
+				new Line("Minimap", "Click it to go somewhere else. It's there when needed."),
+				new Line("Find in this chip", "Looks for parts, pins, wires and notes by name.")),
 			new("MOUSE",
 				Header("MOVING AROUND"),
 				new Line("Scroll wheel", "Zoom in and out. Or hold Alt and drag with the right button."),
@@ -56,31 +79,31 @@ namespace DLS.Graphics
 				new Line("Hover over a wire", "Shows its name, its value, and everything it's connected to."),
 				new Line("Hover over a pin", "Shows its name and what it does."),
 				Header("RIGHT-CLICK"),
-				new Line("Wire", "Give it a label, change its shape, or delete it."),
+				new Line("Wire", "Give it a label, change its shape, tidy it, or delete it."),
 				new Line("Input or output", "Name, number, colour, size, and switch or push button."),
 				new Line("Chip or its pins", "Everything that you can do with them.")),
-			new("KEYS",
+			new(KeysPageName,
 				Header("SIMULATION"),
-				new Line("Ctrl+Space", "Pause or run."),
-				new Line("Space", "Do a single step."),
-				new Line("Right arrow", "Run until right before the next tick of the clock."),
-				Header("MENUS"),
-				new Line("Ctrl+N, Ctrl+S", "New chip, save chip."),
-				new Line("Ctrl+F", "Find a chip. Enter places it, Shift+Enter opens it."),
-				new Line("Ctrl+L, Ctrl+P", "Library, preferences."),
-				new Line("Ctrl+Q", "Back to the main menu."),
-				new Line("F1", "This help."),
+				Keys("Pause or run. A single step.", Command.TogglePaused, Command.Step),
+				Keys("Run until right before the next tick of the clock.", Command.ClockTick),
+				Header("CHIPS AND MENUS"),
+				Keys("New chip, save chip, library.", Command.NewChip, Command.Save, Command.Library),
+				Keys("Find a chip. Enter places it, Shift+Enter opens it.", Command.FindChip),
+				Keys("Preferences, main menu, this help.", Command.Preferences, Command.MainMenu, Command.Help),
+				Keys("Go to the next open chip, close this one.", Command.NextTab, Command.CloseTab),
 				Header("EDITING"),
-				new Line("Ctrl+Z, Ctrl+Shift+Z", "Undo, redo."),
-				new Line("Shift+D", "Duplicate what's selected."),
-				new Line("Backspace, Delete", "Delete what's selected, or the last corner of a new wire."),
-				new Line("Enter", "Done with changing the shape of a wire."),
-				new Line("Escape", "Cancel, close a menu, or leave the chip you're looking into."),
+				Keys("Undo, redo.", Command.Undo, Command.Redo),
+				Keys("Copy, cut, paste.", Command.Copy, Command.Cut, Command.Paste),
+				Keys("Duplicate what's selected, select everything.", Command.Duplicate, Command.SelectAll),
+				Keys("Rotate, mirror. Also while placing a part.", Command.Rotate, Command.Mirror),
+				Keys("Delete what's selected, or the last corner of a new wire.", Command.Delete),
+				Keys("Hold for the parts that you've used lately.", Command.RecentParts),
+				new Line("Escape, Enter", "Cancel or go back. Done with changing the shape of a wire."),
 				Header("VIEW"),
-				new Line("Ctrl+G, Ctrl+R", "Show the grid, show the whole chip."),
-				new Line("Tab", "Show the names of pins (choose this in the preferences)."),
-				new Line("Alt+Enter", "Full screen.")),
-			new("LABELS AND PARTS",
+				Keys("Find something in this chip.", Command.FindInChip),
+				Keys("Show the whole chip, show the grid, minimap on or off.", Command.ResetCamera, Command.ToggleGrid, Command.ToggleMinimap),
+				Keys("Show the names of pins (choose this in the preferences).", Command.TogglePinNames)),
+			new("PARTS",
 				Header("TYPING LABELS"),
 				new Line("Ctrl+B", "Bar above the letters, for pins that are active when low."),
 				new Line("Ctrl+Equals", "Small and low, like the 2 in H2O. Or Ctrl+Shift+Minus."),
@@ -105,10 +128,11 @@ namespace DLS.Graphics
 				new Line("Version", Main.ModVersion.ToString()),
 				new Line("What it adds", "Chips with pins, labels and datasheets like real ones."),
 				new Line("", "It's unofficial: please don't report its bugs to Sebastian."),
-				new Line("Updates", "The main menu tells you when there's a new version."),
+				new Line("Updates", "The game tells you when there's a new version."),
 				new Line("Download and news", "github.com/orionvoigt-create/Digital-Logic-Sim-Pinout"),
 				new Line("Your saves", "Are separate from those of the original game."),
-				new Line("Ctrl+Alt+Shift+O", "Opens the folder that they're in."))
+				new Line("Ctrl+Alt+Shift+O", "Opens the folder that they're in."),
+				new Line("Alt+Enter", "Full screen."))
 		};
 
 		public static readonly string[] PageNames = pages.Select(p => p.Name).ToArray();
@@ -119,6 +143,7 @@ namespace DLS.Graphics
 		// Must be called when the menu is opened
 		public static void OnMenuOpened()
 		{
+			pages = CreatePages();
 			activePageIndex = 0;
 			openedFrame = Time.frameCount;
 		}
@@ -160,7 +185,7 @@ namespace DLS.Graphics
 					}
 					else
 					{
-						if (line.Key.Length > 0) UI.DrawText(line.Key, theme.FontRegular, theme.FontSizeRegular, rowPos, Anchor.TextCentreLeft, keyCol);
+						if (line.Key.Length > 0) DrawKey(line.Key, rowPos);
 						UI.DrawText(line.Text, theme.FontRegular, theme.FontSizeRegular, rowPos + Vector2.right * keyColumnWidth, Anchor.TextCentreLeft, Color.white);
 					}
 
@@ -169,7 +194,17 @@ namespace DLS.Graphics
 
 				// ---- Close button ----
 				Vector2 buttonPos = topLeft + Vector2.down * (ButtonHeight + contentHeight + DefaultButtonSpacing);
-				bool close = UI.Button("CLOSE", theme.ButtonTheme, buttonPos, new Vector2(totalWidth, ButtonHeight), true, false, false, Anchor.TopLeft);
+				bool canChangeKeys = pages[activePageIndex].Name == KeysPageName && UIDrawer.ActiveMenu == UIDrawer.MenuType.Help; // (not from the main menu)
+				float buttonWidth = canChangeKeys ? (totalWidth - DefaultButtonSpacing) / 2 : totalWidth;
+
+				if (canChangeKeys)
+				{
+					bool changeKeys = UI.Button("CHANGE KEYS", theme.ButtonTheme, buttonPos, new Vector2(buttonWidth, ButtonHeight), true, false, false, Anchor.TopLeft);
+					if (changeKeys) UIDrawer.SetActiveMenu(UIDrawer.MenuType.Shortcuts);
+					buttonPos.x += buttonWidth + DefaultButtonSpacing;
+				}
+
+				bool close = UI.Button("CLOSE", theme.ButtonTheme, buttonPos, new Vector2(buttonWidth, ButtonHeight), true, false, false, Anchor.TopLeft);
 
 				MenuHelper.DrawReservedMenuPanel(panelID, UI.GetCurrentBoundsScope());
 
@@ -178,7 +213,27 @@ namespace DLS.Graphics
 			}
 		}
 
+		static void DrawKey(string text, Vector2 pos)
+		{
+			const float maxWidth = keyColumnWidth - 1;
+			UIThemeDLS theme = ActiveUITheme;
+
+			// Keys that the player has chosen might be longer than the original ones
+			float width = UI.CalculateTextSize(text, theme.FontSizeRegular, theme.FontRegular).x;
+			float fontSize = theme.FontSizeRegular * Mathf.Min(1, maxWidth / width);
+			UI.DrawText(text, theme.FontRegular, fontSize, pos, Anchor.TextCentreLeft, keyCol);
+		}
+
 		static Line Header(string text) => new(text, null);
+
+		// Description of one or more commands, in the same order as in the text
+		static Line Keys(string text, params Command[] commands) => new(string.Join(", ", commands.Select(GetKeyNames)), text);
+
+		static string GetKeyNames(Command command)
+		{
+			string names = CommandKeys.GetAllNames(command);
+			return names.Length == 0 ? "-" : names; // (the player might have removed the key)
+		}
 
 		class Page
 		{

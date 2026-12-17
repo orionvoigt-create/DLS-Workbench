@@ -29,6 +29,13 @@ namespace DLS.Game
 		public SimChip SimChip;
 		bool hasSimChip;
 
+		// If the player is looking inside of this chip, then this is its ID in the chip that it has been placed in, and it can't be edited at first
+		public int PartID = -1;
+		public bool CanEdit = true;
+
+		// Contents of the chip when it was last saved (used for quickly testing if there might be any unsaved changes)
+		public long SavedContentHash;
+
 		public string ChipName => LastSavedDescription == null ? string.Empty : LastSavedDescription.Name;
 
 		public DevChipInstance()
@@ -61,7 +68,7 @@ namespace DLS.Game
 			return inputPins_cached;
 		}
 
-		public static (DevChipInstance devChip, bool anyElementFailedToLoad) LoadFromDescriptionTest(ChipDescription description, ChipLibrary library)
+		public static (DevChipInstance devChip, bool anyElementFailedToLoad) LoadFromDescriptionTest(ChipDescription description, ChipLibrary library, int firstWireSpawnOrder = 0)
 		{
 			DevChipInstance instance = new();
 			instance.LastSavedDescription = description;
@@ -98,6 +105,8 @@ namespace DLS.Game
 				instance.AddNewDevPin(new DevPinInstance(pinDescription, false), true);
 			}
 
+			foreach (NoteDescription noteDescription in description.CanvasNotes ?? Array.Empty<NoteDescription>()) instance.AddNote(new NoteInstance(noteDescription));
+
 			// ---- Load wires ----
 			// Wires can fail to load if associated pin was deleted from subchip. This means that wire indices stored in the save data might not line up with our loaded wires list.
 			// So, keep track here of the wires with correct indices (with failed entries just being left as null)
@@ -106,7 +115,7 @@ namespace DLS.Game
 			for (int i = 0; i < description.Wires.Length; i++)
 			{
 				WireDescription wireDescription = description.Wires[i];
-				(WireInstance loadedWire, bool failed) = TryLoadWireFromDescription(wireDescription, i, instance, loadedWiresWithOriginalIndices);
+				(WireInstance loadedWire, bool failed) = TryLoadWireFromDescription(wireDescription, firstWireSpawnOrder + i, instance, loadedWiresWithOriginalIndices);
 
 				if (!failed) instance.AddWire(loadedWire, true);
 
@@ -119,7 +128,7 @@ namespace DLS.Game
 			return (instance, anyElementFailedToLoad);
 		}
 
-		public static (WireInstance loadedWire, bool failed) TryLoadWireFromDescription(WireDescription wireDescription, int wireIndex, DevChipInstance instance, IList<WireInstance> allWires)
+		public static (WireInstance loadedWire, bool failed) TryLoadWireFromDescription(WireDescription wireDescription, int spawnOrder, DevChipInstance instance, IList<WireInstance> allWires)
 		{
 			bool failedToLoad = false;
 			WireInstance loadedWire = null;
@@ -146,7 +155,7 @@ namespace DLS.Game
 						break;
 				}
 
-				loadedWire = new WireInstance(sourceConnection, targetConnection, wireDescription.Points, wireIndex) { Name = wireDescription.Name };
+				loadedWire = new WireInstance(sourceConnection, targetConnection, wireDescription.Points, spawnOrder) { Name = wireDescription.Name };
 			}
 			else
 			{
@@ -183,7 +192,9 @@ namespace DLS.Game
 			// Check if the chip we want to add is the chip itself
 			if (ChipDescription.NameMatch(ChipName, subchipName)) return false;
 			// Check if the chip we want to add contains this chip
-			return !AllParentChipNames.Contains(subchipName);
+			if (AllParentChipNames.Contains(subchipName)) return false;
+			// Same for other open chips which haven't been saved yet
+			return !Project.ActiveProject.WillContainChip(subchipName, this);
 		}
 
 		public void DeleteSubchipsByName(string removeName)
@@ -291,8 +302,12 @@ namespace DLS.Game
 
 		void UpdateAllConnectionsInSim()
 		{
-			Simulator.SetConnections(SimChip, Wires.Select(w => (w.SourcePin.Address, w.TargetPin.Address)).ToArray());
+			Simulator.SetConnections(SimChip, GetConnections());
 		}
+
+		public void AddNote(NoteInstance note) => AddElement(note);
+
+		public IEnumerable<NoteInstance> GetNotes() => Elements.OfType<NoteInstance>();
 
 		void AddElement(IMoveable element)
 		{
@@ -343,7 +358,7 @@ namespace DLS.Game
 			Bounds2D bounds = devPin.BoundingBox;
 			devPin.SetTall(false);
 			devPin.Position = position;
-			return !Elements.Any(e => e != devPin && e.BoundingBox.Overlaps(bounds));
+			return !Elements.Any(e => e != devPin && e.IsObstacle && e.BoundingBox.Overlaps(bounds));
 		}
 
 		// The order of elements doesn't affect how the chip works, but it's saved in the file. So, after undoing something it should be the same as
@@ -364,8 +379,197 @@ namespace DLS.Game
 		{
 			DeleteWiresAttachedToPin(devPin.Pin);
 			RemoveElement(devPin);
-			Simulator.RemovePin(SimChip, devPin.ID);
+			if (hasSimChip) Simulator.RemovePin(SimChip, devPin.ID);
 		}
+
+		public void DeleteElement(IMoveable element)
+		{
+			if (element is SubChipInstance subChip) DeleteSubChip(subChip);
+			else if (element is DevPinInstance devPin) DeleteDevPin(devPin);
+			else if (element is NoteInstance) RemoveElement(element);
+		}
+
+		// Go back to the given state of this chip. Anything that's the same in both states is left as it is, so this can be done while the simulation is running.
+		// Returns all elements that have been changed or added.
+		public List<IMoveable> ApplyState(ChipState state, PartLink[] links = null)
+		{
+			if (!hasSimChip) return ApplyStateUngrouped(state);
+			Simulator.BeginGroup();
+
+			try
+			{
+				return ApplyStateUngrouped(state);
+			}
+			finally
+			{
+				Simulator.EndGroup(links);
+			}
+		}
+
+		// Get an independent copy of this chip, which isn't being simulated
+		public DevChipInstance CreateCopy()
+		{
+			DevChipInstance copy = LoadFromDescriptionTest(DescriptionCreator.CreateChipDescription(this), Project.ActiveProject.chipLibrary).devChip;
+			copy.SetElementOrder(GetElementOrder());
+			return copy;
+		}
+
+		List<IMoveable> ApplyStateUngrouped(ChipState state)
+		{
+			ChipLibrary library = Project.ActiveProject.chipLibrary;
+			List<IMoveable> changedElements = new();
+			Dictionary<int, IMoveable> oldElements = Elements.ToDictionary(e => e.ID, e => e);
+			(PinAddress, PinAddress)[] connectionsOld = GetConnections();
+
+			Wires.Clear();
+
+			// ---- Remove parts ----
+			HashSet<int> remainingIDs = new(state.ElementOrder);
+
+			foreach (IMoveable element in Elements.ToArray())
+			{
+				if (!remainingIDs.Contains(element.ID)) RemoveWithoutWires(element);
+			}
+
+			// ---- Add or change parts ----
+			foreach (SubChipDescription desc in state.SubChips)
+			{
+				if (!library.TryGetChipDescription(desc.Name, out ChipDescription chipDesc)) continue;
+
+				if (oldElements.TryGetValue(desc.ID, out IMoveable element) && element is SubChipInstance subChip && subChip.Description == chipDesc)
+				{
+					if (ChipPropertySnapshot.HasSameProperties(DescriptionCreator.CreateSubChipDescription(subChip), desc) && subChip.Position == desc.Position) continue;
+					subChip.ApplyProperties(desc);
+					subChip.Position = desc.Position;
+					changedElements.Add(subChip);
+					continue;
+				}
+
+				if (element != null) RemoveWithoutWires(element);
+				SubChipInstance newSubChip = new(chipDesc, desc);
+				AddNewSubChip(newSubChip, !hasSimChip);
+				changedElements.Add(newSubChip);
+			}
+
+			for (int i = 0; i < state.Pins.Length; i++)
+			{
+				PinDescription desc = state.Pins[i];
+
+				if (oldElements.TryGetValue(desc.ID, out IMoveable element))
+				{
+					DevPinInstance devPin = (DevPinInstance)element;
+					if (ChipPropertySnapshot.HasSameProperties(DescriptionCreator.CreatePinDescription(devPin), desc) && devPin.Position == desc.Position) continue;
+					devPin.ApplyProperties(desc);
+					devPin.Position = desc.Position;
+					changedElements.Add(devPin);
+					continue;
+				}
+
+				DevPinInstance newDevPin = new(desc, state.PinIsInput[i]);
+				AddNewDevPin(newDevPin, !hasSimChip);
+				changedElements.Add(newDevPin);
+			}
+
+			foreach (NoteDescription desc in state.Notes)
+			{
+				if (oldElements.TryGetValue(desc.ID, out IMoveable element) && element is NoteInstance note)
+				{
+					if (note.CreateDescription().Equals(desc)) continue;
+					note.Apply(desc);
+					changedElements.Add(note);
+					continue;
+				}
+
+				NoteInstance newNote = new(desc);
+				AddNote(newNote);
+				changedElements.Add(newNote);
+			}
+
+			SetElementOrder(state.ElementOrder);
+
+			// ---- Wires ----
+			WireInstance[] loadedWires = new WireInstance[state.Wires.Length]; // (null if it failed to load)
+			for (int i = 0; i < state.Wires.Length; i++) loadedWires[i] = TryLoadWireFromDescription(state.Wires[i], i, this, loadedWires).loadedWire;
+
+			Wires.AddRange(loadedWires.Where(w => w != null));
+			hasJoiningWires = Wires.Any(w => w.IsJoiningWire);
+
+			bool hasNewParts = changedElements.Any(e => e is not NoteInstance && (!oldElements.TryGetValue(e.ID, out IMoveable old) || old != e));
+			if (hasSimChip && (hasNewParts || !GetConnections().SequenceEqual(connectionsOld))) UpdateAllConnectionsInSim();
+
+			return changedElements;
+
+			void RemoveWithoutWires(IMoveable element)
+			{
+				RemoveElement(element);
+				if (!hasSimChip) return;
+				if (element is SubChipInstance) Simulator.RemoveSubChip(SimChip, element.ID);
+				else if (element is DevPinInstance) Simulator.RemovePin(SimChip, element.ID);
+			}
+		}
+
+		// Bring all parts up to date after something in the library has changed (optionally, one of the chips has been given a different name).
+		// Note: the simulation has to be rebuilt separately.
+		public void UpdateParts(string nameOld = null, string nameNew = null)
+		{
+			ChipLibrary library = Project.ActiveProject.chipLibrary;
+			SubChipInstance[] outdatedParts = GetSubchips().Where(s => GetLatestVersion(s) != null && GetLatestVersion(s) != s.Description).ToArray();
+
+			if (outdatedParts.Length > 0)
+			{
+				bool isRenamed = nameOld != null && outdatedParts.Any(s => s.Description.NameMatch(nameOld)) && !ChipDescription.NameMatch(nameOld, nameNew);
+				bool hasLostPins = outdatedParts.Any(s => s.AllPins.Any(p => !HasPin(GetLatestVersion(s), p.Address.PinID)));
+
+				ChipState state = new(this);
+				for (int i = 0; i < state.SubChips.Length; i++) state.SubChips[i].Name = GetNewName(state.SubChips[i].Name);
+				ChangeWithoutSimulation(state, !isRenamed && !hasLostPins);
+			}
+
+			RegenerateParentChipNamesHash();
+
+			string GetNewName(string name) => nameOld != null && ChipDescription.NameMatch(name, nameOld) ? nameNew : name;
+			ChipDescription GetLatestVersion(SubChipInstance part) => library.TryGetChipDescription(GetNewName(part.Description.Name), out ChipDescription description) ? description : null;
+			static bool HasPin(ChipDescription chip, int pinID) => chip.InputPins.Any(p => p.ID == pinID) || chip.OutputPins.Any(p => p.ID == pinID);
+		}
+
+		// Replace the contents with those of a newer version of this chip
+		public void UpdateTo(ChipDescription newVersion)
+		{
+			LastSavedDescription = newVersion;
+			ChangeWithoutSimulation(new ChipState(LoadFromDescriptionTest(newVersion, Project.ActiveProject.chipLibrary).devChip), true);
+			RegenerateParentChipNamesHash();
+		}
+
+		void ChangeWithoutSimulation(ChipState state, bool canStillUndo)
+		{
+			bool hasUnsavedChanges = HasUnsavedContent;
+			bool hadSimChip = hasSimChip;
+			hasSimChip = false;
+
+			try
+			{
+				UndoController.NotifyChangedFromOutside(() => ApplyStateUngrouped(state), canStillUndo);
+			}
+			finally
+			{
+				hasSimChip = hadSimChip;
+			}
+
+			pinNumbersHash = 0; // force update
+			if (!hasUnsavedChanges) NotifyNothingUnsaved();
+			else if (LastSavedDescription != null && SavedContentHash != 0)
+			{
+				// What has been saved looks different now as well
+				DevChipInstance savedChip = LoadFromDescriptionTest(LastSavedDescription, Project.ActiveProject.chipLibrary).devChip;
+				SavedContentHash = ChipContentHash.Calculate(savedChip);
+			}
+		}
+
+		// Might there be any unsaved changes? (this is fast, but see Project.HasUnsavedChanges for an exact answer)
+		public bool HasUnsavedContent => ChipContentHash.Calculate(this) != SavedContentHash;
+		public void NotifyNothingUnsaved() => SavedContentHash = ChipContentHash.Calculate(this);
+
+		(PinAddress source, PinAddress target)[] GetConnections() => Wires.Select(w => (w.SourcePin.Address, w.TargetPin.Address)).ToArray();
 
 		public void DeleteWire(WireInstance wireToDelete)
 		{
@@ -396,7 +600,7 @@ namespace DLS.Game
 				{
 					if (other.IsConnectedToWire(wireToDelete))
 					{
-						other.RemoveConnectionDependency(wireToDelete);
+						other.RemoveConnectionDependency(wireToDelete, this);
 					}
 				}
 			}
@@ -688,7 +892,7 @@ namespace DLS.Game
 		void RegenerateParentChipNamesHash()
 		{
 			AllParentChipNames.Clear();
-			GetAllParentChipNames(LastSavedDescription.Name, Project.ActiveProject.chipLibrary, AllParentChipNames);
+			if (LastSavedDescription != null) GetAllParentChipNames(LastSavedDescription.Name, Project.ActiveProject.chipLibrary, AllParentChipNames);
 		}
 
 		// Recursively get the names of all the chips which contain this chip (either directly, or inside of some other subchip)

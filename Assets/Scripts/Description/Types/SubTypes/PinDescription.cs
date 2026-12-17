@@ -20,7 +20,7 @@ namespace DLS.Description
 		[JsonProperty(DefaultValueHandling = DefaultValueHandling.Ignore)]
 		public bool IsTwoWay;
 
-		// Two-way pins can be flipped to face the other way while editing, in which case they're on the right of the finished chip by default
+		// Has this pin been flipped to face the other way while editing? It's then also on the other side of the finished chip by default
 		[JsonProperty(DefaultValueHandling = DefaultValueHandling.Ignore)]
 		public bool IsFlipped;
 

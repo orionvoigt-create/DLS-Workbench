@@ -9,7 +9,7 @@ namespace DLS.Game
 		public readonly List<ChipDescription> allChips = new();
 
 		readonly HashSet<string> builtinChipNames = new(ChipDescription.NameComparer);
-		readonly Dictionary<string, ChipDescription> descriptionFromNameLookup = new(ChipDescription.NameComparer);
+		Dictionary<string, ChipDescription> descriptionFromNameLookup = new(ChipDescription.NameComparer);
 
 		readonly List<ChipDescription> hiddenChips = new();
 
@@ -36,16 +36,20 @@ namespace DLS.Game
 
 		void RebuildChipDescriptionLookup()
 		{
-			descriptionFromNameLookup.Clear();
+			// (the simulation may be using the lookup at the same time, so it must never be incomplete)
+			Dictionary<string, ChipDescription> newLookup = new(ChipDescription.NameComparer);
+
 			foreach (ChipDescription desc in allChips)
 			{
-				descriptionFromNameLookup.Add(desc.Name, desc);
+				newLookup.Add(desc.Name, desc);
 			}
 
 			foreach (ChipDescription desc in hiddenChips)
 			{
-				descriptionFromNameLookup.Add(desc.Name, desc);
+				newLookup.Add(desc.Name, desc);
 			}
+
+			descriptionFromNameLookup = newLookup;
 		}
 
 

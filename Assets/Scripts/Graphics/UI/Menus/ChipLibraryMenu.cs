@@ -74,7 +74,6 @@ namespace DLS.Graphics
 		static bool isScrolling;
 		static bool wasOpenedThisFrame;
 		static string chipToShowOnOpen;
-		static string chipToOpenName;
 		static string confirmMessage;
 		static Color confirmMessageCol;
 
@@ -620,9 +619,8 @@ namespace DLS.Graphics
 			}
 			else if (buttonIndex == 1) // open
 			{
-				chipToOpenName = chipName;
-				if (project.ActiveChipHasUnsavedChanges()) UnsavedChangesPopup.OpenPopup(OpenChipIfConfirmed);
-				else OpenChipIfConfirmed(true);
+				project.OpenInTab(chipName);
+				ExitLibrary();
 			}
 			else if (buttonIndex == 2) // older saves
 			{
@@ -744,9 +742,12 @@ namespace DLS.Graphics
 			if (string.IsNullOrWhiteSpace(notes)) notes = null;
 			SetNotes(displayedChip, notes);
 
-			// The chip that's open for editing keeps track of its last saved version, and this may be a different instance to the one in the library
-			ChipDescription openChip = project.ViewedChip.LastSavedDescription;
-			if (openChip != null && openChip != displayedChip && openChip.NameMatch(displayedChip.Name)) SetNotes(openChip, notes);
+			// Chips that are open for editing keep track of their last saved version, and this may be a different instance to the one in the library
+			foreach (DevChipInstance openChip in project.Tabs.SelectMany(t => t.Chips))
+			{
+				ChipDescription saved = openChip.LastSavedDescription;
+				if (saved != null && saved != displayedChip && saved.NameMatch(displayedChip.Name)) SetNotes(saved, notes);
+			}
 
 			chipWithUnsavedChanges = displayedChip;
 			UpdateDisplayedNotes();
@@ -960,19 +961,6 @@ namespace DLS.Graphics
 			chipWithUnsavedChanges = null;
 		}
 
-		static void OpenChipIfConfirmed(bool confirm)
-		{
-			if (confirm)
-			{
-				project.LoadDevChipOrCreateNewIfDoesntExist(chipToOpenName);
-				ExitLibrary();
-			}
-			else
-			{
-				UIDrawer.SetActiveMenu(UIDrawer.MenuType.ChipLibrary);
-			}
-		}
-
 		static void ExitLibrary()
 		{
 			StopTyping();
@@ -986,6 +974,13 @@ namespace DLS.Graphics
 			List<string> parentNames = project.chipLibrary.GetDirectParentChips(chipName).Select(c => c.Name).ToList();
 			bool usedInCurrentChip = project.ViewedChip.GetSubchips().Any(s => s.Description.NameMatch(chipName));
 
+			// It may also have been placed in other open chips that haven't been saved yet
+			foreach (DevChipInstance openChip in project.Tabs.SelectMany(t => t.Chips))
+			{
+				string name = string.IsNullOrEmpty(openChip.ChipName) ? "New chip" : openChip.ChipName;
+				if (openChip != project.ViewedChip && !parentNames.Contains(name) && openChip.GetSubchips().Any(s => s.Description.NameMatch(chipName))) parentNames.Add(name);
+			}
+
 			if (usedInCurrentChip)
 			{
 				parentNames.Remove(project.ViewedChip.ChipName);
@@ -998,6 +993,11 @@ namespace DLS.Graphics
 			if (project.ViewedChip.LastSavedDescription?.NameMatch(chipName) == true)
 			{
 				message = "Are you sure you want to delete the chip that you are CURRENTLY EDITING? ";
+				warn = true;
+			}
+			else if (project.FindTab(chipName) is { } tab && project.GetUnsavedChips(tab).Length > 0)
+			{
+				message = "Are you sure you want to delete this chip? It has UNSAVED CHANGES. ";
 				warn = true;
 			}
 

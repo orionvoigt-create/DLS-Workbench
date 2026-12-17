@@ -70,6 +70,8 @@ namespace DLS.Game
 
 			SubChipDescription desc = DescriptionCreator.CreateBuiltinSubChipDescriptionForPlacement(newChip.ChipType, newChip.Name, id, oldSubChip.Position);
 			desc.Label = oldSubChip.Label;
+			desc.Turns = oldSubChip.Orientation.Turns;
+			desc.IsMirrored = oldSubChip.Orientation.IsMirrored;
 			desc.OutputPinColourInfo = oldSubChip.GetSendingPins().Select(p => new OutputPinColourInfo(p.Colour, newPinIDs[p.Address.PinID])).ToArray();
 
 			// The pins may be in different places on the new chip. So, shift it (by less than a grid cell) to keep them lined up with the grid in the same way

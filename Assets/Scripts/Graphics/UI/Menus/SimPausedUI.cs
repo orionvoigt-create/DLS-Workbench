@@ -11,13 +11,22 @@ namespace DLS.Graphics
 	{
 		static int stepCountPrev;
 		static string stepString;
+		static string stepHint;
+		static int keysVersion = -1;
 		
 		public static void DrawPausedBanner()
 		{
+			if (keysVersion != CommandKeys.Version)
+			{
+				keysVersion = CommandKeys.Version;
+				string stepKey = CommandKeys.GetName(Command.Step);
+				stepHint = stepKey.Length == 0 ? string.Empty : $"(press {stepKey} to advance one step)";
+			}
+
 			UI.DrawPanel(UI.TopLeft, new Vector2(UI.Width, InfoBarHeight), ActiveUITheme.InfoBarCol, Anchor.TopLeft);
 			Bounds2D panelBounds = UI.PrevBounds;
 
-			UI.DrawText("Simulation Paused <color=#886600ff>(press space to advance one step)", MenuHelper.Theme.FontBold, MenuHelper.Theme.FontSizeRegular, panelBounds.Centre, Anchor.TextCentre, Color.yellow);
+			UI.DrawText($"Simulation Paused <color=#886600ff>{stepHint}", MenuHelper.Theme.FontBold, MenuHelper.Theme.FontSizeRegular, panelBounds.Centre, Anchor.TextCentre, Color.yellow);
 
 			if (stepCountPrev != Project.ActiveProject.simPausedSingleStepCounter || string.IsNullOrEmpty(stepString))
 			{

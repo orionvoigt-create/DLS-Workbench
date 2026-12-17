@@ -101,8 +101,8 @@ namespace DLS.Game
 		{
 			IEnumerable<int> pins = Enumerable.Range(0, PinCount(desc)).Where(i => GetSide(desc, i) == side);
 
-			// Both lists of pins are in order already, but two-way pins that have been flipped belong somewhere in between the output pins
-			if (desc.InputPins.Any(p => p.IsFlipped)) pins = pins.OrderByDescending(i => GetPin(desc, i).Position.y);
+			// Both lists of pins are in order already, but pins that have been flipped belong somewhere in between the ones on the other side
+			if (desc.InputPins.Any(p => p.IsFlipped) || desc.OutputPins.Any(p => p.IsFlipped)) pins = pins.OrderByDescending(i => GetPin(desc, i).Position.y);
 
 			return pins.ToArray();
 		}
@@ -179,6 +179,30 @@ namespace DLS.Game
 			}
 
 			desc.Size = Vector2.Max(desc.Size, CalculateMinChipSize(desc));
+		}
+
+		// Put each pin on the given side (in the order of the given positions, from top to bottom or from left to right), and make the chip as small as possible
+		public static void ArrangePins(ChipDescription desc, Func<PinDescription, (PinSide side, float position)> getPlace)
+		{
+			(PinSide side, float position)[] places = Enumerable.Range(0, PinCount(desc)).Select(i => getPlace(GetPin(desc, i))).ToArray();
+
+			foreach (PinSide side in AllSides)
+			{
+				int[] indices = Enumerable.Range(0, places.Length).Where(i => places[i].side == side).OrderBy(i => places[i].position).ToArray();
+				int slot = -indices.Sum(i => PinCellCount(GetPin(desc, i).BitCount)) / 2;
+
+				foreach (int i in indices)
+				{
+					PinDescription pin = GetPin(desc, i);
+					pin.Side = side;
+					pin.SideSlot = slot;
+					SetPin(desc, i, pin);
+					slot += PinCellCount(pin.BitCount);
+				}
+			}
+
+			desc.Size = CalculateMinChipSize(desc);
+			ResolveAllOverlaps(desc);
 		}
 
 		// Assign a side and slot to all pins, based on where they're currently being displayed
@@ -453,7 +477,8 @@ namespace DLS.Game
 		{
 			PinDescription pin = GetPin(desc, pinIndex);
 			if (pin.Side != PinSide.Auto) return pin.Side;
-			return pinIndex < desc.InputPins.Length && !pin.IsFlipped ? PinSide.Left : PinSide.Right;
+			bool isInput = pinIndex < desc.InputPins.Length;
+			return isInput ^ pin.IsFlipped ? PinSide.Left : PinSide.Right;
 		}
 
 		public static PinDescription GetPin(ChipDescription desc, int pinIndex) => pinIndex < desc.InputPins.Length ? desc.InputPins[pinIndex] : desc.OutputPins[pinIndex - desc.InputPins.Length];

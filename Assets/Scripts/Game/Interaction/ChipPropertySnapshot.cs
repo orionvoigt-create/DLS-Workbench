@@ -54,15 +54,15 @@ namespace DLS.Game
 			return changes.IsEmpty ? null : changes;
 		}
 
-		static bool HasSameProperties(PinDescription a, PinDescription b)
+		public static bool HasSameProperties(PinDescription a, PinDescription b)
 		{
 			return a.Name == b.Name && a.Colour == b.Colour && a.ValueDisplayMode == b.ValueDisplayMode && a.Side == b.Side && a.SideSlot == b.SideSlot
 			       && a.IsFlipped == b.IsFlipped && a.IsTall == b.IsTall && a.IsButton == b.IsButton && HasSameElements(a.BitLabels, b.BitLabels);
 		}
 
-		static bool HasSameProperties(SubChipDescription a, SubChipDescription b)
+		public static bool HasSameProperties(SubChipDescription a, SubChipDescription b)
 		{
-			return a.Label == b.Label && a.ProgramName == b.ProgramName && HasSameElements(a.UnusedPins, b.UnusedPins) && HasSameElements(a.InternalData, b.InternalData) && HasSameElements(a.OutputPinColourInfo, b.OutputPinColourInfo);
+			return a.Label == b.Label && a.ProgramName == b.ProgramName && a.Turns == b.Turns && a.IsMirrored == b.IsMirrored && HasSameElements(a.UnusedPins, b.UnusedPins) && HasSameElements(a.InternalData, b.InternalData) && HasSameElements(a.OutputPinColourInfo, b.OutputPinColourInfo);
 		}
 
 		static bool HasSameElements<T>(T[] a, T[] b)

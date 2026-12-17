@@ -18,6 +18,7 @@ namespace DLS.Graphics
 		static string interactionContextName;
 		static bool bottomBarItemIsCollection;
 		static Vector2 mouseOpenMenuPos;
+		static Vector2 mouseOpenMenuWorldPos;
 
 		static MenuEntry[] activeContextMenuEntries;
 		static readonly MenuEntry dividerMenuEntry = new(menuDividerString, null, null);
@@ -33,6 +34,9 @@ namespace DLS.Graphics
 		static readonly MenuEntry openChipEntry = new(Format("OPEN"), OpenChip, CanOpenChip);
 		static readonly MenuEntry pinoutEntry = new(Format("PINOUT"), ShowPinout, CanShowPinout);
 		static readonly MenuEntry labelChipEntry = new(Format("LABEL"), OpenChipLabelPopup, CanLabelChip);
+		static readonly MenuEntry rotateEntry = new(Format("ROTATE"), () => Controller.Turn(false), CanEditCurrentChip);
+		static readonly MenuEntry mirrorEntry = new(Format("MIRROR"), () => Controller.Turn(true), CanEditCurrentChip);
+		static readonly MenuEntry flipEntry = new(Format("FLIP"), () => Controller.Turn(true), CanEditCurrentChip); // (for things that only have two directions)
 		static readonly MenuEntry replaceChipEntry = new(Format("REPLACE CHIP"), OpenReplaceMenu, CanEditCurrentChip);
 
 		static readonly MenuEntry[] entries_customSubchip =
@@ -41,7 +45,10 @@ namespace DLS.Graphics
 			openChipEntry,
 			pinoutEntry,
 			labelChipEntry,
+			rotateEntry,
+			mirrorEntry,
 			replaceChipEntry,
+			new(Format("UNPACK"), () => Controller.Unpack((SubChipInstance)interactionContext), CanEditCurrentChip),
 			deleteEntry
 		};
 
@@ -49,6 +56,8 @@ namespace DLS.Graphics
 		{
 			pinoutEntry,
 			labelChipEntry,
+			rotateEntry,
+			mirrorEntry,
 			replaceChipEntry,
 			deleteEntry
 		};
@@ -57,7 +66,7 @@ namespace DLS.Graphics
 
 		static readonly MenuEntry[] entries_builtinBus =
 		{
-			new(Format("FLIP"), FlipBus, CanFlipBus),
+			flipEntry,
 			pinoutEntry,
 			labelChipEntry,
 			new(Format("REPLACE CHIP"), null, () => false), // (there isn't anything that could take the place of a bus)
@@ -69,6 +78,8 @@ namespace DLS.Graphics
 			new(Format("REBIND"), OpenKeyBindMenu, CanEditCurrentChip),
 			pinoutEntry,
 			labelChipEntry,
+			rotateEntry,
+			mirrorEntry,
 			replaceChipEntry,
 			deleteEntry
 		};
@@ -78,6 +89,8 @@ namespace DLS.Graphics
 			new(Format("EDIT"), OpenRomEditMenu, CanEditCurrentChip),
 			pinoutEntry,
 			labelChipEntry,
+			rotateEntry,
+			mirrorEntry,
 			replaceChipEntry,
 			deleteEntry
 		};
@@ -87,6 +100,8 @@ namespace DLS.Graphics
 			new(Format("EDIT"), OpenPulseEditMenu, CanEditCurrentChip),
 			pinoutEntry,
 			labelChipEntry,
+			rotateEntry,
+			mirrorEntry,
 			replaceChipEntry,
 			deleteEntry
 		};
@@ -96,6 +111,37 @@ namespace DLS.Graphics
 		{
 			new(Format("LABEL"), OpenWireLabelPopup, CanEditWire),
 			new(Format("EDIT"), EditWire, CanEditWire),
+			new(Format("TIDY"), () => Controller.TidyWires(new[] { (WireInstance)interactionContext }), CanEditWire),
+			new(Format("DELETE"), Delete, CanDelete)
+		};
+
+		static readonly MenuEntry[] entries_multipleParts =
+		{
+			new(Format("COPY"), () => Controller.CopySelection(), () => true),
+			rotateEntry,
+			mirrorEntry,
+			new("Tidy wires", () => Controller.TidySelection(), CanEditCurrentChip),
+			new("Make chip", () => Controller.MakeChipFromSelection(), CanEditCurrentChip),
+			new(Format("DELETE"), () => Controller.DeleteSelectedElements(), CanDelete)
+		};
+
+		static readonly MenuEntry[] entries_canvas =
+		{
+			new(Format("NOTE"), () => Controller.CreateNote(mouseOpenMenuWorldPos, false), CanEditCurrentChip),
+			new(Format("AREA"), () => Controller.CreateNote(mouseOpenMenuWorldPos, true), CanEditCurrentChip),
+			new(Format("PASTE"), () => Controller.Paste(), () => Controller.CanPaste)
+		};
+
+		static readonly MenuEntry[] entries_note =
+		{
+			new(Format("EDIT"), () => Controller.EditNote((NoteInstance)interactionContext), CanEditCurrentChip),
+			new(Format("DELETE"), Delete, CanDelete)
+		};
+
+		static readonly MenuEntry[] entries_area =
+		{
+			new(Format("EDIT"), () => Controller.EditNote((NoteInstance)interactionContext), CanEditCurrentChip),
+			new(Format("SELECT INSIDE"), () => Controller.SelectInside((NoteInstance)interactionContext), () => true),
 			new(Format("DELETE"), Delete, CanDelete)
 		};
 
@@ -119,6 +165,7 @@ namespace DLS.Graphics
 
 		public static bool IsOpen { get; private set; }
 		public static IInteractable interactionContext { get; private set; }
+		static ChipInteractionController Controller => Project.ActiveProject.controller;
 
 
 		static string Format(string s)
@@ -158,7 +205,16 @@ namespace DLS.Graphics
 				IInteractable hoverElement = InteractionState.ElementUnderMouse;
 
 				// Input/output pins can be right-clicked anywhere, including on their light and their label
-				if (!inCustomizeMenu && hoverElement is not (PinInstance or DevPinInstance or SubChipInstance or WireInstance)) hoverElement = GetDevPinUnderMouse();
+				if (!inCustomizeMenu && hoverElement is not (PinInstance or DevPinInstance or SubChipInstance or WireInstance)) hoverElement = GetDevPinUnderMouse() ?? hoverElement;
+
+				if (!inCustomizeMenu && hoverElement is IMoveable { IsSelected: true } && Controller.SelectedElements.Count > 1)
+				{
+					interactionContextName = string.Empty;
+					interactionContext = hoverElement;
+					activeContextMenuEntries = entries_multipleParts;
+					SetContextMenuOpen(Controller.SelectedElements.Count + " PARTS");
+					return;
+				}
 
 				bool openSubChipContextMenu = hoverElement is SubChipInstance && !inCustomizeMenu;
 				bool openDevPinContextMenu = (hoverElement is PinInstance pin && pin.parent is DevPinInstance) || hoverElement is DevPinInstance;
@@ -221,6 +277,19 @@ namespace DLS.Graphics
 
 					SetContextMenuOpen(headerName);
 				}
+				else if (hoverElement is NoteInstance note && !inCustomizeMenu)
+				{
+					interactionContext = note;
+					activeContextMenuEntries = note.IsArea ? entries_area : entries_note;
+					Controller.Select(note, false);
+					SetContextMenuOpen(note.IsArea ? "AREA" : "NOTE");
+				}
+				else if (hoverElement == null && !inCustomizeMenu && CanEditCurrentChip())
+				{
+					interactionContext = null;
+					activeContextMenuEntries = entries_canvas;
+					SetContextMenuOpen("ADD HERE");
+				}
 				else
 				{
 					CloseContextMenu();
@@ -235,7 +304,7 @@ namespace DLS.Graphics
 			int bitIndex = devPin.GetBitAt(InputHelper.MousePosWorld);
 			if (bitIndex != -1) entries.Insert(0, new MenuEntry("Label bit " + bitIndex, () => OpenBitLabelPopup(devPin, bitIndex), CanEditCurrentChip));
 
-			if (devPin.IsTwoWay) entries.Add(new MenuEntry(Format("FLIP"), devPin.Flip, CanEditCurrentChip));
+			entries.Add(flipEntry);
 			if (devPin.CanBeButton) entries.Add(new MenuEntry(Format(devPin.IsButton ? "SWITCH" : "PUSH BUTTON"), () => devPin.SetIsButton(!devPin.IsButton), CanEditCurrentChip));
 
 			if (devPin.IsTall) entries.Add(new MenuEntry(Format("SMALL"), () => devPin.SetTall(false), CanEditCurrentChip));
@@ -320,6 +389,7 @@ namespace DLS.Graphics
 		static void SetContextMenuOpen(string header)
 		{
 			mouseOpenMenuPos = UI.ScreenToUISpace(InputHelper.MousePos);
+			mouseOpenMenuWorldPos = InputHelper.MousePosWorld;
 			contextMenuHeader = header.PadRight(pad);
 			IsOpen = true;
 		}
@@ -403,7 +473,6 @@ namespace DLS.Graphics
 		static void EnterViewMode() => Project.ActiveProject.EnterViewMode(interactionContext as SubChipInstance);
 
 		static bool CanDelete() => Project.ActiveProject.CanEditViewedChip;
-		static bool CanFlipBus() => Project.ActiveProject.CanEditViewedChip;
 
 		static bool CanSetCol()
 		{
@@ -419,11 +488,6 @@ namespace DLS.Graphics
 		{
 			if (pin.IsSourcePin || pin.IsTwoWay) return new[] { pin };
 			return Project.ActiveProject.ViewedChip.Nets.GetConnectedPins(pin).Where(p => !p.IsBusPin && (p.IsSourcePin || p.IsTwoWay));
-		}
-
-		static void FlipBus()
-		{
-			((SubChipInstance)interactionContext).FlipBus();
 		}
 
 		static void SetCol(PinColour col)
@@ -495,28 +559,10 @@ namespace DLS.Graphics
 
 		static void OpenChip()
 		{
-			Project project = Project.ActiveProject;
-			string chipToOpenName = interactionContextName;
-
-			if (project.ActiveChipHasUnsavedChanges())
-			{
-				UnsavedChangesPopup.OpenPopup(OpenChipIfConfirmed);
-			}
-			else
-			{
-				OpenChipIfConfirmed(true);
-			}
-
-			void OpenChipIfConfirmed(bool confirm)
-			{
-				if (confirm)
-				{
-					project.LoadDevChipOrCreateNewIfDoesntExist(chipToOpenName);
-				}
-			}
+			Project.ActiveProject.OpenInTab(interactionContextName);
 		}
 
-		static bool CanOpenChip() => IsCustomChip() && CanEditCurrentChip();
+		static bool CanOpenChip() => IsCustomChip();
 
 		static void ShowPinout() => ChipLibraryMenu.OpenAtChip(interactionContextName);
 

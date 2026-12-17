@@ -23,6 +23,7 @@ namespace DLS.Graphics
 		static readonly UI.ScrollViewDrawElementFunc drawChipSearchEntry = DrawChipSearchEntry;
 		static int menuOpenedFrame;
 		static bool isDraggingScrollbar;
+		static string initialText = string.Empty;
 
 		static readonly List<string> recentChipNames = new();
 
@@ -40,6 +41,17 @@ namespace DLS.Graphics
 				float height = UI.Height * 0.93f;
 				float width = inputFieldSize.x;
 				Vector2 topLeft = new(UI.Centre.x - width / 2, height);
+
+				// Switch to searching inside of the current chip
+				int pressedTab = FindPopup.DrawTabs(topLeft, width, false);
+				topLeft = UI.PrevBounds.BottomLeft + Vector2.down * DefaultButtonSpacing;
+				bool switchToFind = pressedTab == 1 || (KeyboardShortcuts.FindInChipShortcutTriggered && Time.frameCount > menuOpenedFrame);
+
+				if (switchToFind)
+				{
+					FindPopup.Open(UI.GetInputFieldState(ID_SearchInput).text);
+					return;
+				}
 
 				// Draw search bar
 				UI.InputField(ID_SearchInput, inputTheme, topLeft, inputFieldSize, string.Empty, Anchor.TopLeft, inputFieldTextPad, searchStringValidator, true);
@@ -192,10 +204,17 @@ namespace DLS.Graphics
 		{
 			menuOpenedFrame = Time.frameCount;
 			InputFieldState inputField = UI.GetInputFieldState(ID_SearchInput);
-			inputField.ClearText();
+			inputField.SetText(initialText);
 
 			allChipNames = Project.ActiveProject.chipLibrary.allChips.Select(c => c.Name).ToArray();
-			CreateFilteredChipsList(string.Empty);
+			CreateFilteredChipsList(initialText.Trim());
+			initialText = string.Empty;
+		}
+
+		public static void Open(string searchString = "")
+		{
+			initialText = searchString;
+			UIDrawer.SetActiveMenu(UIDrawer.MenuType.Search);
 		}
 
 		static void UseChip(string chipName)
@@ -208,25 +227,8 @@ namespace DLS.Graphics
 
 		static void OpenChip(string chipName)
 		{
-			Project project = Project.ActiveProject;
-
-			if (project.ActiveChipHasUnsavedChanges())
-			{
-				UnsavedChangesPopup.OpenPopup(OpenChipIfConfirmed);
-			}
-			else
-			{
-				OpenChipIfConfirmed(true);
-			}
-
-			void OpenChipIfConfirmed(bool confirm)
-			{
-				if (confirm)
-				{
-					project.LoadDevChipOrCreateNewIfDoesntExist(chipName);
-					UIDrawer.SetActiveMenu(UIDrawer.MenuType.None);
-				}
-			}
+			Project.ActiveProject.OpenInTab(chipName);
+			UIDrawer.SetActiveMenu(UIDrawer.MenuType.None);
 		}
 
 		public static void AddRecentChip(string chipName)

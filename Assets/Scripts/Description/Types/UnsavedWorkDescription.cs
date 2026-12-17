@@ -8,5 +8,6 @@ namespace DLS.Description
 		public string ChipName; // empty if chip has never been saved
 		public DateTime Time;
 		public ChipDescription Chip;
+		public UnsavedWorkDescription[] Others; // in case that multiple chips had unsaved changes (otherwise null)
 	}
 }

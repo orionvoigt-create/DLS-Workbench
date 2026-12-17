@@ -2,6 +2,39 @@
 
 Everything that's different from the original [Digital Logic Sim](https://github.com/SebLague/Digital-Logic-Sim) 2.1.6, newest first.
 
+## 1.3.0 (16 December 2026)
+
+Everything here is explained in [Building and changing circuits](docs/editing.md). Your chips stay as they are. Once a chip has been saved with this version, older versions won't show its notes, and turned parts will face the usual way again.
+
+### Opening chips
+- **Tabs:** chips now open next to each other, so you can keep several open and switch with a click or **Ctrl+Tab**. Opening another chip no longer asks you to save the one you're in.
+- **Open where you left off:** the game starts in your last project, with the same chips at the same spot. You can switch this off in the settings of the main menu.
+- If there's a new version of the mod, the game mentions it while you're in a project too. You'll find it under MENU.
+
+### Building
+- **Copy, cut and paste** (Ctrl+C, X and V), also between chips.
+- **Turn parts** with **R** and mirror them with **F**.
+- **Connect several pins with one drag:** Shift+click the first and the last one, then drag.
+- **Wires keep their square corners** when you move a part.
+- **Select several parts** for buttons that line them up, space them evenly, or **tidy their wires**.
+- **Hold Q** for the parts you've used lately.
+
+### Chips from parts
+- **MAKE CHIP** turns the selected parts into a chip, with its pins named and connected.
+- **Unpack** replaces a chip with the parts inside of it.
+- **Edit while looking inside:** View a chip, and then change it with its real inputs still running.
+
+### Large chips
+- **Notes and coloured areas** to write down what's what.
+- **Minimap**, whenever a chip doesn't fit on the screen. **M** hides it.
+- **Find in this chip** (Ctrl+Shift+F) goes to a part, pin, wire or note.
+
+### Keys
+- **Choose your own keys** for everything: MENU > PREFS > KEYBOARD SHORTCUTS.
+- The help (F1) has a new page about all of these tools.
+
+The example chips are the same as in 1.2.0.
+
 ## 1.2.0 (16 December 2026)
 
 Every project opens as before. Parts with new pin names are moved slightly where needed, so that their pins stay on their wires. Once a chip has been saved with this version, older versions won't show the new things in it.

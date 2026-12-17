@@ -77,7 +77,8 @@ namespace DLS.Game
 			Main.Init(audioState);
 			GameUpdater.OnGameStarted();
 
-			if (openInMainMenu || !Application.isEditor) Main.LoadMainMenu();
+			if (!Application.isEditor) Main.OpenLastProjectOrMainMenu();
+			else if (openInMainMenu) Main.LoadMainMenu();
 			else Main.CreateOrLoadProject(testProjectName, openA ? chipToOpenA : chipToOpenB);
 
 		}

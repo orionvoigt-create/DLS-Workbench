@@ -52,6 +52,7 @@ namespace DLS.Game
 		}
 
 		public Vector2 HandlePosition => Position;
+		public bool IsObstacle => true;
 
 		// Tall pins have the state of each bit on its own row (with the name of the bit next to it). Otherwise, the bits are arranged in two rows.
 		public bool IsTall { get; private set; }
@@ -162,7 +163,7 @@ namespace DLS.Game
 			}
 		}
 
-		// Face the other way (only for two-way pins, since the others always have inputs coming in from the left and outputs going out to the right)
+		// Face the other way (unless it has been placed somewhere else by the player, the pin is then also on the other side of the finished chip)
 		public bool IsFlipped { get; private set; }
 
 		public void Flip()

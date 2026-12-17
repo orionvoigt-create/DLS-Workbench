@@ -116,6 +116,9 @@ namespace DLS.Simulation
 			numInputsReady = 0; // Reset for next frame
 		}
 
+		// Is this the chip that has been opened? (as opposed to one that's inside of another chip)
+		bool IsRoot => ID == -1;
+
 		public bool Sim_IsReady() => numInputsReady == numConnectedInputs;
 		
 		public (bool success, SimChip chip) TryGetSubChipFromID(int id)
@@ -204,6 +207,50 @@ namespace DLS.Simulation
 		}
 
 
+		// Take over everything that's stored in another version of this chip
+		public void CopyStateFrom(SimChip source)
+		{
+			// (data of some chips can be edited by the player, in which case it has been set already)
+			bool hasEditableData = ChipTypeHelper.IsRomType(ChipType) || ChipType is ChipType.Key;
+			if (source.ChipType != ChipType) return;
+			if (!hasEditableData && source.InternalState.Length == InternalState.Length) UpdateInternalState(source.InternalState);
+
+			CopyPins(source.InputPins, InputPins);
+			CopyPins(source.OutputPins, OutputPins);
+
+			foreach (SimChip subChip in SubChips)
+			{
+				(bool success, SimChip sourceSubChip) = source.TryGetSubChipFromID(subChip.ID);
+				if (success) subChip.CopyStateFrom(sourceSubChip);
+			}
+
+			static void CopyPins(SimPin[] source, SimPin[] target)
+			{
+				foreach (SimPin pin in target)
+				{
+					SimPin sourcePin = Array.Find(source, p => p.ID == pin.ID);
+					if (sourcePin != null) pin.State = sourcePin.State;
+				}
+			}
+		}
+
+		// Set the state of each pin to the one that it must have had, according to the sub-chips that it's connected to
+		public void UpdatePinsFromSubChips()
+		{
+			foreach (SimPin pin in InputPins)
+			{
+				SimPin target = GetTargets(pin).FirstOrDefault(t => t.parentChip != this);
+				if (target != null) pin.State = target.State;
+			}
+
+			foreach (SimPin source in SubChips.SelectMany(s => s.OutputPins).OrderBy(p => p.IsSending))
+			{
+				foreach (SimPin target in GetTargets(source).Where(t => t.parentChip == this)) target.State = source.State;
+			}
+
+			static IEnumerable<SimPin> GetTargets(SimPin source) => source.ConnectedTargetPins.SelectMany(p => p.JoinedTargetPins ?? new[] { p });
+		}
+
 		public void RemoveSubChip(int id)
 		{
 			SubChips = SubChips.Where(s => s.ID != id).ToArray();
@@ -220,6 +267,8 @@ namespace DLS.Simulation
 
 		public void AddPin(SimPin pin, bool isInput, bool isTwoWay = false)
 		{
+			if (!IsRoot && (isInput ? InputPins : OutputPins).Any(p => p.ID == pin.ID)) return; // (see RemovePin)
+
 			if (isInput)
 			{
 				Array.Resize(ref InputPins, InputPins.Length + 1);
@@ -235,8 +284,12 @@ namespace DLS.Simulation
 
 		static SimPin CreateSimPinFromDescription(PinDescription desc, bool isInput, SimChip parent) => new(desc.ID, isInput, parent, desc.BitCount);
 
+		// If this chip is inside of another one, then its pins remain connected to the outside, in case that the player decides to bring the pin back.
+		// They will be gone once the chip is saved, since the simulation of the outer chip is rebuilt at that point.
 		public void RemovePin(int removePinID)
 		{
+			if (!IsRoot) return;
+
 			InputPins = InputPins.Where(p => p.ID != removePinID).ToArray();
 			OutputPins = OutputPins.Where(p => p.ID != removePinID).ToArray();
 		}

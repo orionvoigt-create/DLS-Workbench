@@ -100,8 +100,8 @@ namespace DLS.Graphics
 			if (topLeft.x + size.x > UI.Width) topLeft.x = mousePos.x - offset - size.x;
 			if (topLeft.y - size.y < DrawSettings.InfoBarHeight) topLeft.y = mousePos.y + offset + size.y;
 
-			// If it fits neither below nor above the mouse, then it goes beside it. Never cover the speed bar, since that would make both of them unreadable.
-			float maxTop = UI.Height - (SpeedBarUI.IsVisible(Project.ActiveProject) ? SpeedBarUI.Height : 0) - 0.5f;
+			// If it fits neither below nor above the mouse, then it goes beside it. Never cover the bars at the top, since that would make both of them unreadable.
+			float maxTop = UI.Height - UIDrawer.GetTopBarHeight(Project.ActiveProject) - 0.5f;
 			topLeft = new Vector2(Mathf.Max(0, topLeft.x), Mathf.Min(maxTop, topLeft.y));
 
 			Draw.StartLayer(Vector2.zero, 1, true);

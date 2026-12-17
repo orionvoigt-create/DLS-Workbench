@@ -25,7 +25,12 @@ namespace DLS.Graphics
 			ChipLabelPopup,
 			Recovery,
 			OlderSaves,
-			Help
+			Help,
+			NoteEdit,
+			Find,
+			MakeChip,
+			Update,
+			Shortcuts
 		}
 
 		static MenuType activeMenuOld;
@@ -78,27 +83,46 @@ namespace DLS.Graphics
 			else if (menuToDraw == MenuType.Recovery) RecoveryMenu.DrawMenu();
 			else if (menuToDraw == MenuType.OlderSaves) OlderSavesMenu.DrawMenu();
 			else if (menuToDraw == MenuType.Help) HelpMenu.DrawMenu();
+			else if (menuToDraw == MenuType.NoteEdit) NoteEditMenu.DrawMenu();
+			else if (menuToDraw == MenuType.Find) FindPopup.DrawMenu();
+			else if (menuToDraw == MenuType.MakeChip) MakeChipMenu.DrawMenu();
+			else if (menuToDraw == MenuType.Shortcuts) ShortcutsMenu.DrawMenu();
+			else if (menuToDraw == MenuType.Update)
+			{
+				if (UpdatePopup.Draw()) SetActiveMenu(MenuType.None);
+			}
 			else
 			{
 				WireInfoPanel.DrawIfHovering(project);
 
-				float topBarHeight = 0;
+				if (SpeedBarUI.IsVisible(project)) SpeedBarUI.DrawBar(project);
+				else if (project.simPaused) SimPausedUI.DrawPausedBanner();
 
-				if (SpeedBarUI.IsVisible(project))
-				{
-					SpeedBarUI.DrawBar(project);
-					topBarHeight = SpeedBarUI.Height;
-				}
-				else if (project.simPaused)
-				{
-					SimPausedUI.DrawPausedBanner();
-					topBarHeight = DrawSettings.InfoBarHeight;
-				}
-
-				if (project.chipViewStack.Count > 1) ViewedChipsBar.DrawViewedChipsBanner(project, topBarHeight);
+				if (project.IsLookingInside) ViewedChipsBar.DrawViewedChipsBanner(project, GetTopBarHeight(project) - DrawSettings.InfoBarHeight);
+				Minimap.Draw(project, GetTopBarHeight(project));
+				if (TabBar.IsVisible(project)) TabBar.DrawBar(project, GetStatusBarHeight(project)); // (last, since this may change what's being viewed)
+				SelectionBarUI.DrawBar(project);
+				UpdatePopup.NotifyIfAvailable();
+				Toast.Draw(BottomBarUI.barHeight + SelectionBarUI.GetOccupiedHeight(project));
+				RecentPartsRing.Update(project);
 			}
 
 			ContextMenu.Update();
+		}
+
+		// Height of everything that covers the top of the screen while editing or viewing a chip
+		public static float GetTopBarHeight(Project project)
+		{
+			float height = GetStatusBarHeight(project);
+			if (TabBar.IsVisible(project)) height += TabBar.Height;
+			if (project.IsLookingInside) height += DrawSettings.InfoBarHeight;
+			return height;
+		}
+
+		static float GetStatusBarHeight(Project project)
+		{
+			if (SpeedBarUI.IsVisible(project)) return SpeedBarUI.Height;
+			return project.simPaused ? DrawSettings.InfoBarHeight : 0;
 		}
 
 		public static bool InInputBlockingMenu() => !(ActiveMenu is MenuType.None or MenuType.BottomBarMenuPopup or MenuType.ChipCustomization);
@@ -124,10 +148,15 @@ namespace DLS.Graphics
 				else if (ActiveMenu == MenuType.ChipLabelPopup) ChipLabelMenu.OnMenuOpened();
 				else if (ActiveMenu == MenuType.PulseEdit) PulseEditMenu.OnMenuOpened();
 				else if (ActiveMenu == MenuType.Help) HelpMenu.OnMenuOpened();
+				else if (ActiveMenu == MenuType.NoteEdit) NoteEditMenu.OnMenuOpened();
+				else if (ActiveMenu == MenuType.Find) FindPopup.OnMenuOpened();
+				else if (ActiveMenu == MenuType.MakeChip) MakeChipMenu.OnMenuOpened();
+				else if (ActiveMenu == MenuType.Shortcuts) ShortcutsMenu.OnMenuOpened();
 
 				if (InInputBlockingMenu() && Project.ActiveProject != null && Project.ActiveProject.controller != null)
 				{
 					Project.ActiveProject.controller.CancelEverything();
+					RecentPartsRing.Close();
 				}
 
 				activeMenuOld = ActiveMenu;
@@ -157,6 +186,10 @@ namespace DLS.Graphics
 			ChipLibraryMenu.Reset();
 			SearchPopup.Reset();
 			SpeedBarUI.Reset();
+			Toast.Reset();
+			UpdatePopup.Reset();
+			RecentPartsRing.Reset();
+			FindHighlight.Clear();
 		}
 	}
 }

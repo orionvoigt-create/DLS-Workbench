@@ -40,6 +40,7 @@ namespace DLS.Game
 			Label = subChipDesc.Label;
 			ProgramName = subChipDesc.ProgramName;
 			IsBus = ChipTypeHelper.IsBusType(ChipType);
+			Orientation = new Orientation(subChipDesc.Turns, subChipDesc.IsMirrored);
 			MultiLineName = CreateMultiLineName(description.Name);
 
 			InputPins = CreatePinInstances(description.InputPins, true);
@@ -94,11 +95,23 @@ namespace DLS.Game
 
 		public int LinkedBusPairID => IsBus ? (int)InternalData[0] : -1;
 		public bool BusIsFlipped => IsBus && InternalData.Length > 1 && InternalData[1] == 1;
-		public Vector2 Size => Description.Size;
+		public Vector2 Size => Orientation.ApplyToSize(Description.Size);
+
+		// Which way has this been turned? (buses can only be flipped, see FlipBus)
+		public Orientation Orientation { get; private set; }
+
+		public void SetOrientation(Orientation orientation)
+		{
+			if (IsBus) return;
+			Orientation = orientation;
+			UpdatePinLayout();
+		}
+
 		public Vector2 MinSize => PinLayoutHelper.CalculateMinChipSize(Description);
 		public bool HasPrintedPinNames { get; private set; }
 		public bool HasPrintedPinNumbers => Description.PinLabels == PinLabelMode.OnChipNumbered;
 		public PinLayoutHelper.LabelInsets LabelInsets { get; private set; }
+		public PinLayoutHelper.LabelInsets UnturnedLabelInsets { get; private set; } // (without taking the orientation into account)
 		public Vector2 Position { get; set; }
 
 		public Vector2 MoveStartPosition { get; set; }
@@ -111,6 +124,7 @@ namespace DLS.Game
 
 		public Bounds2D BoundingBox => CreateBoundingBox(0);
 		public Bounds2D SelectionBoundingBox => CreateBoundingBox(DrawSettings.SelectionBoundsPadding);
+		public bool IsObstacle => true;
 
 		public Vector2 SnapPoint
 		{
@@ -154,13 +168,15 @@ namespace DLS.Game
 			for (int i = 0; i < AllPins.Length; i++)
 			{
 				AllPins[i].Name = PinLayoutHelper.GetPin(Description, i).Name;
-				AllPins[i].Side = placements[i].Side;
-				AllPins[i].EdgeOffset = placements[i].EdgeOffset;
+				PinLayoutHelper.PinPlacement placement = Orientation.Apply(placements[i]);
+				AllPins[i].Side = placement.Side;
+				AllPins[i].EdgeOffset = placement.EdgeOffset;
 				AllPins[i].NumberLabel = pinNumbers[i].ToString();
 			}
 
 			HasPrintedPinNames = PinLayoutHelper.ShouldPrintPinNames(Description);
-			LabelInsets = PinLayoutHelper.CalculateLabelInsets(Description);
+			UnturnedLabelInsets = PinLayoutHelper.CalculateLabelInsets(Description);
+			LabelInsets = Orientation.Apply(UnturnedLabelInsets);
 		}
 
 		// Min chip height based on input and output pins
@@ -248,6 +264,8 @@ namespace DLS.Game
 		{
 			hasher.Add(Label);
 			hasher.Add(ProgramName);
+			hasher.Add(Orientation.Turns);
+			hasher.Add(Orientation.IsMirrored);
 
 			if (InternalData != null)
 			{
@@ -274,6 +292,7 @@ namespace DLS.Game
 			ProgramName = desc.ProgramName;
 			LoadOutputPinColours(desc.OutputPinColourInfo);
 			LoadUnusedPins(desc.UnusedPins);
+			SetOrientation(new Orientation(desc.Turns, desc.IsMirrored));
 			if (InternalData == null || desc.InternalData == null) return;
 
 			if (IsBus)

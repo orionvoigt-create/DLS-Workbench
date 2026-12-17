@@ -5,6 +5,7 @@ using DLS.Graphics;
 using DLS.Simulation;
 using DLS.SaveSystem;
 using Seb.Helpers;
+using Seb.Types;
 using UnityEngine;
 
 namespace DLS.Game
@@ -17,11 +18,34 @@ namespace DLS.Game
 		public readonly List<IMoveable> SelectedElements = new();
 		public List<WireInstance> DuplicatedWires = new();
 		public WireInstance WireToPlace;
+
+		// Pins that can all be connected in one go (by dragging from any of them to another pin)
+		public List<PinInstance> SelectedPins { get; private set; } = new();
+		PinInstance pinSelectionStart;
+		bool isSelectingPins;
+		// Note (or area) that's being resized, and which of its edges are being moved
+		NoteInstance noteToResize;
+		Vector2Int resizedEdges;
+		NoteDescription noteBeforeResizing;
+		Vector2 resizeMouseStartPos;
+
+		// Parts that are inside of an area are moved along with it
+		readonly List<IMoveable> partsMovedWithArea = new();
+
+		NoteInstance lastClickedNote;
+		float lastNoteClickTime;
+		Vector2 lastNoteClickPos;
+
+		PinInstance grabbedPin; // which one of the selected pins is currently being connected to something?
+		static ChipDescription clipboard; // what has been copied (this is kept when opening another project)
 		bool isPlacingNewElements;
 		float itemPlacementCurrVerticalSpacing;
 		bool newElementsAreDuplicatedElements;
 		Vector2 moveElementMouseStartPos;
 		IMoveable[] Obstacles; // Obstacles are the non-selected items when a group of elements is being moved
+		WireFollower movingWires; // takes care of the wires while things are being moved
+		Orientation placementOrientation; // how much have the parts been turned since starting to place them?
+		PartTurner turner;
 		public Vector2 SelectionBoxStartPos;
 		StraightLineMoveState straightLineMoveState;
 		bool hasExittedMultiModeSincePlacementStart;
@@ -50,16 +74,18 @@ namespace DLS.Game
 		bool CanInteract => !IsMovingSelection && !UIDrawer.InInputBlockingMenu() && !IsCreatingSelectionBox && !InteractionState.MouseIsOverUI;
 		public bool IsCreatingWire => WireToPlace != null;
 		public bool IsPlacingElements => isPlacingNewElements;
+		public bool IsCreatingMultipleWires => IsCreatingWire && grabbedPin != null;
 
 		// When placing multiple elements at a time, scrolling adjusts the vertical spacing between them instead of zooming (unless ctrl is held).
 		// This is disabled if elements were duplicated, since then we want to preserve relative positions.
 		public bool ScrollAdjustsSpacing => HasControl && isPlacingNewElements && !newElementsAreDuplicatedElements && !InputHelper.CtrlIsHeld && (InputHelper.ShiftIsHeld || IsPlacingMultipleElements()) && !BottomBarUI.WillUseScrollInput;
 		public bool IsPlacingElementOrCreatingWire => isPlacingNewElements || IsCreatingWire;
-		public bool IsPlacingOrMovingElementOrCreatingWire => isPlacingNewElements || IsMovingSelection || IsCreatingWire || isMovingWireEditPoint;
+		public bool IsPlacingOrMovingElementOrCreatingWire => isPlacingNewElements || IsMovingSelection || IsCreatingWire || isMovingWireEditPoint || IsResizingNote;
+		public bool IsResizingNote => noteToResize != null;
 		public bool IsMovingElementOrWire => IsMovingSelection || isMovingWireEditPoint;
 		public bool CanInteractWithPin => CanInteract;
-		public bool CanInteractWithPinStateDisplay => CanInteract && !IsCreatingWire && Project.ActiveProject.CanEditViewedChip;
-		public bool CanInteractWithPinHandle => CanInteractWithPinStateDisplay;
+		public bool CanInteractWithPinHandle => CanInteract && !IsCreatingWire && Project.ActiveProject.CanEditViewedChip;
+		public bool CanInteractWithPinStateDisplay => CanInteractWithPinHandle && !project.IsLookingInside; // (otherwise, the inputs come from the outer chip)
 
 
 		public ChipInteractionController(Project project)
@@ -130,12 +156,14 @@ namespace DLS.Game
 
 			foreach (IMoveable element in elementsToDelete)
 			{
-				if (element is SubChipInstance subChip) ActiveDevChip.DeleteSubChip(subChip);
-				else if (element is DevPinInstance devPin) ActiveDevChip.DeleteDevPin(devPin);
+				ActiveDevChip.DeleteElement(element);
 			}
 
 			if (clearSelection) SelectedElements.Clear();
+			ClearSelectedPins();
 		}
+
+		public void DeleteSelectedElements() => DeleteElements(SelectedElements);
 
 		void DeleteSelected()
 		{
@@ -216,7 +244,15 @@ namespace DLS.Game
 
 		void HandleKeyboardInput()
 		{
-			// Ignore shortcuts if don't have control
+			// Parts can be copied even while just viewing a chip
+			if (!UIDrawer.InInputBlockingMenu() && !IsPlacingOrMovingElementOrCreatingWire)
+			{
+				if (KeyboardShortcuts.SelectAllShortcutTriggered) SelectAll();
+				if (KeyboardShortcuts.CopyShortcutTriggered) CopySelection();
+				if (KeyboardShortcuts.FindInChipShortcutTriggered) FindPopup.Open();
+			}
+
+			// Ignore all other shortcuts if don't have control
 			if (!HasControl) return;
 
 			if (KeyboardShortcuts.UndoShortcutTriggered) ActiveDevChip.UndoController.TryUndo();
@@ -239,6 +275,12 @@ namespace DLS.Game
 				}
 			}
 
+			if (!IsPlacingOrMovingElementOrCreatingWire)
+			{
+				if (KeyboardShortcuts.CutShortcutTriggered) CutSelection();
+				if (KeyboardShortcuts.PasteShortcutTriggered) Paste();
+			}
+
 			if (KeyboardShortcuts.DeleteShortcutTriggered)
 			{
 				if (IsCreatingWire)
@@ -254,6 +296,9 @@ namespace DLS.Game
 					else DeleteSelected();
 				}
 			}
+
+			if (KeyboardShortcuts.RotateShortcutTriggered) TurnWithKey(false, Command.Rotate);
+			if (KeyboardShortcuts.MirrorShortcutTriggered) TurnWithKey(true, Command.Mirror);
 
 			if (KeyboardShortcuts.ConfirmShortcutTriggered)
 			{
@@ -317,136 +362,80 @@ namespace DLS.Game
 			return nonIncludedBusPairs;
 		}
 
-		// Set the correct LinkedBusPairIDs on duplicated elements (still set to original IDs at this point)
-		static void LinkDuplicatedBuses(List<IMoveable> duplicatedElements, IMoveable[] originalElements)
+		// Start placing copies of the given parts (and of the wires between them), in the same arrangement as the originals
+		void StartPlacingCopies(ChipDescription fragment, bool originIsClosestToMouse)
 		{
-			List<SubChipInstance> busOrigins = new();
-			List<SubChipInstance> busTerminuses = new();
+			ChipFragment.Contents copies = ChipFragment.Instantiate(fragment, ActiveDevChip);
+			ShowMessageAboutMissingParts(copies);
+			if (copies.Elements.Count == 0) return;
 
-			Dictionary<int, int> lookup = new();
-			foreach (IMoveable element in originalElements)
+			foreach (IMoveable element in copies.Elements)
 			{
-				if (element is not SubChipInstance subChip) continue;
-				if (ChipTypeHelper.IsBusTerminusType(subChip.ChipType)) lookup[subChip.ID] = subChip.LinkedBusPairID;
+				StartPlacing(element, element.Position, true);
+				element.StraightLineReferencePoint = element.Position;
 			}
 
-			foreach (IMoveable element in duplicatedElements)
+			DuplicatedWires = copies.Wires;
+			movingWires = new WireFollower(DuplicatedWires);
+
+			// Choose which of the elements should end up directly under the mouse
+			Vector2 mousePos = InputHelper.MousePosWorld;
+			Vector2 desiredOrigin = mousePos;
+
+			if (!originIsClosestToMouse)
 			{
-				if (element is not SubChipInstance subChip) continue;
-				if (ChipTypeHelper.IsBusTerminusType(subChip.ChipType)) busTerminuses.Add(subChip);
-				else if (ChipTypeHelper.IsBusOriginType(subChip.ChipType)) busOrigins.Add(subChip);
+				Bounds2D bounds = Bounds2D.CreateEmpty();
+				foreach (IMoveable element in copies.Elements) bounds = Bounds2D.Grow(bounds, element.BoundingBox);
+				desiredOrigin = bounds.Centre;
 			}
 
-			foreach (SubChipInstance busOrigin in busOrigins)
-			{
-				int originalBusOriginId = lookup[busOrigin.LinkedBusPairID];
-				foreach (SubChipInstance busTerminus in busTerminuses)
-				{
-					if (busTerminus.LinkedBusPairID == originalBusOriginId)
-					{
-						busOrigin.SetLinkedBusPair(busTerminus);
-						busTerminus.SetLinkedBusPair(busOrigin);
-						break;
-					}
-				}
-			}
+			Vector2 origin = copies.Elements.Select(GetCentre).OrderBy(pos => (pos - desiredOrigin).sqrMagnitude).First();
+			moveElementMouseStartPos -= mousePos - origin;
+
+			static Vector2 GetCentre(IMoveable element) => element is DevPinInstance devPin ? devPin.HandlePosition : element.Position;
+		}
+
+		static void ShowMessageAboutMissingParts(ChipFragment.Contents copies)
+		{
+			if (copies.RecursiveChips.Count > 0) Toast.Show($"{Join(copies.RecursiveChips)} can't be put inside of itself");
+			else if (copies.UnknownChips.Count > 0) Toast.Show($"{Join(copies.UnknownChips)} doesn't exist in this project");
+
+			static string Join(IEnumerable<string> names) => string.Join(", ", names);
 		}
 
 		void DuplicateElements(List<IMoveable> elements)
 		{
 			if (elements.Count == 0) return;
-			IMoveable[] elementsToDuplicate = elements.Concat(GetNonIncludedLinkedBusElements(elements)).ToArray();
-
-			List<IMoveable> duplicatedElements = new(elementsToDuplicate.Length);
-			Dictionary<int, int> duplicatedElementIDFromOriginalID = new();
-
-			// Get description of each element, and start placing a copy of it
-			foreach (IMoveable element in elementsToDuplicate)
-			{
-				IMoveable duplicatedElement = CreateElementFromDuplicationSource(element);
-				StartPlacing(duplicatedElement, element.Position, true);
-				duplicatedElement.StraightLineReferencePoint = element.Position;
-				duplicatedElements.Add(duplicatedElement);
-				duplicatedElementIDFromOriginalID.Add(element.ID, duplicatedElement.ID);
-			}
-
-			LinkDuplicatedBuses(duplicatedElements, elementsToDuplicate);
-
-			// ---- Duplicate wires ----
-			Dictionary<WireInstance, WireInstance> duplicatedWireFromOriginal = new();
-			DuplicatedWires.Clear();
-
-			foreach (WireInstance wire in ActiveDevChip.Wires)
-			{
-				bool wireSourceHasBeenDuplicated = duplicatedElementIDFromOriginalID.TryGetValue(wire.SourcePin.Address.PinOwnerID, out int sourceID);
-				bool wireTargetHasBeenDuplicated = duplicatedElementIDFromOriginalID.TryGetValue(wire.TargetPin.Address.PinOwnerID, out int targetID);
-
-				if (wireSourceHasBeenDuplicated && wireTargetHasBeenDuplicated)
-				{
-					PinAddress duplicatedSourcePinAddress = new(sourceID, wire.SourcePin.Address.PinID);
-					PinAddress duplicatedTargetPinAddress = new(targetID, wire.TargetPin.Address.PinID);
-
-					DevChipInstance.TryFindPin(duplicatedElements, duplicatedSourcePinAddress, out PinInstance duplicatedSourcePin);
-					DevChipInstance.TryFindPin(duplicatedElements, duplicatedTargetPinAddress, out PinInstance duplicatedTargetPin);
-
-					Debug.Assert(duplicatedSourcePin != null && duplicatedTargetPin != null, "Pins not found for duplicated wire!");
-
-					WireInstance duplicatedConnectedSourceWire = null;
-					WireInstance duplicatedConnectedTargetWire = null;
-					if (wire.SourceConnectionInfo.connectedWire != null) duplicatedWireFromOriginal.TryGetValue(wire.SourceConnectionInfo.connectedWire, out duplicatedConnectedSourceWire);
-					if (wire.TargetConnectionInfo.connectedWire != null) duplicatedWireFromOriginal.TryGetValue(wire.TargetConnectionInfo.connectedWire, out duplicatedConnectedTargetWire);
-
-					WireInstance.ConnectionInfo sourceConnectionInfo = new()
-					{
-						pin = duplicatedSourcePin,
-						connectedWire = duplicatedConnectedSourceWire,
-						connectionPoint = wire.SourceConnectionInfo.connectionPoint,
-						wireConnectionSegmentIndex = wire.SourceConnectionInfo.wireConnectionSegmentIndex
-					};
-
-					WireInstance.ConnectionInfo targetConnectionInfo = new()
-					{
-						pin = duplicatedTargetPin,
-						connectedWire = duplicatedConnectedTargetWire,
-						connectionPoint = wire.TargetConnectionInfo.connectionPoint,
-						wireConnectionSegmentIndex = wire.TargetConnectionInfo.wireConnectionSegmentIndex
-					};
-
-					Vector2[] wirePoints = new Vector2[wire.WirePointCount];
-					for (int i = 0; i < wirePoints.Length; i++)
-					{
-						wirePoints[i] = wire.GetWirePoint(i);
-					}
-
-					WireInstance duplicatedWire = new(sourceConnectionInfo, targetConnectionInfo, wirePoints, ActiveDevChip.Wires.Count + DuplicatedWires.Count);
-					duplicatedWireFromOriginal.Add(wire, duplicatedWire);
-					DuplicatedWires.Add(duplicatedWire);
-				}
-			}
-
-			// Find element closest to mouse to use as origin point for duplicated elements
-			Vector2 mousePos = InputHelper.MousePosWorld;
-			Vector2 closestElementPos = Vector2.zero;
-			float closestDst = float.MaxValue;
-
-			foreach (IMoveable element in elementsToDuplicate)
-			{
-				Vector2 pos = element is DevPinInstance pin ? pin.HandlePosition : element.Position;
-				float dst = Vector2.Distance(pos, mousePos);
-				if (dst < closestDst)
-				{
-					closestDst = dst;
-					closestElementPos = pos;
-				}
-			}
-
-			Vector2 offset = InputHelper.MousePosWorld - closestElementPos;
-			moveElementMouseStartPos -= offset;
+			StartPlacingCopies(ChipFragment.Create(ActiveDevChip, elements.Concat(GetNonIncludedLinkedBusElements(elements))), true);
 		}
 
 		void DuplicateSelectedElements()
 		{
 			DuplicateElements(SelectedElements);
+		}
+
+		public void CopySelection()
+		{
+			if (SelectedElements.Count == 0) return;
+			clipboard = ChipFragment.Create(ActiveDevChip, SelectedElements.Concat(GetNonIncludedLinkedBusElements(SelectedElements)));
+		}
+
+		public void CutSelection()
+		{
+			if (SelectedElements.Count == 0 || !HasControl) return;
+			CopySelection();
+			DeleteSelected();
+		}
+
+		public void Paste()
+		{
+			if (clipboard != null && HasControl) StartPlacingCopies(clipboard, false);
+		}
+
+		public void SelectAll()
+		{
+			ClearSelection();
+			foreach (IMoveable element in ActiveDevChip.Elements) Select(element);
 		}
 
 		public void Select(IMoveable element, bool addToCurrentSelection = true)
@@ -485,7 +474,10 @@ namespace DLS.Game
 			}
 
 			IsCreatingSelectionBox = false;
-			ClearSelection();
+
+			// Right-clicking on one of the selected parts opens a menu for all of them
+			IMoveable element = InteractionState.ElementUnderMouse is PinInstance pin ? pin.parent : InteractionState.ElementUnderMouse as IMoveable;
+			if (element == null || !element.IsSelected) ClearSelection();
 		}
 
 		void HandleLeftMouseDown()
@@ -496,6 +488,7 @@ namespace DLS.Game
 			if (InteractionState.ElementUnderMouse == null) ExitWireEditMode();
 
 			if (InteractionState.MouseIsOverUI) return;
+			if (!IsPlacingElementOrCreatingWire && HandleMouseDownWhileSelectingPins()) return;
 
 			// Confirm placement of new item
 			if (IsPlacingElementOrCreatingWire)
@@ -547,6 +540,9 @@ namespace DLS.Game
 					}
 				}
 				// Mouse down on selectable element: select it and prepare to start moving current selection
+				else if (InteractionState.ElementUnderMouse is NoteInstance note && TryEditOrResizeNote(note))
+				{
+				}
 				else if (InteractionState.ElementUnderMouse is IMoveable element)
 				{
 					bool addToSelection = KeyboardShortcuts.MultiModeHeld;
@@ -567,6 +563,230 @@ namespace DLS.Game
 					wireEditPointOld = wireToEdit.GetWirePoint(wireEditPointIndex);
 				}
 			}
+		}
+
+		// Returns true if the mouse press has been used for selecting (or connecting) multiple pins
+		bool HandleMouseDownWhileSelectingPins()
+		{
+			PinInstance pin = HasControl ? InteractionState.PinUnderMouse : null;
+
+			if (pin != null && InputHelper.ShiftIsHeld)
+			{
+				ClearSelection();
+				ExitWireEditMode();
+
+				// Select all pins between the first one and this one (or start a new selection if it's somewhere else)
+				List<PinInstance> pins = SelectedPins.Count > 0 ? PinGroups.GetRange(ActiveDevChip, pinSelectionStart, pin) : new List<PinInstance>();
+				if (pins.Count == 0)
+				{
+					pinSelectionStart = pin;
+					pins.Add(pin);
+				}
+
+				SelectedPins = pins;
+				isSelectingPins = true;
+				return true;
+			}
+
+			if (pin != null && SelectedPins.Count > 1 && SelectedPins.Contains(pin))
+			{
+				StartPlacingWire(new WireInstance.ConnectionInfo { pin = pin });
+				grabbedPin = pin;
+				return true;
+			}
+
+			ClearSelectedPins();
+			return false;
+		}
+
+		void ClearSelectedPins()
+		{
+			SelectedPins.Clear();
+			isSelectingPins = false;
+			grabbedPin = null;
+		}
+
+		// Get the pins that will be connected if the mouse is released now
+		public List<(PinInstance from, PinInstance to)> GetMultipleWireConnections()
+		{
+			if (!IsCreatingMultipleWires || InteractionState.PinUnderMouse == null) return new();
+			return PinGroups.Match(ActiveDevChip, SelectedPins, grabbedPin, InteractionState.PinUnderMouse);
+		}
+
+		bool TryFinishPlacingMultipleWires()
+		{
+			List<(PinInstance from, PinInstance to)> connections = GetMultipleWireConnections();
+			if (connections.Count == 0) return false;
+
+			if (connections.Count < SelectedPins.Count) Toast.Show($"Connected {connections.Count} of {SelectedPins.Count} pins");
+			ActiveDevChip.UndoController.RecordChange(() => ConnectPins(connections));
+			return true;
+		}
+
+		void ConnectPins(List<(PinInstance from, PinInstance to)> connections)
+		{
+			ChipNets nets = new(ActiveDevChip);
+			List<WireInstance> newWires = new();
+
+			foreach ((PinInstance from, PinInstance to) in connections)
+			{
+				bool isConnectedAlready = nets.GetNet(from) != null && nets.GetNet(from) == nets.GetNet(to);
+				if (isConnectedAlready) continue;
+
+				WireInstance wire = new(new WireInstance.ConnectionInfo { pin = from }, GetNextWireSpawnOrder());
+				wire.FinishPlacingWire(new WireInstance.ConnectionInfo { pin = to });
+				ActiveDevChip.AddWire(wire, false);
+				newWires.Add(wire);
+				from.IsMarkedUnused = false;
+				to.IsMarkedUnused = false;
+			}
+
+			new WireRouter(ActiveDevChip).Route(newWires);
+			foreach (WireInstance wire in newWires) NameNewPins(wire);
+		}
+
+		int GetNextWireSpawnOrder() => ActiveDevChip.Wires.Count > 0 ? ActiveDevChip.Wires[^1].spawnOrder + 1 : 0;
+
+		// ---- Notes ----
+
+		public void CreateNote(Vector2 position, bool isArea)
+		{
+			Vector2 topLeft = GridHelper.SnapToGrid(position);
+			Vector2 size = isArea ? new Vector2(4, 3) : Vector2.zero;
+			OpenMenuForNewNote(new NoteDescription { IsArea = isArea, Position = topLeft + new Vector2(size.x, -size.y) / 2, Size = size, TextSize = NoteTextSize.Medium }, topLeft);
+		}
+
+		public void CreateAreaAroundSelection()
+		{
+			if (!HasControl || SelectedElements.Count == 0) return;
+
+			const float padding = DrawSettings.GridSize * 3;
+			float titleHeight = new NoteInstance(new NoteDescription { IsArea = true, TextSize = NoteTextSize.Medium }).TitleHeight;
+			Bounds2D bounds = Bounds2D.CreateEmpty();
+			foreach (IMoveable element in SelectedElements) bounds = Bounds2D.Grow(bounds, element.BoundingBox);
+
+			Vector2 min = GridHelper.SnapToGrid(bounds.Min - Vector2.one * padding), max = GridHelper.SnapToGrid(bounds.Max + new Vector2(padding, padding + titleHeight));
+			OpenMenuForNewNote(new NoteDescription { IsArea = true, Position = (min + max) / 2, Size = max - min, TextSize = NoteTextSize.Medium }, new Vector2(min.x, max.y));
+		}
+
+		void OpenMenuForNewNote(NoteDescription description, Vector2 topLeft)
+		{
+			NoteEditMenu.Open(description, newDescription =>
+			{
+				if (!newDescription.IsArea && string.IsNullOrWhiteSpace(newDescription.Text)) return;
+
+				newDescription.ID = IDGenerator.GenerateNewElementID(ActiveDevChip);
+				NoteInstance note = new(newDescription);
+				note.Position += topLeft - note.SnapPoint; // (size of text wasn't known yet)
+				ActiveDevChip.UndoController.RecordChange(() => ActiveDevChip.AddNote(note));
+			});
+		}
+
+		public void EditNote(NoteInstance note)
+		{
+			if (!HasControl) return;
+
+			Vector2 topLeft = note.SnapPoint;
+
+			NoteEditMenu.Open(note.CreateDescription(), newDescription => ActiveDevChip.UndoController.RecordChange(() =>
+			{
+				note.Apply(newDescription);
+				note.Position += topLeft - note.SnapPoint;
+			}));
+		}
+
+		public void SelectInside(NoteInstance area)
+		{
+			ClearSelection();
+			foreach (IMoveable element in ActiveDevChip.Elements.Where(area.Surrounds)) Select(element);
+		}
+
+		// Returns true if the note has been clicked twice, or is being held by one of its edges
+		bool TryEditOrResizeNote(NoteInstance note)
+		{
+			const float maxDoubleClickDelay = 0.4f;
+			const float maxDoubleClickDistance = 8; // (pixels)
+			if (!HasControl || KeyboardShortcuts.MultiModeHeld) return false;
+
+			bool isDoubleClick = note == lastClickedNote && Time.time - lastNoteClickTime < maxDoubleClickDelay && (InputHelper.MousePos - lastNoteClickPos).magnitude < maxDoubleClickDistance;
+			lastClickedNote = note;
+			lastNoteClickTime = Time.time;
+			lastNoteClickPos = InputHelper.MousePos;
+
+			if (isDoubleClick)
+			{
+				lastClickedNote = null;
+				EditNote(note);
+				return true;
+			}
+
+			resizedEdges = note.GetEdgesAt(InputHelper.MousePosWorld, NoteDrawer.MaxEdgeDistance);
+			if (resizedEdges == Vector2Int.zero) return false;
+
+			Select(note, false);
+			noteToResize = note;
+			noteBeforeResizing = note.CreateDescription();
+			resizeMouseStartPos = InputHelper.MousePosWorld;
+			return true;
+		}
+
+		void ResizeNote(Vector2 mousePos)
+		{
+			noteToResize.Apply(noteBeforeResizing);
+			Vector2 min = noteToResize.BoundingBox.Min, max = noteToResize.BoundingBox.Max;
+			Vector2 offset = mousePos - resizeMouseStartPos;
+			if (offset.magnitude < 0.02f) return;
+
+			if (resizedEdges.x > 0) max.x = Snap(max.x + offset.x);
+			else if (resizedEdges.x < 0) min.x = Snap(min.x + offset.x);
+			if (resizedEdges.y > 0) max.y = Snap(max.y + offset.y);
+			else if (resizedEdges.y < 0) min.y = Snap(min.y + offset.y);
+
+			noteToResize.MoveEdges(resizedEdges, min, max);
+
+			float Snap(float value) => project.ShouldSnapToGrid ? GridHelper.SnapToGrid(value) : value;
+		}
+
+		void FinishResizingNote()
+		{
+			NoteInstance note = noteToResize;
+			NoteDescription newDescription = note.CreateDescription();
+			note.Apply(noteBeforeResizing);
+			noteToResize = null;
+			ActiveDevChip.UndoController.RecordChange(() => note.Apply(newDescription));
+		}
+
+		void CancelResizingNote()
+		{
+			noteToResize?.Apply(noteBeforeResizing);
+			noteToResize = null;
+		}
+
+		void SelectPartsInsideAreas()
+		{
+			partsMovedWithArea.Clear();
+			if (!HasControl) return;
+
+			foreach (NoteInstance area in SelectedElements.OfType<NoteInstance>().ToArray())
+			{
+				foreach (IMoveable element in ActiveDevChip.Elements.Where(e => !e.IsSelected && area.Surrounds(e)).ToArray())
+				{
+					Select(element);
+					partsMovedWithArea.Add(element);
+				}
+			}
+		}
+
+		void DeselectPartsInsideAreas()
+		{
+			foreach (IMoveable element in partsMovedWithArea)
+			{
+				element.IsSelected = false;
+				element.IsValidMovePos = true;
+				SelectedElements.Remove(element);
+			}
+
+			partsMovedWithArea.Clear();
 		}
 
 		WireInstance.ConnectionInfo CreateWireToWireConnectionInfo(WireInstance wireToConnectTo, PinInstance pin)
@@ -593,8 +813,7 @@ namespace DLS.Game
 		{
 			ExitWireEditMode();
 			ClearSelection();
-			int spawnOrder = project.ViewedChip.Wires.Count > 0 ? project.ViewedChip.Wires[^1].spawnOrder + 1 : 0;
-			WireToPlace = new WireInstance(connectionInfo, spawnOrder);
+			WireToPlace = new WireInstance(connectionInfo, GetNextWireSpawnOrder());
 		}
 
 		void FinishMovingElements()
@@ -613,15 +832,12 @@ namespace DLS.Game
 				hasMoved |= (element.MoveStartPosition != element.Position);
 			}
 
-			if (hasMoved) ActiveDevChip.UndoController.RecordMoveElements(SelectedElements);
+			if (hasMoved) ActiveDevChip.UndoController.RecordMoveElements(SelectedElements, movingWires.GetChanges());
 
 			// -- Apply movement --
 			IsMovingSelection = false;
-
-			foreach (WireInstance wire in ActiveDevChip.Wires)
-			{
-				wire.ApplyMoveOffset();
-			}
+			movingWires = null;
+			DeselectPartsInsideAreas();
 		}
 
 		void FinishPlacingNewElements()
@@ -645,12 +861,12 @@ namespace DLS.Game
 					ActiveDevChip.AddNewSubChip(subchip, false);
 				}
 				else if (elementToPlace is DevPinInstance devPin) ActiveDevChip.AddNewDevPin(devPin, false);
+				else if (elementToPlace is NoteInstance note) ActiveDevChip.AddNote(note);
 			}
 
 			foreach (WireInstance wire in DuplicatedWires)
 			{
 				ActiveDevChip.AddWire(wire, false);
-				wire.ApplyMoveOffset();
 			}
 
 			ActiveDevChip.UndoController.RecordAddElements(SelectedElements, DuplicatedWires.Count > 0);
@@ -685,6 +901,10 @@ namespace DLS.Game
 
 		void HandleLeftMouseUp()
 		{
+			isSelectingPins = false;
+
+			if (IsResizingNote) FinishResizingNote();
+
 			// Place items that are being moved
 			if (!IsPlacingElementOrCreatingWire)
 			{
@@ -735,6 +955,12 @@ namespace DLS.Game
 			Vector2 mousePos = InputHelper.MousePosWorld;
 			bool snapToGrid = project.ShouldSnapToGrid;
 
+			if (isSelectingPins && InteractionState.PinUnderMouse != null)
+			{
+				List<PinInstance> pins = PinGroups.GetRange(ActiveDevChip, pinSelectionStart, InteractionState.PinUnderMouse);
+				if (pins.Count > 0) SelectedPins = pins;
+			}
+
 			if (IsCreatingWire)
 			{
 				WireToPlace.SetLastWirePoint(mousePos);
@@ -747,7 +973,8 @@ namespace DLS.Game
 				{
 					IMoveable element = SelectedElements[i];
 					bool isBusTerminus = element is SubChipInstance s && ChipTypeHelper.IsBusTerminusType(s.ChipType);
-					Vector2 multiElementOffset = isBusTerminus ? Vector2.zero : Vector2.down * (itemPlacementCurrVerticalSpacing * i);
+					Vector2 spacingOffset = placementOrientation.Apply(Vector2.down * itemPlacementCurrVerticalSpacing);
+					Vector2 multiElementOffset = isBusTerminus ? Vector2.zero : spacingOffset * i;
 
 					Vector2 totalOffset = moveOffset + multiElementOffset;
 					Vector2 targetPos = element.MoveStartPosition + totalOffset;
@@ -766,9 +993,11 @@ namespace DLS.Game
 							Vector2 snapPointStartA = prevElement.MoveStartPosition + (prevElement.SnapPoint - prevElement.Position);
 							Vector2 snapPointStartB = element.MoveStartPosition + (element.SnapPoint - element.Position);
 							// Base curr element's snap pos on prev element, adding the (snapped) difference between their initial snap points
-							Vector2 placementManualOffset = isBusTerminus ? Vector2.zero : Vector2.down * itemPlacementCurrVerticalSpacing;
+							Vector2 placementManualOffset = isBusTerminus ? Vector2.zero : spacingOffset;
 
-							Vector2 snappedOffset = GridHelper.SnapToGrid(snapPointStartB - snapPointStartA + placementManualOffset, false, true);
+							// (pins at the top and bottom of a chip may be in between two grid lines, just like those on its sides)
+							bool allowCentreSnapX = HasHorizontalEdgePins(prevElement) || HasHorizontalEdgePins(element);
+							Vector2 snappedOffset = GridHelper.SnapToGrid(snapPointStartB - snapPointStartA + placementManualOffset, allowCentreSnapX, true);
 							Vector2 elementSnapPointOffset = element.SnapPoint - element.Position;
 							targetPos = prevElement.SnapPoint + snappedOffset - elementSnapPointOffset;
 						}
@@ -799,7 +1028,7 @@ namespace DLS.Game
 					bool legal = true;
 					foreach (IMoveable obstacle in Obstacles)
 					{
-						if (element.BoundingBox.Overlaps(obstacle.BoundingBox))
+						if (element.IsObstacle && element.BoundingBox.Overlaps(obstacle.BoundingBox))
 						{
 							legal = false;
 							break;
@@ -811,30 +1040,22 @@ namespace DLS.Game
 
 
 				// Update wires when their parents are moved
-				if (isPlacingNewElements)
+				movingWires?.Update(GetWireMovement);
+
+				// If both ends of the wire are being moved, then move the entire wire
+				System.Func<Vector2, Vector2> GetWireMovement(WireInstance wire)
 				{
-					foreach (WireInstance wire in DuplicatedWires)
-					{
-						Vector2 delA = wire.SourcePin.parent.Position - wire.SourcePin.parent.MoveStartPosition;
-						Vector2 delB = wire.TargetPin.parent.Position - wire.TargetPin.parent.MoveStartPosition;
-						// Parent chips may have been moved by slightly different amounts if snapping is enabled, so just take average
-						wire.MoveOffset = (delA + delB) / 2;
-					}
+					if (!IsSelected(wire.SourcePin.parent) || !IsSelected(wire.TargetPin.parent)) return null;
+					Vector2 offset = wire.SourcePin.parent.Position - wire.SourcePin.parent.MoveStartPosition;
+					if (!isPlacingNewElements) return point => point + offset;
+
+					// (parts that are being placed may also have been turned around the mouse)
+					return point => moveElementMouseStartPos + placementOrientation.Apply(point - moveElementMouseStartPos) + offset;
 				}
-				else
-				{
-					foreach (WireInstance wire in ActiveDevChip.Wires)
-					{
-						// If both ends of the wire are being moved, then move the entire wire
-						if (IsSelected(wire.SourcePin.parent) && IsSelected(wire.TargetPin.parent))
-						{
-							Vector2 delA = wire.SourcePin.parent.Position - wire.SourcePin.parent.MoveStartPosition;
-							Vector2 delB = wire.TargetPin.parent.Position - wire.TargetPin.parent.MoveStartPosition;
-							// Parent chips may have been moved by slightly different amounts if snapping is enabled, so just take average
-							wire.MoveOffset = (delA + delB) / 2;
-						}
-					}
-				}
+			}
+			else if (IsResizingNote)
+			{
+				ResizeNote(mousePos);
 			}
 			else if (isMovingWireEditPoint)
 			{
@@ -845,6 +1066,8 @@ namespace DLS.Game
 
 		void StartMovingSelectedItems()
 		{
+			ActiveDevChip.UndoController.RecordPropertyChanges();
+			SelectPartsInsideAreas();
 			IsMovingSelection = true;
 			moveElementMouseStartPos = InputHelper.MousePosWorld;
 
@@ -855,11 +1078,14 @@ namespace DLS.Game
 				moveableElement.HasReferencePointForStraightLineMovement = true;
 			}
 
-			Obstacles = ActiveDevChip.Elements.Where(e => !e.IsSelected).ToArray();
+			Obstacles = ActiveDevChip.Elements.Where(e => !e.IsSelected && e.IsObstacle).ToArray();
+			movingWires = new WireFollower(ActiveDevChip);
 		}
 
 		bool TryFinishPlacingWire()
 		{
+			if (IsCreatingMultipleWires) return TryFinishPlacingMultipleWires();
+
 			if (InteractionState.ElementUnderMouse is PinInstance pin)
 			{
 				if (CanCompleteWireConnection(pin))
@@ -909,6 +1135,8 @@ namespace DLS.Game
 
 		bool CanAddWirePoint()
 		{
+			if (IsCreatingMultipleWires) return false;
+
 			// Can add wire point if mouse is not over anything else
 			if (InteractionState.ElementUnderMouse is null) return true;
 
@@ -929,6 +1157,7 @@ namespace DLS.Game
 		public void StartPlacing(ChipDescription chipDescription)
 		{
 			StartPlacing(chipDescription, InputHelper.MousePosWorld, false);
+			RecentPartsRing.NotifyPartUsed(project, chipDescription.Name);
 		}
 
 		public IMoveable StartPlacing(ChipDescription chipDescription, Vector2 position, bool isDuplicating)
@@ -949,11 +1178,13 @@ namespace DLS.Game
 				isPlacingNewElements = true;
 				hasExittedMultiModeSincePlacementStart = false;
 				StartMovingSelectedItems();
+				movingWires = null;
+				placementOrientation = default;
 			}
 
 			ChipType chipType;
 			if (elementToPlace is DevPinInstance devPin) chipType = ChipTypeHelper.GetPinType(devPin.IsInputPin, devPin.IsTwoWay, devPin.BitCount);
-			else chipType = ((SubChipInstance)elementToPlace).ChipType;
+			else chipType = elementToPlace is SubChipInstance subChip ? subChip.ChipType : ChipType.Custom;
 
 			// Place bus terminus to right of bus origin
 			if (ChipTypeHelper.IsBusTerminusType(chipType) && !isDuplicating)
@@ -1002,6 +1233,126 @@ namespace DLS.Game
 			}
 		}
 
+		// Turn (clockwise) or mirror what's currently being placed, or else the selected parts
+		public void Turn(bool mirror)
+		{
+			if (!HasControl || IsCreatingWire || SelectedElements.Count == 0) return;
+
+			if (isPlacingNewElements) TurnPlacedElements(mirror);
+			else if (!IsMovingElementOrWire) Turn(SelectedElements, mirror);
+		}
+
+		void TurnWithKey(bool mirror, Command command)
+		{
+			if (SelectedElements.Count > 0 || IsPlacingOrMovingElementOrCreatingWire) Turn(mirror);
+			else
+			{
+				// If nothing is selected, use whatever is under the mouse (but don't do this by accident while pressing keys to control the circuit)
+				IMoveable element = InteractionState.ElementUnderMouse is PinInstance pin ? pin.parent : InteractionState.ElementUnderMouse as IMoveable;
+				if (element != null && !project.IsKeyUsedByCircuit(CommandKeys.GetCharacter(command))) Turn(new[] { element }, mirror);
+			}
+		}
+
+		void Turn(IEnumerable<IMoveable> elements, bool mirror)
+		{
+			List<IMoveable> elementsToTurn = elements.Where(e => mirror || PartTurner.CanTurn(e)).ToList();
+
+			if (elementsToTurn.Count == 0)
+			{
+				ShowCannotTurnMessage();
+				return;
+			}
+
+			ActiveDevChip.UndoController.RecordChange(() =>
+			{
+				if (turner == null || !turner.CanContinue(ActiveDevChip, elementsToTurn)) turner = new PartTurner(ActiveDevChip, elementsToTurn);
+				if (!turner.TryTurn(mirror)) Toast.Show(mirror ? "There's not enough space to mirror this here" : "There's not enough space to turn this here");
+			});
+		}
+
+		void TurnPlacedElements(bool mirror)
+		{
+			if (!mirror && !SelectedElements.All(PartTurner.CanTurn))
+			{
+				ShowCannotTurnMessage();
+				return;
+			}
+
+			Orientation change = mirror ? default(Orientation).Mirror() : default(Orientation).Turn();
+			placementOrientation = placementOrientation.Then(change);
+
+			foreach (IMoveable element in SelectedElements)
+			{
+				Vector2 offset = element.MoveStartPosition - moveElementMouseStartPos;
+				PartTurner.Turn(element, mirror);
+				element.MoveStartPosition = moveElementMouseStartPos + change.Apply(offset);
+			}
+		}
+
+		public void AlignSelection(PartArranger.Edge edge)
+		{
+			if (HasControl && SelectedElements.Count > 1) PartArranger.Align(ActiveDevChip, SelectedElements, edge);
+		}
+
+		public void SpaceSelection(int axis)
+		{
+			if (HasControl && SelectedElements.Count > 1) PartArranger.Space(ActiveDevChip, SelectedElements, axis);
+		}
+
+		// Find better paths for all wires that are connected to the selected parts
+		public void TidySelection() => TidyWires(ActiveDevChip.Wires.Where(w => IsSelected(w.SourcePin.parent) || IsSelected(w.TargetPin.parent)));
+
+		public void TidyWires(IEnumerable<WireInstance> wires)
+		{
+			if (!HasControl) return;
+			List<WireInstance> wiresToTidy = wires.Where(w => !w.IsBusWire).ToList();
+			if (wiresToTidy.Count > 0) ActiveDevChip.UndoController.RecordChange(() => new WireRouter(ActiveDevChip).Tidy(wiresToTidy));
+		}
+
+		// ---- Make and unpack chips ----
+
+		public void MakeChipFromSelection()
+		{
+			if (!HasControl) return;
+
+			ChipMaker maker = new(ActiveDevChip, SelectedElements.Concat(GetNonIncludedLinkedBusElements(SelectedElements)));
+			if (maker.PartCount == 0) Toast.Show("Select the parts that should go into the new chip");
+			else MakeChipMenu.Open(maker, name => MakeChip(maker, name));
+		}
+
+		void MakeChip(ChipMaker maker, string name)
+		{
+			ChipDescription newChip = maker.CreateChip(name);
+			project.AddNewChipToLibrary(newChip);
+
+			ChipMaker.Replacement replacement = maker.ReplaceParts(newChip);
+			ChangeStateAndSelect(replacement.State, replacement.Links, new[] { replacement.NewChipID });
+			Toast.Show(name + " has been added to your chips");
+		}
+
+		// Replace a chip with the parts inside of it
+		public void Unpack(SubChipInstance subChip)
+		{
+			if (!HasControl || subChip.ChipType != ChipType.Custom) return;
+
+			ChipUnpacker unpacker = new(ActiveDevChip, subChip);
+			ChangeStateAndSelect(unpacker.State, unpacker.Links, unpacker.PartIDs);
+			if (unpacker.MissingChips.Length > 0) Toast.Show("Not in your library anymore: " + string.Join(", ", unpacker.MissingChips));
+		}
+
+		void ChangeStateAndSelect(ChipState state, PartLink[] links, int[] elementIDs)
+		{
+			CancelEverything();
+			ActiveDevChip.UndoController.ChangeState(state, links);
+
+			ClearSelection();
+			foreach (IMoveable element in ActiveDevChip.Elements.Where(e => elementIDs.Contains(e.ID))) Select(element, true);
+		}
+
+		static void ShowCannotTurnMessage() => Toast.Show("Inputs, outputs and buses can't be turned (but F flips them)");
+
+		static bool HasHorizontalEdgePins(IMoveable element) => element is SubChipInstance subChip && subChip.AllPins.Any(p => !p.IsOnVerticalEdge);
+
 		IMoveable CreateElementFromChipDescription(ChipDescription chipDescription)
 		{
 			IMoveable elementToPlace;
@@ -1026,32 +1377,10 @@ namespace DLS.Game
 			return elementToPlace;
 		}
 
-		IMoveable CreateElementFromDuplicationSource(IMoveable duplicationSource)
-		{
-			IMoveable element;
-			int instanceID = IDGenerator.GenerateNewElementID(ActiveDevChip);
-
-			if (duplicationSource is DevPinInstance devPinSrc)
-			{
-				PinDescription pinDesc = DescriptionCreator.CreatePinDescription(devPinSrc);
-				pinDesc.ID = instanceID;
-				pinDesc.Side = PinSide.Auto; // the spot on the edge of the chip is already taken by the original pin
-				pinDesc.SideSlot = 0;
-				element = new DevPinInstance(pinDesc, devPinSrc.IsInputPin);
-			}
-			else
-			{
-				SubChipDescription subChipDesc = DescriptionCreator.CreateSubChipDescription((SubChipInstance)duplicationSource);
-				subChipDesc.ID = instanceID;
-				element = new SubChipInstance(((SubChipInstance)duplicationSource).Description, subChipDesc);
-			}
-
-			return element;
-		}
-
 		public void CancelEverything()
 		{
 			CancelMovingSelectedItems();
+			CancelResizingNote();
 			CancelPlacingItems();
 			ClearSelection();
 			IsCreatingSelectionBox = false;
@@ -1079,14 +1408,15 @@ namespace DLS.Game
 					moveableElement.Position = moveableElement.MoveStartPosition;
 				}
 
-				foreach (WireInstance wire in ActiveDevChip.Wires)
-				{
-					wire.MoveOffset = Vector2.zero;
-				}
+				movingWires?.Restore();
 			}
 
 			IsMovingSelection = false;
+			movingWires = null;
+			DeselectPartsInsideAreas();
 		}
+
+		public bool CanPaste => clipboard != null && HasControl;
 
 		void OnFinishedPlacingItems() => OnFinishedOrCancelledPlacingItems();
 
@@ -1114,11 +1444,13 @@ namespace DLS.Game
 		{
 			ClearSelection();
 			IsMovingSelection = false;
+			movingWires = null;
 
 			isPlacingNewElements = false;
 			newElementsAreDuplicatedElements = false;
 			WireToPlace = null;
 			itemPlacementCurrVerticalSpacing = 0;
+			ClearSelectedPins();
 		}
 
 		enum StraightLineMoveState

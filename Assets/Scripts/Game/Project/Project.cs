@@ -26,7 +26,7 @@ namespace DLS.Game
 		public static Project ActiveProject;
 		public readonly ChipLibrary chipLibrary;
 
-		public ChipInteractionController controller;
+		public ChipInteractionController controller => activeTab?.Controller;
 		public ProjectDescription description;
 
 		// ---- Display state ----
@@ -34,25 +34,39 @@ namespace DLS.Game
 		public bool PinNameDisplayIsTabToggledOn;
 
 		// ---- Chip view / edit state ----
-		// At the bottom of the stack is the chip that currently is being edited. 
-		// If chips are entered in view mode, they will be placed above on the stack.
-		public readonly Stack<DevChipInstance> chipViewStack = new();
+		readonly List<ChipTab> tabs = new(); // all chips that are open
+		ChipTab activeTab;
+		public IReadOnlyList<ChipTab> Tabs => tabs;
+		public ChipTab ActiveTab => activeTab;
+		public Stack<DevChipInstance> chipViewStack => activeTab.ViewStack;
 
 		SimChip ViewedSimChip => ViewedChip.SimChip;
 
 		// The chip currently in view. This chip may be in view-only mode.
 		public DevChipInstance ViewedChip => chipViewStack.Peek();
-		public bool CanEditViewedChip => chipViewStack.Count == 1;
+		public bool CanEditViewedChip => ViewedChip.CanEdit;
 		public string ActiveDevChipName => ViewedChip.ChipName;
+
+		// Is the player currently looking inside of a chip that has been placed in the open chip?
+		public bool IsLookingInside => activeTab.IsLookingInside;
+
+		// The chip that has been opened, and which is running at the moment (this is the same as the viewed chip, unless the player is looking inside of another chip)
+		public DevChipInstance RootChip => activeTab.RootChip;
 
 		public bool ChipHasBeenSavedBefore => ViewedChip.LastSavedDescription != null;
 
 		// String representation of the viewed chips stack for display purposes
 		public string viewedChipsString = string.Empty;
 
-		// The chip currently being edited. (This is not necessarily the currently viewed chip)
-		DevChipInstance editModeChip;
 		public AudioState audioState;
+
+		// Chips which would contain a certain chip if all open chips were saved now (see WillContainChip)
+		HashSet<string> futureParents;
+		DevChipInstance futureParentsTarget;
+		int futureParentsFrame;
+
+		const float UpdateUnsavedMarksInterval = 0.25f;
+		float nextUnsavedMarksUpdateTime;
 
 		// ---- Simulation settings and state ----
 		static readonly bool debug_logSimTime = false;
@@ -62,12 +76,13 @@ namespace DLS.Game
 		// ---- Recovery of unsaved changes if game closes unexpectedly ----
 		const float WriteUnsavedWorkInterval = 10;
 		float nextUnsavedWorkCheckTime;
-		long savedContentHash;
-		long unsavedWorkContentHash; // contents of active chip when the unsaved work file was last written
+		long unsavedWorkContentHash; // contents of all unsaved chips when the unsaved work file was last written
 		bool hasWrittenUnsavedWork;
 
 		bool hasExited;
 		bool simThreadActive;
+		volatile bool simThreadShouldWait;
+		volatile bool simThreadIsWaiting;
 		int pendingSteps; // steps and clock ticks that the player has asked for while paused
 		int pendingClockTicks;
 		public int simPausedSingleStepCounter;
@@ -118,7 +133,7 @@ namespace DLS.Game
 			double digit = Math.Pow(10, Math.Floor(Math.Log10(Math.Max(hertz, 0.01))) - 1);
 			return (Math.Round(hertz / digit) * digit).ToString("0.###", CultureInfo.InvariantCulture) + " " + unit;
 		}
-		public SimChip rootSimChip => editModeChip.SimChip;
+		public SimChip rootSimChip => RootChip.SimChip;
 
 		public Project(ProjectDescription description, ChipLibrary chipLibrary)
 		{
@@ -146,7 +161,7 @@ namespace DLS.Game
 				Simulator.UpdateKeyboardInputFromMainThread();
 			}
 
-			inputPins = editModeChip.GetInputPins();
+			inputPins = RootChip.GetInputPins();
 			mainThreadFrameCount++;
 			UpdateIsTooSlow();
 
@@ -154,6 +169,12 @@ namespace DLS.Game
 			{
 				nextUnsavedWorkCheckTime = Time.unscaledTime + WriteUnsavedWorkInterval;
 				UpdateUnsavedWork(false);
+			}
+
+			if (Time.unscaledTime > nextUnsavedMarksUpdateTime)
+			{
+				nextUnsavedMarksUpdateTime = Time.unscaledTime + UpdateUnsavedMarksInterval;
+				foreach (ChipTab tab in tabs) tab.HasUnsavedMark = tab.EditedChips.Any(c => c.HasUnsavedContent);
 			}
 
 			if (debug_runSimMainThread)
@@ -188,6 +209,9 @@ namespace DLS.Game
 
 				DevChipInstance viewChip = DevChipInstance.LoadFromDescriptionTest(description, chipLibrary).devChip;
 				viewChip.SetSimChip(simChipToView);
+				viewChip.PartID = subchip.ID;
+				viewChip.CanEdit = false;
+				viewChip.NotifyNothingUnsaved();
 
 				controller.CancelEverything();
 				chipViewStack.Push(viewChip);
@@ -195,13 +219,53 @@ namespace DLS.Game
 			}
 		}
 
+		// Allow the chip that the player is looking inside of to be changed, while it keeps running with its inputs coming from the outer chip.
+		// Until it's saved, this only affects this particular one.
+		public void StartEditingViewedChip()
+		{
+			if (CanEditViewedChip) return;
+
+			controller.CancelEverything();
+			ViewedChip.CanEdit = true;
+			ViewedChip.UndoController.RecordPropertyChanges();
+			UpdateViewedChipsString();
+		}
+
+		// Save the viewed chip without changing its name or appearance
+		public void SaveViewedChip() => SaveFromDescription(DescriptionCreator.CreateChipDescription(ViewedChip));
+
+		// Note: if the viewed chip has any unsaved changes, these are thrown away
 		public void ReturnToPreviousViewedChip()
 		{
-			if (chipViewStack.Count > 1)
+			if (!IsLookingInside) return;
+
+			Toast.Reset(); // (any message was about the chip that's being left)
+			controller.CancelEverything();
+			bool hasChanged = CanEditViewedChip && ViewedChip.HasUnsavedContent;
+			chipViewStack.Pop();
+			if (hasChanged) WhileSimulationWaits(activeTab.RebuildSimulation);
+			UpdateViewedChipsString();
+		}
+
+		// Do something that the simulation thread mustn't interfere with
+		void WhileSimulationWaits(Action action)
+		{
+			const int maxWaitMs = 2000; // (just in case that something has gone wrong)
+			Stopwatch timer = Stopwatch.StartNew();
+			simThreadShouldWait = true;
+			while (simThreadActive && !simThreadIsWaiting && timer.ElapsedMilliseconds < maxWaitMs) Thread.Yield();
+
+			try
 			{
-				chipViewStack.Pop();
-				controller.CancelEverything();
-				UpdateViewedChipsString();
+				Simulator.ApplyModifications();
+				action();
+			}
+			finally
+			{
+				inputPins = RootChip.GetInputPins();
+				simThreadShouldWait = false;
+				timer.Restart();
+				while (simThreadActive && simThreadIsWaiting && timer.ElapsedMilliseconds < maxWaitMs) Thread.Yield();
 			}
 		}
 
@@ -249,7 +313,11 @@ namespace DLS.Game
 				if (KeyboardShortcuts.SimNextClockTickShortcutTriggered) AdvanceClockTick();
 				if (KeyboardShortcuts.HelpShortcutTriggered) UIDrawer.SetActiveMenu(UIDrawer.MenuType.Help);
 
-				if (InputHelper.IsKeyDownThisFrame(KeyCode.Tab))
+				if (KeyboardShortcuts.NextTabShortcutTriggered) SwitchToNeighbouringTab(1);
+				if (KeyboardShortcuts.PreviousTabShortcutTriggered) SwitchToNeighbouringTab(-1);
+				if (KeyboardShortcuts.CloseTabShortcutTriggered) TabBar.CloseTab(this, activeTab);
+
+				if (KeyboardShortcuts.TogglePinNamesShortcutTriggered)
 				{
 					PinNameDisplayIsTabToggledOn = !PinNameDisplayIsTabToggledOn;
 				}
@@ -261,19 +329,21 @@ namespace DLS.Game
 
 		void UpdateViewedChipsString()
 		{
-			string[] viewedChipNames = chipViewStack.Select(c => c.ChipName).SkipLast(1).Reverse().ToArray();
-			viewedChipsString = "Viewing: " + string.Join(" > ", viewedChipNames);
+			string action = CanEditViewedChip ? "Editing: " : "Viewing: ";
+			viewedChipsString = IsLookingInside ? action + string.Join(" > ", activeTab.Chips.Skip(1).Select(c => c.ChipName)) : string.Empty;
 		}
 
 
 		// Optionally, a folder can be specified for the chip to be put in (not supported when renaming)
 		public void SaveFromDescription(ChipDescription saveChipDescription, SaveMode saveMode = SaveMode.Normal, ChipCollection folder = null)
 		{
+			string nameBefore = saveMode == SaveMode.SaveAs ? null : ViewedChip.LastSavedDescription?.Name;
+
 			// If this chip hasn't been saved before, it can't have been used anyway so no need to update anything
 			// (same thing if saving a new version of it)
 			if (ViewedChip.LastSavedDescription != null && saveMode != SaveMode.SaveAs)
 			{
-				UpdateAndSaveAffectedChips(GetSavedVersionOfViewedChip(), saveChipDescription, false);
+				UpdateAndSaveAffectedChips(GetSavedVersion(ViewedChip), saveChipDescription, false);
 			}
 
 			if (saveMode is SaveMode.Rename)
@@ -284,6 +354,7 @@ namespace DLS.Game
 				Saver.SaveChip(saveChipDescription, description.ProjectName);
 				chipLibrary.NotifyChipRenamed(saveChipDescription, nameOld);
 				RenameStarred(saveChipDescription.Name, nameOld, false, false);
+				RecentPartsRing.NotifyChipRenamed(this, nameOld, saveChipDescription.Name);
 				EnsureChipRenamedInCollections(nameOld, saveChipDescription.Name);
 				UpdateAndSaveProjectDescription();
 			}
@@ -314,9 +385,81 @@ namespace DLS.Game
 
 			// Notify the chip itself that it has been saved
 			ViewedChip.NotifySaved(saveChipDescription);
-			NotifyNothingUnsaved();
+			ViewedChip.NotifyNothingUnsaved();
 			SearchPopup.AddRecentChip(saveChipDescription.Name);
 			CameraController.NotifyChipNameChanged(saveChipDescription.Name);
+
+			if (saveMode == SaveMode.SaveAs && IsLookingInside) ReplacePartWithViewedChip();
+			UpdateOpenChips(nameBefore, saveChipDescription.Name);
+			UpdateViewedChipsString();
+			UpdateUnsavedWork(false);
+		}
+
+		// A chip has been saved as a new one while the player was looking inside of it, so use the new one at that place
+		void ReplacePartWithViewedChip()
+		{
+			DevChipInstance chip = ViewedChip;
+			DevChipInstance outerChip = activeTab.GetParent(chip);
+			if (!outerChip.TryGetSubChipByID(chip.PartID, out SubChipInstance part)) return;
+
+			outerChip.CanEdit = true;
+			chip.PartID = outerChip.UndoController.ReplaceSubChip(part, chip.LastSavedDescription);
+			controller.CancelEverything();
+			activeTab.NeedsNewSimulation = true;
+		}
+
+		// Bring all open chips up to date after a chip has been saved (nameBefore is null if it's new)
+		void UpdateOpenChips(string nameBefore, string name)
+		{
+			DevChipInstance savedChip = ViewedChip;
+
+			foreach (ChipTab tab in tabs)
+			{
+				foreach (DevChipInstance chip in tab.Chips.ToArray())
+				{
+					// Show the new version if the same chip is open somewhere else (unless there are unsaved changes, in which case these are kept)
+					if (chip != savedChip && nameBefore != null && chip.LastSavedDescription?.NameMatch(nameBefore) == true)
+					{
+						if (chip.CanEdit && chip.HasUnsavedContent)
+						{
+							chip.LastSavedDescription = savedChip.LastSavedDescription;
+							Toast.Show($"{name} still has other unsaved changes in a different tab");
+						}
+						else chip.UpdateTo(savedChip.LastSavedDescription);
+
+						tab.NeedsNewSimulation = true;
+					}
+
+					chip.UpdateParts(nameBefore, name);
+
+					// The outer chip may have been saved again, since a pin that was connected no longer exists
+					if (chip != savedChip && chip.LastSavedDescription != null && chipLibrary.TryGetChipDescription(chip.ChipName, out ChipDescription latest)) chip.LastSavedDescription = latest;
+				}
+
+				RemoveMissingChips(tab);
+				tab.NeedsNewSimulation |= tab.IsLookingInside || ChipContainsSubChipDirectly(tab.RootChip, name) || ChipContainsSubchipIndirectly(tab.RootChip, name);
+			}
+
+			if (activeTab.NeedsNewSimulation) WhileSimulationWaits(activeTab.RebuildSimulation);
+		}
+
+		// Stop looking inside of chips that aren't there anymore
+		static void RemoveMissingChips(ChipTab tab)
+		{
+			foreach (DevChipInstance chip in tab.Chips.Skip(1).ToArray())
+			{
+				if (tab.GetParent(chip)?.TryGetSubChipByID(chip.PartID, out _) == false) tab.Leave(chip);
+			}
+		}
+
+		// Save a chip that was created in some other way than by editing it
+		public void AddNewChipToLibrary(ChipDescription chip)
+		{
+			Saver.SaveChip(chip, description.ProjectName);
+			chipLibrary.NotifyChipSaved(chip);
+			SetStarred(chip.Name, true, false, false);
+			UpdateAndSaveProjectDescription();
+			SearchPopup.AddRecentChip(chip.Name);
 		}
 
 		// Change the name of a pin on a chip that has already been saved, and update everything that is currently displaying it.
@@ -325,7 +468,7 @@ namespace DLS.Game
 		{
 			Rename(chip);
 
-			foreach (DevChipInstance devChip in chipViewStack)
+			foreach (DevChipInstance devChip in tabs.SelectMany(t => t.Chips))
 			{
 				// Chip is open for editing (or viewing)
 				if (devChip.LastSavedDescription != null && devChip.LastSavedDescription.NameMatch(chip.Name))
@@ -365,16 +508,23 @@ namespace DLS.Game
 			}
 		}
 
-		public bool ActiveChipHasUnsavedChanges()
+		public bool ActiveChipHasUnsavedChanges() => HasUnsavedChanges(ViewedChip);
+
+		// All open chips with changes that would be lost if the project was closed now
+		public DevChipInstance[] GetUnsavedChips() => tabs.SelectMany(GetUnsavedChips).ToArray();
+
+		public DevChipInstance[] GetUnsavedChips(ChipTab tab) => tab.EditedChips.Where(HasUnsavedChanges).ToArray();
+
+		public bool HasUnsavedChanges(DevChipInstance chip)
 		{
 			// If chip has no last saved description, then has unsaved changes if any elements have been placed inside it
-			if (ViewedChip.LastSavedDescription == null)
+			if (chip.LastSavedDescription == null)
 			{
-				return ViewedChip.Elements.Count > 0;
+				return chip.Elements.Count > 0;
 			}
 
-			ChipDescription saved = GetSavedVersionOfViewedChip();
-			ChipDescription current = DescriptionCreator.CreateChipDescription(ViewedChip);
+			ChipDescription saved = GetSavedVersion(chip);
+			ChipDescription current = DescriptionCreator.CreateChipDescription(chip);
 			if (!Saver.HasUnsavedChanges(saved, current)) return false;
 
 			// If a chip that's used inside this one has changed size (since its pins were labelled for example), then the points where wires are joined
@@ -383,18 +533,18 @@ namespace DLS.Game
 			return anyElementFailedToLoad || Saver.HasUnsavedChanges(DescriptionCreator.CreateChipDescription(lastSaved), current);
 		}
 
-		// If an older save (or recovered work) has been opened, then the last saved description of the viewed chip isn't the same as what is actually saved at the moment
-		ChipDescription GetSavedVersionOfViewedChip()
+		// If an older save (or recovered work) has been opened, then the last saved description of the chip isn't the same as what is actually saved at the moment
+		ChipDescription GetSavedVersion(DevChipInstance chip)
 		{
-			ChipDescription lastSaved = ViewedChip.LastSavedDescription;
+			ChipDescription lastSaved = chip.LastSavedDescription;
 			return chipLibrary.TryGetChipDescription(lastSaved.Name, out ChipDescription saved) ? saved : lastSaved;
 		}
 
-		// Open the given version of a chip for editing, without replacing what is currently saved
+		// Open the given version of a chip for editing, without replacing what is currently saved.
+		// If the chip is already open then this version is shown there instead (and unsaved changes are thrown away).
 		public void OpenAsUnsaved(ChipDescription chip, bool isNewChip)
 		{
 			UpgradeHelper.ApplyVersionChanges(new[] { chip }, chipLibrary.allChips.ToArray());
-			controller = new ChipInteractionController(this);
 			(DevChipInstance devChip, _) = DevChipInstance.LoadFromDescriptionTest(chip, chipLibrary);
 
 			// Chips may have been changed since this version was made, in such a way that the chip would now end up inside of itself
@@ -411,9 +561,11 @@ namespace DLS.Game
 			}
 
 			devChip.SetSimChip(Simulator.BuildSimChip(DescriptionCreator.CreateChipDescription(devChip), chipLibrary));
-			SetNewActiveDevChip(devChip);
+			ChipTab openTab = isNewChip ? null : FindTab(chip.Name);
+			if (openTab != null) ActivateTab(openTab);
+			SetNewActiveDevChip(devChip, openTab == null);
 
-			savedContentHash = 0; // everything counts as unsaved
+			devChip.SavedContentHash = 0; // everything counts as unsaved
 			UpdateUnsavedWork(false);
 		}
 
@@ -423,13 +575,13 @@ namespace DLS.Game
 			UnsavedWorkDescription unsavedWork = UnsavedWork.Load(description.ProjectName);
 			if (unsavedWork == null) return;
 
-			if (chipLibrary.TryGetChipDescription(unsavedWork.ChipName ?? string.Empty, out ChipDescription saved) && !Saver.HasUnsavedChanges(saved, unsavedWork.Chip))
-			{
-				UnsavedWork.Delete(description.ProjectName);
-				return;
-			}
+			// Chips which have been saved in the meantime don't matter anymore
+			UnsavedWorkDescription[] unsavedChips = (unsavedWork.Others ?? Array.Empty<UnsavedWorkDescription>()).Prepend(unsavedWork).Where(IsUnsaved).ToArray();
 
-			RecoveryMenu.Open(unsavedWork);
+			if (unsavedChips.Length == 0) UnsavedWork.Delete(description.ProjectName);
+			else RecoveryMenu.Open(unsavedChips);
+
+			bool IsUnsaved(UnsavedWorkDescription chip) => !chipLibrary.TryGetChipDescription(chip.ChipName ?? string.Empty, out ChipDescription saved) || Saver.HasUnsavedChanges(saved, chip.Chip);
 		}
 
 		// Write unsaved changes to file (if there are any), so that they can be recovered if the game closes unexpectedly
@@ -437,15 +589,58 @@ namespace DLS.Game
 		{
 			if (UIDrawer.ActiveMenu == UIDrawer.MenuType.Recovery) return; // player hasn't decided yet what to do with what's in the file
 
-			long contentHash = ChipContentHash.Calculate(editModeChip);
+			// The chip that the player is looking at comes first
+			DevChipInstance[] unsavedChips = tabs.OrderBy(t => t != activeTab).SelectMany(t => t.EditedChips.Reverse()).Where(c => c.HasUnsavedContent).ToArray();
 
-			if (contentHash == savedContentHash) DeleteUnsavedWork();
+			long contentHash = 17;
+			foreach (DevChipInstance chip in unsavedChips) contentHash = contentHash * 31 + ChipContentHash.Calculate(chip);
+
+			if (unsavedChips.Length == 0) DeleteUnsavedWork();
 			else if (contentHash != unsavedWorkContentHash || !hasWrittenUnsavedWork)
 			{
-				UnsavedWork.Write(DescriptionCreator.CreateChipDescription(editModeChip), editModeChip.ChipName, description.ProjectName, waitUntilDone);
+				UnsavedWork.Write(unsavedChips.Select(c => (DescriptionCreator.CreateChipDescription(c), c.ChipName)).ToArray(), description.ProjectName, waitUntilDone);
 				unsavedWorkContentHash = contentHash;
 				hasWrittenUnsavedWork = true;
 			}
+		}
+
+		// Would the given chip end up inside of itself if it was placed in the target chip? This only looks at chips that are open and haven't been saved yet.
+		public bool WillContainChip(string chipName, DevChipInstance target)
+		{
+			if (tabs.Count < 2 && activeTab?.IsLookingInside != true) return false;
+
+			if (futureParentsFrame != Time.frameCount || futureParentsTarget != target)
+			{
+				futureParentsFrame = Time.frameCount;
+				futureParentsTarget = target;
+				futureParents = FindFutureParents(target);
+			}
+
+			return futureParents.Contains(chipName);
+		}
+
+		HashSet<string> FindFutureParents(DevChipInstance target)
+		{
+			HashSet<string> parents = new(target.AllParentChipNames, ChipDescription.NameComparer);
+			if (target.LastSavedDescription == null) return parents; // can't have been placed anywhere yet
+			bool hasFoundMore;
+
+			do
+			{
+				hasFoundMore = false;
+
+				foreach (DevChipInstance chip in tabs.SelectMany(t => t.EditedChips))
+				{
+					if (chip == target || chip.LastSavedDescription == null || parents.Contains(chip.ChipName)) continue;
+					if (!chip.GetSubchips().Any(s => s.Description.NameMatch(target.ChipName) || parents.Contains(s.Description.Name))) continue;
+
+					parents.Add(chip.ChipName);
+					parents.UnionWith(chip.AllParentChipNames);
+					hasFoundMore = true;
+				}
+			} while (hasFoundMore);
+
+			return parents;
 		}
 
 		void DeleteUnsavedWork()
@@ -454,54 +649,161 @@ namespace DLS.Game
 			hasWrittenUnsavedWork = false;
 		}
 
-		void NotifyNothingUnsaved()
+		// Open the chips that were open when the project was closed
+		public void OpenChipsFromLastTime()
 		{
-			savedContentHash = ChipContentHash.Calculate(editModeChip);
-			DeleteUnsavedWork();
+			string activeChipName = null;
+
+			foreach (OpenChip chip in description.OpenChips?.ToArray() ?? Array.Empty<OpenChip>())
+			{
+				if (string.IsNullOrEmpty(chip.Name) || !chipLibrary.HasChip(chip.Name) || chipLibrary.IsBuiltinChip(chip.Name) || FindTab(chip.Name) != null) continue;
+
+				LoadDevChipOrCreateNewIfDoesntExist(chip.Name, true);
+				if (chip.ViewSize > 0) CameraController.SetLastView(chip.Name, new Vector2(chip.ViewX, chip.ViewY), chip.ViewSize);
+				if (chip.IsActive) activeChipName = chip.Name;
+			}
+
+			if (tabs.Count == 0) CreateBlankDevChip();
+			else if (activeChipName != null) ActivateTab(FindTab(activeChipName));
 		}
 
-		public void CreateBlankDevChip()
+		List<OpenChip> GetOpenChips()
 		{
-			controller = new ChipInteractionController(this);
+			List<OpenChip> openChips = new();
+
+			foreach (ChipTab tab in tabs)
+			{
+				if (tab.RootChip.LastSavedDescription == null) continue;
+
+				CameraController.ViewState view = CameraController.GetLastView(tab.RootChip.ChipName);
+				openChips.Add(new OpenChip
+				{
+					Name = tab.RootChip.ChipName,
+					IsActive = tab == activeTab,
+					ViewX = view?.Pos.x ?? 0,
+					ViewY = view?.Pos.y ?? 0,
+					ViewSize = view?.OrthoSize ?? 0
+				});
+			}
+
+			return openChips.Count == 0 ? null : openChips;
+		}
+
+		// Get the tab where the given chip is open (null if there isn't one)
+		public ChipTab FindTab(string chipName) => tabs.Find(t => ChipDescription.NameMatch(t.RootChip.ChipName, chipName));
+
+		// Go to the tab where the given chip is open, or open it in a new one
+		public void OpenInTab(string chipName)
+		{
+			ChipTab tab = FindTab(chipName);
+
+			if (tab != null)
+			{
+				ActivateTab(tab);
+				if (!tab.EditedChips.Skip(1).Any(HasUnsavedChanges)) ReturnToOpenedChip();
+				return;
+			}
+
+			// The chip might be getting edited inside of another one
+			tab = tabs.Find(t => t.EditedChips.Any(c => ChipDescription.NameMatch(c.ChipName, chipName)));
+
+			if (tab != null) ActivateTab(tab);
+			else LoadDevChipOrCreateNewIfDoesntExist(chipName, true);
+		}
+
+		void ReturnToOpenedChip()
+		{
+			while (IsLookingInside) ReturnToPreviousViewedChip();
+		}
+
+		public void OpenBlankChipInTab()
+		{
+			ChipTab emptyTab = tabs.Find(t => t.IsEmpty);
+			if (emptyTab != null) ActivateTab(emptyTab);
+			else CreateBlankDevChip(true);
+		}
+
+		public void ActivateTab(ChipTab tab)
+		{
+			if (tab == activeTab) return;
+
+			controller?.CancelEverything();
+			WhileSimulationWaits(() =>
+			{
+				activeTab = tab;
+				if (tab.NeedsNewSimulation) tab.RebuildSimulation();
+			});
+			UpdateViewedChipsString();
+		}
+
+		void SwitchToNeighbouringTab(int offset)
+		{
+			ActivateTab(tabs[(tabs.IndexOf(activeTab) + offset + tabs.Count) % tabs.Count]);
+		}
+
+		// Note: unsaved changes are thrown away
+		public void CloseTab(ChipTab tab)
+		{
+			if (tabs.Count == 1)
+			{
+				CreateBlankDevChip();
+				return;
+			}
+
+			int index = tabs.IndexOf(tab);
+			if (tab == activeTab) ActivateTab(tabs[index + 1 < tabs.Count ? index + 1 : index - 1]);
+			tabs.Remove(tab);
+			UpdateUnsavedWork(false);
+		}
+
+		// Note: unless a new tab is used, the chip that's currently open is closed (and its unsaved changes are thrown away)
+		public void CreateBlankDevChip(bool inNewTab = false)
+		{
 			DevChipInstance devChip = new();
 			devChip.SetSimChip(new SimChip());
-			SetNewActiveDevChip(devChip);
+			SetNewActiveDevChip(devChip, inNewTab);
 		}
 
-		public void LoadDevChipOrCreateNewIfDoesntExist(string chipName)
+		public void LoadDevChipOrCreateNewIfDoesntExist(string chipName, bool inNewTab = false)
 		{
 			if (chipLibrary.TryGetChipDescription(chipName, out ChipDescription description))
 			{
-				controller = new ChipInteractionController(this);
-
 				(DevChipInstance devChip, bool anyElementFailedToLoad) = DevChipInstance.LoadFromDescriptionTest(description, chipLibrary);
 
 				// If any element (subchip, wire) failed to load, then save the updated description right away so that we have the correct version
 				if (anyElementFailedToLoad)
 				{
 					ChipDescription descNew = DescriptionCreator.CreateChipDescription(devChip);
-					SetNewActiveDevChip(devChip); // needs to be set before saving
+					devChip.SetSimChip(Simulator.BuildSimChip(descNew, chipLibrary));
+					SetNewActiveDevChip(devChip, inNewTab); // needs to be set before saving
 					SaveFromDescription(descNew);
+					return;
 				}
 
 				SimChip simChip = Simulator.BuildSimChip(devChip.LastSavedDescription, chipLibrary);
 				devChip.SetSimChip(simChip);
-				SetNewActiveDevChip(devChip);
+				SetNewActiveDevChip(devChip, inNewTab);
 			}
 			else
 			{
-				CreateBlankDevChip();
+				CreateBlankDevChip(inNewTab);
 			}
 		}
 
-		void SetNewActiveDevChip(DevChipInstance devChip)
+		void SetNewActiveDevChip(DevChipInstance devChip, bool inNewTab)
 		{
-			editModeChip = devChip;
-			chipViewStack.Clear();
-			chipViewStack.Push(devChip);
-			viewedChipsString = string.Empty;
-			NotifyNothingUnsaved();
+			controller?.CancelEverything();
+			ChipTab tab = new(this, devChip);
+			devChip.NotifyNothingUnsaved();
 			devChip.UndoController.RecordPropertyChanges();
+
+			int index = tabs.IndexOf(activeTab);
+			if (index == -1) tabs.Add(tab);
+			else if (inNewTab && !activeTab.IsEmpty) tabs.Insert(index + 1, tab);
+			else tabs[index] = tab;
+
+			ActivateTab(tab);
+			UpdateUnsavedWork(false);
 
 			if (devChip.LastSavedDescription != null)
 			{
@@ -512,15 +814,32 @@ namespace DLS.Game
 		// Key chip has been bound to a different key, so simulation must be updated
 		public void NotifyKeyChipBindingChanged(SubChipInstance keyChip, char newKey)
 		{
-			SimChip simChip = rootSimChip.GetSubChipFromID(keyChip.ID);
+			SimChip simChip = ViewedSimChip.GetSubChipFromID(keyChip.ID);
 			simChip.InternalState[0] = newKey;
 			keyChip.SetKeyChipActivationChar(newKey);
+		}
+
+		// Does pressing this key have an effect on the circuit that's currently running? (including any KEY chips that are inside of other chips)
+		public bool IsKeyUsedByCircuit(char key)
+		{
+			return rootSimChip != null && IsUsedBy(rootSimChip);
+
+			bool IsUsedBy(SimChip chip)
+			{
+				if (chip.ChipType == ChipType.Key) return char.ToUpperInvariant((char)chip.InternalState[0]) == key;
+				foreach (SimChip subChip in chip.SubChips)
+				{
+					if (IsUsedBy(subChip)) return true;
+				}
+
+				return false;
+			}
 		}
 
 		// Chip's pulse width has been changed, so simulation must be updated
 		public void NotifyPulseWidthChanged(SubChipInstance chip, uint widthNew)
 		{
-			SimChip simChip = rootSimChip.GetSubChipFromID(chip.ID);
+			SimChip simChip = ViewedSimChip.GetSubChipFromID(chip.ID);
 			simChip.InternalState[0] = widthNew;
 			chip.InternalData[0] = widthNew;
 		}
@@ -528,32 +847,25 @@ namespace DLS.Game
 		// Rom has been edited, so simulation must be updated
 		public void NotifyRomContentsEdited(SubChipInstance romChip)
 		{
-			SimChip simChip = rootSimChip.GetSubChipFromID(romChip.ID);
+			SimChip simChip = ViewedSimChip.GetSubChipFromID(romChip.ID);
 			simChip.UpdateInternalState(romChip.InternalData);
 		}
 
 		public void NotifyLEDColourChanged(SubChipInstance ledChip, uint colIndex)
 		{
-			SimChip simChip = rootSimChip.GetSubChipFromID(ledChip.ID);
+			SimChip simChip = ViewedSimChip.GetSubChipFromID(ledChip.ID);
 			simChip.InternalState[0] = colIndex;
 			ledChip.InternalData[0] = colIndex;
 		}
 
 		public void DeleteChip(string chipToDeleteName)
 		{
-			// If the current chip only contains the deleted chip directly as a subchip, it will be removed from the sim and everything is fine.
-			// However, if it is contained indirectly somewhere within one of the chip's subchips (or their subchips, etc), then it's a bit tricky (and
-			// potentially expensive for large chips) to hunt down all references within the simulation and remove them. So, for now at least, simply
-			// restart the simulation in this case (this is not ideal though, since state of latches etc will be lost)
-			bool simReloadRequired = ChipContainsSubchipIndirectly(ViewedChip, chipToDeleteName);
-
-			if (ChipContainsSubChipDirectly(ViewedChip, chipToDeleteName))
+			foreach (DevChipInstance chip in tabs.SelectMany(t => t.Chips))
 			{
-				// if deleted chip is a subchip of the current chip, clear undo history as it may now be invalid
+				// if the deleted chip has been placed in an open chip, clear its undo history as it may now be invalid
 				// (Todo: maybe handle more gracefully...)
-				ViewedChip.UndoController.Clear();
+				if (ChipContainsSubChipDirectly(chip, chipToDeleteName)) chip.UndoController.Clear();
 			}
-
 
 			UpdateAndSaveAffectedChips(chipLibrary.GetChipDescription(chipToDeleteName), null, true);
 
@@ -564,21 +876,35 @@ namespace DLS.Game
 			EnsureChipRemovedFromCollections(chipToDeleteName);
 			UpdateAndSaveProjectDescription();
 
-
-			// If has deleted the chip that's currently being edited, then open a blank chip
-			if (ChipDescription.NameMatch(ViewedChip.ChipName, chipToDeleteName))
+			foreach (ChipTab tab in tabs.ToArray())
 			{
-				CreateBlankDevChip();
-			}
-			else
-			{
-				// Remove any instances of the deleted chip from the active chip
-				ViewedChip.DeleteSubchipsByName(chipToDeleteName);
-				if (simReloadRequired)
+				if (ChipDescription.NameMatch(tab.RootChip.ChipName, chipToDeleteName))
 				{
-					ViewedChip.RebuildSimulation();
+					CloseTab(tab);
+					continue;
 				}
+
+				// Remove any instances of the deleted chip from the open chips
+				foreach (DevChipInstance chip in tab.Chips.ToArray())
+				{
+					if (ChipDescription.NameMatch(chip.ChipName, chipToDeleteName)) tab.Leave(chip);
+					bool hadUnsavedChanges = chip.HasUnsavedContent;
+					chip.DeleteSubchipsByName(chipToDeleteName);
+					if (!hadUnsavedChanges) chip.NotifyNothingUnsaved();
+				}
+
+				// All other chips which contained the deleted chip have been saved without it
+				foreach (DevChipInstance chip in tab.Chips)
+				{
+					chip.UpdateParts();
+					if (chip.LastSavedDescription != null && chipLibrary.TryGetChipDescription(chip.ChipName, out ChipDescription latest)) chip.LastSavedDescription = latest;
+				}
+
+				tab.NeedsNewSimulation = true;
 			}
+
+			if (activeTab.NeedsNewSimulation) WhileSimulationWaits(activeTab.RebuildSimulation);
+			UpdateViewedChipsString();
 		}
 
 		// Test if chip's subchips (or any of their subchips, etc...) contain the target subchip
@@ -723,6 +1049,7 @@ namespace DLS.Game
 			if (hasExited) return;
 			hasExited = true;
 			simThreadActive = false;
+			SaveCurrentProjectDescription();
 
 			if (discardUnsavedChanges) DeleteUnsavedWork();
 			else
@@ -745,13 +1072,22 @@ namespace DLS.Game
 			while (simThreadActive)
 			{
 				Simulator.ApplyModifications();
+
+				if (simThreadShouldWait)
+				{
+					simThreadIsWaiting = true;
+					while (simThreadShouldWait && simThreadActive) Thread.Sleep(1);
+					simThreadIsWaiting = false;
+					continue;
+				}
+
 				// ---- A new frame has been reached on main thread  ----
 				if (mainThreadFrameCount > simLastMainThreadSyncFrame)
 				{
 					simLastMainThreadSyncFrame = mainThreadFrameCount;
 					// Update graphical state from sim
 					// Note: update graphical state even when paused so that subchips are automatically if viewed
-					ViewedChip.UpdateStateFromSim(ViewedSimChip, !CanEditViewedChip);
+					ViewedChip.UpdateStateFromSim(ViewedSimChip, IsLookingInside);
 
 					// Log sim time
 					if (debug_logSimTime)
@@ -807,7 +1143,7 @@ namespace DLS.Game
 					double elapsedMs = stopwatch.ElapsedTicks * (1000.0 / Stopwatch.Frequency);
 					double waitMs = targetTickDurationMs - elapsedMs;
 
-					if (waitMs <= 0 || simPaused) break;
+					if (waitMs <= 0 || simPaused || simThreadShouldWait) break;
 
 					// Wait some cycles before checking timer again (todo: better approach?)
 					Thread.SpinWait(10);
@@ -841,7 +1177,7 @@ namespace DLS.Game
 			Simulator.stepsPerClockTransition = stepsPerClockTransition;
 			Simulator.ApplyModifications();
 			Simulator.RunSimulationStep(rootSimChip, inputPins, audioState.simAudio);
-			ViewedChip.UpdateStateFromSim(ViewedSimChip, !CanEditViewedChip);
+			ViewedChip.UpdateStateFromSim(ViewedSimChip, IsLookingInside);
 		}
 
 		public void UpdateAndSaveProjectDescription()
@@ -859,6 +1195,7 @@ namespace DLS.Game
 
 		public void SaveCurrentProjectDescription()
 		{
+			description.OpenChips = GetOpenChips();
 			Saver.SaveProjectDescription(description);
 		}
 

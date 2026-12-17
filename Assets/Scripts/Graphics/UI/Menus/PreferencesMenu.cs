@@ -10,9 +10,9 @@ namespace DLS.Graphics
 {
 	public static class PreferencesMenu
 	{
-		const float entrySpacing = 0.5f;
+		const float entrySpacing = 0.3f;
 		const float menuWidth = 55;
-		const float verticalOffset = 26;
+		const float verticalOffset = 27;
 
 		public const int DisplayMode_Always = 0;
 		public const int DisplayMode_OnHover = 1;
@@ -22,7 +22,7 @@ namespace DLS.Graphics
 		{
 			"Always",
 			"On Hover",
-			"Tab to Toggle",
+			"", // (depends on the key)
 		};
 
 		static readonly string[] GridDisplayOptions =
@@ -69,6 +69,12 @@ namespace DLS.Graphics
 			"Off"
 		};
 
+		static readonly string[] MinimapOptions =
+		{
+			"If Needed",
+			"Off"
+		};
+
 		static readonly string[] WireCrossingOptions =
 		{
 			"Bridges",
@@ -85,14 +91,16 @@ namespace DLS.Graphics
 		static readonly UIHandle ID_WireValues = new("PREFS_WireValues");
 		static readonly UIHandle ID_WireInfo = new("PREFS_WireInfo");
 		static readonly UIHandle ID_WireCrossings = new("PREFS_WireCrossings");
+		static readonly UIHandle ID_Minimap = new("PREFS_Minimap");
 		static readonly UIHandle ID_Snapping = new("PREFS_Snapping");
 		static readonly UIHandle ID_StraightWires = new("PREFS_StraightWires");
 		static readonly UIHandle ID_SimStatus = new("PREFS_SimStatus");
 		static readonly UIHandle ID_SpeedBar = new("PREFS_SpeedBar");
 		static readonly UIHandle ID_ClockSpeedInput = new("PREFS_ClockSpeed");
 
-		static readonly string showGridLabel = "Show grid" + CreateShortcutString("Ctrl+G");
-		static readonly string simStatusLabel = "Sim Status" + CreateShortcutString("Ctrl+Space");
+		static string showGridLabel;
+		static string minimapLabel;
+		static string simStatusLabel;
 		static readonly Func<string, bool> integerInputValidator = ValidateIntegerInput;
 
 		static ProjectDescription originalProjectDesc;
@@ -105,7 +113,7 @@ namespace DLS.Graphics
 			MenuHelper.DrawBackgroundOverlay();
 			Draw.ID panelID = UI.ReservePanel();
 
-			const float headerSpacing = 1.5f;
+			const float headerSpacing = 1.35f;
 			Color labelCol = Color.white;
 			Color headerCol = new(0.46f, 1, 0.54f);
 			Vector2 topLeft = UI.Centre + new Vector2(-menuWidth / 2, verticalOffset);
@@ -121,6 +129,7 @@ namespace DLS.Graphics
 				bool hideWireValues = DrawNextWheel("Values on wires", WireValueOptions, ID_WireValues) == 1;
 				bool hideWireInfo = DrawNextWheel("Wire info", WireInfoOptions, ID_WireInfo) == 1;
 				bool plainWireCrossings = DrawNextWheel("Wire crossings", WireCrossingOptions, ID_WireCrossings) == 1;
+				bool hideMinimap = DrawNextWheel(minimapLabel, MinimapOptions, ID_Minimap) == 1;
 				DrawHeader("EDITING:");
 				int snappingMode = DrawNextWheel("Snap to grid", SnappingOptions, ID_Snapping);
 				int straightWireMode = DrawNextWheel("Straight wires", StraightWireOptions, ID_StraightWires);
@@ -131,8 +140,12 @@ namespace DLS.Graphics
 				bool hideSpeedBar = DrawNextWheel("Speed bar", SpeedBarOptions, ID_SpeedBar) == 1;
 				InputFieldState clockSpeedInputFieldState = MenuHelper.LabeledInputField("Steps per half clock tick", labelCol, labelPosCurr, entrySize, ID_ClockSpeedInput, integerInputValidator, settingFieldSize.x, true);
 
+				// Keys belong to the game instead of the project, so these have a separate menu
+				Vector2 shortcutsButtonTopLeft = new(labelPosCurr.x, UI.PrevBounds.Bottom - entrySpacing * 2);
+				bool openShortcuts = UI.Button("KEYBOARD SHORTCUTS", theme.ButtonTheme, shortcutsButtonTopLeft, new Vector2(menuWidth, DrawSettings.ButtonHeight), true, false, false, Anchor.TopLeft);
+
 				// Draw cancel/confirm buttons
-				Vector2 buttonTopLeft = new(labelPosCurr.x, UI.PrevBounds.Bottom);
+				Vector2 buttonTopLeft = new(labelPosCurr.x, UI.PrevBounds.Bottom + DrawSettings.DefaultButtonSpacing * 2);
 				MenuHelper.CancelConfirmResult result = MenuHelper.DrawCancelConfirmButtons(buttonTopLeft, menuWidth, true);
 
 				// Draw menu background
@@ -149,6 +162,7 @@ namespace DLS.Graphics
 				project.description.Prefs_HideWireValues = hideWireValues;
 				project.description.Prefs_HideWireInfo = hideWireInfo;
 				project.description.Prefs_PlainWireCrossings = plainWireCrossings;
+				project.description.Prefs_HideMinimap = hideMinimap;
 				project.description.Prefs_Snapping = snappingMode;
 				project.description.Prefs_StraightWires = straightWireMode;
 				project.description.Prefs_HideSpeedBar = hideSpeedBar;
@@ -162,11 +176,11 @@ namespace DLS.Graphics
 					project.description = originalProjectDesc;
 					UIDrawer.SetActiveMenu(UIDrawer.MenuType.None);
 				}
-				else if (result == MenuHelper.CancelConfirmResult.Confirm)
+				else if (result == MenuHelper.CancelConfirmResult.Confirm || openShortcuts)
 				{
 					// Save changes
 					project.UpdateAndSaveProjectDescription(project.description);
-					UIDrawer.SetActiveMenu(UIDrawer.MenuType.None);
+					UIDrawer.SetActiveMenu(openShortcuts ? UIDrawer.MenuType.Shortcuts : UIDrawer.MenuType.None);
 				}
 			}
 
@@ -201,6 +215,12 @@ namespace DLS.Graphics
 		{
 			originalProjectDesc = Project.ActiveProject.description;
 
+			showGridLabel = CreateLabel("Show grid", Command.ToggleGrid);
+			minimapLabel = CreateLabel("Minimap", Command.ToggleMinimap);
+			simStatusLabel = CreateLabel("Sim Status", Command.TogglePaused);
+			string pinNamesKey = CommandKeys.GetName(Command.TogglePinNames);
+			PinDisplayOptions[DisplayMode_TabToggle] = pinNamesKey.Length is > 0 and <= 6 ? pinNamesKey + " to Toggle" : "With Key";
+
 			UpdateUIFromDescription();
 		}
 
@@ -218,6 +238,7 @@ namespace DLS.Graphics
 			UI.GetWheelSelectorState(ID_WireValues).index = projDesc.Prefs_HideWireValues ? 1 : 0;
 			UI.GetWheelSelectorState(ID_WireInfo).index = projDesc.Prefs_HideWireInfo ? 1 : 0;
 			UI.GetWheelSelectorState(ID_WireCrossings).index = projDesc.Prefs_PlainWireCrossings ? 1 : 0;
+			UI.GetWheelSelectorState(ID_Minimap).index = projDesc.Prefs_HideMinimap ? 1 : 0;
 			UI.GetWheelSelectorState(ID_Snapping).index = projDesc.Prefs_Snapping;
 			UI.GetWheelSelectorState(ID_StraightWires).index = projDesc.Prefs_StraightWires;
 			UI.GetWheelSelectorState(ID_SimStatus).index = projDesc.Prefs_SimPaused ? 1 : 0;
@@ -257,6 +278,6 @@ namespace DLS.Graphics
 			return int.TryParse(s, out _);
 		}
 
-		static string CreateShortcutString(string s) => UI.CreateColouredText("  " +s, new Color(1, 1, 1, 0.3f));
+		static string CreateLabel(string name, Command command) => name + UI.CreateColouredText("  " + CommandKeys.GetName(command), new Color(1, 1, 1, 0.3f));
 	}
 }

@@ -1,3 +1,5 @@
+using System.Collections.Generic;
+using Newtonsoft.Json;
 using UnityEngine;
 
 namespace DLS.Description
@@ -9,6 +11,14 @@ namespace DLS.Description
 		public FullScreenMode fullscreenMode;
 		public bool VSyncEnabled;
 		public bool DisableUpdateCheck;
+
+		// Project to open when the game starts (null to start in the main menu)
+		public string LastProject;
+		public bool DisableResume;
+
+		// Keys that the player has chosen: name of the command, and the keys that belong to it (null if there are none)
+		[JsonProperty(NullValueHandling = NullValueHandling.Ignore)]
+		public Dictionary<string, string> Shortcuts;
 
 		public static AppSettings Default() =>
 			new()

@@ -29,6 +29,7 @@ namespace DLS.Graphics
 		static readonly FullScreenMode[] FullScreenModes = { FullScreenMode.Windowed, FullScreenMode.MaximizedWindow, FullScreenMode.FullScreenWindow, FullScreenMode.ExclusiveFullScreen };
 		static readonly string[] SettingsWheelVSyncOptions = { "DISABLED", "ENABLED" };
 		static readonly string[] SettingsWheelUpdateOptions = { "ON START", "NEVER" };
+		static readonly string[] SettingsWheelResumeOptions = { "ON", "OFF" };
 
 		static readonly Func<string, bool> projectNameValidator = ProjectNameValidator;
 		static readonly UI.ScrollViewDrawContentFunc loadProjectScrollViewDrawer = DrawAllProjectsInScrollView;
@@ -263,7 +264,7 @@ namespace DLS.Graphics
 			projectCompatibilities = allProjectDescriptions.Select(d => CanOpenProject(d)).ToArray();
 		}
 
-		static (bool canOpen, string failureReason) CanOpenProject(ProjectDescription projectDescription)
+		public static (bool canOpen, string failureReason) CanOpenProject(ProjectDescription projectDescription)
 		{
 			try
 			{
@@ -325,7 +326,7 @@ namespace DLS.Graphics
 			float labelOriginLeft = UI.Centre.x - regionWidth / 2;
 			float elementOriginRight = UI.Centre.x + regionWidth / 2;
 			Vector2 wheelSize = new(16, 2.5f);
-			Vector2 pos = new(labelOriginLeft, UI.Centre.y + 4);
+			Vector2 pos = new(labelOriginLeft, UI.Centre.y + 6);
 			using (UI.BeginBoundsScope(true))
 			{
 				Draw.ID backgroundPanelID = UI.ReservePanel();
@@ -355,6 +356,12 @@ namespace DLS.Graphics
 				UI.DrawText("Check for updates", theme.FontRegular, theme.FontSizeRegular, pos, Anchor.CentreLeft, Color.white);
 				int updateSetting = UI.WheelSelector(EditedAppSettings.DisableUpdateCheck ? 1 : 0, SettingsWheelUpdateOptions, new Vector2(elementOriginRight, pos.y), wheelSize, theme.OptionsWheel, Anchor.CentreRight);
 				EditedAppSettings.DisableUpdateCheck = updateSetting == 1;
+
+				// -- Resume --
+				pos += Vector2.down * 4;
+				UI.DrawText("Open where I left off", theme.FontRegular, theme.FontSizeRegular, pos, Anchor.CentreLeft, Color.white);
+				int resumeSetting = UI.WheelSelector(EditedAppSettings.DisableResume ? 1 : 0, SettingsWheelResumeOptions, new Vector2(elementOriginRight, pos.y), wheelSize, theme.OptionsWheel, Anchor.CentreRight);
+				EditedAppSettings.DisableResume = resumeSetting == 1;
 
 				// Background panel
 				UI.ModifyPanel(backgroundPanelID, UI.GetCurrentBoundsScope().Centre, UI.GetCurrentBoundsScope().Size + Vector2.one * 3, ColHelper.MakeCol255(37, 37, 43));
@@ -436,7 +443,12 @@ namespace DLS.Graphics
 		{
 			if (kind is PopupKind.NamePopup_RenameProject or PopupKind.NamePopup_DuplicateProject)
 			{
-				if (kind is PopupKind.NamePopup_RenameProject) Saver.RenameProject(SelectedProjectName, name);
+				if (kind is PopupKind.NamePopup_RenameProject)
+				{
+					Saver.RenameProject(SelectedProjectName, name);
+					if (Main.ActiveAppSettings.LastProject == SelectedProjectName) Main.SetLastProject(name);
+				}
+
 				if (kind is PopupKind.NamePopup_DuplicateProject) Saver.DuplicateProject(SelectedProjectName, name);
 
 				RefreshLoadedProjects();

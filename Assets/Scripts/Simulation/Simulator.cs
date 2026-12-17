@@ -1,6 +1,8 @@
 using System;
 using System.Collections.Concurrent;
+using System.Collections.Generic;
 using System.Diagnostics;
+using System.Linq;
 using DLS.Description;
 using DLS.Game;
 using Random = System.Random;
@@ -28,6 +30,7 @@ namespace DLS.Simulation
 
 		// Modifications to the sim are made from the main thread, but only applied on the sim thread to avoid conflicts
 		static readonly ConcurrentQueue<SimModifyCommand> modificationQueue = new();
+		static List<SimModifyCommand> currentGroup; // (main thread only)
 
 		// ---- Simulation outline ----
 		// 1) Forward the initial player-controlled input states to all connected pins.
@@ -548,8 +551,29 @@ namespace DLS.Simulation
 			return simChip;
 		}
 
+		// Use the given description for one of the parts, instead of the one from the library
+		public static SimChip BuildSimChip(ChipDescription chipDesc, ChipLibrary library, OpenPart openPart)
+		{
+			return BuildSimChipRecursive(chipDesc, library, -1, null, openPart);
+		}
+
+		// A part that the player is looking at (and which may have unsaved changes), and optionally a part inside of that one
+		public class OpenPart
+		{
+			public readonly int ID;
+			public readonly ChipDescription Description;
+			public readonly OpenPart Inner;
+
+			public OpenPart(int id, ChipDescription description, OpenPart inner)
+			{
+				ID = id;
+				Description = description;
+				Inner = inner;
+			}
+		}
+
 		// Recursively build full representation of chip from its description for simulation.
-		static SimChip BuildSimChipRecursive(ChipDescription chipDesc, ChipLibrary library, int subChipID, uint[] internalState)
+		static SimChip BuildSimChipRecursive(ChipDescription chipDesc, ChipLibrary library, int subChipID, uint[] internalState, OpenPart openPart = null)
 		{
 			// Recursively create subchips
 			SimChip[] subchips = chipDesc.SubChips.Length == 0 ? Array.Empty<SimChip>() : new SimChip[chipDesc.SubChips.Length];
@@ -557,8 +581,9 @@ namespace DLS.Simulation
 			for (int i = 0; i < chipDesc.SubChips.Length; i++)
 			{
 				SubChipDescription subchipDesc = chipDesc.SubChips[i];
-				ChipDescription subchipFullDesc = library.GetChipDescription(subchipDesc.Name);
-				SimChip subChip = BuildSimChipRecursive(subchipFullDesc, library, subchipDesc.ID, subchipDesc.InternalData);
+				bool isOpenPart = openPart != null && openPart.ID == subchipDesc.ID;
+				ChipDescription subchipFullDesc = isOpenPart ? openPart.Description : library.GetChipDescription(subchipDesc.Name);
+				SimChip subChip = BuildSimChipRecursive(subchipFullDesc, library, subchipDesc.ID, subchipDesc.InternalData, isOpenPart ? openPart.Inner : null);
 				subchips[i] = subChip;
 			}
 
@@ -581,7 +606,7 @@ namespace DLS.Simulation
 				pinIsInputPin = isInputPin,
 				pinIsTwoWay = isTwoWay
 			};
-			modificationQueue.Enqueue(command);
+			Enqueue(command);
 		}
 
 		public static void RemovePin(SimChip simChip, int pinID)
@@ -592,7 +617,7 @@ namespace DLS.Simulation
 				modifyTarget = simChip,
 				removePinID = pinID
 			};
-			modificationQueue.Enqueue(command);
+			Enqueue(command);
 		}
 
 		public static void AddSubChip(SimChip simChip, ChipDescription desc, ChipLibrary chipLibrary, int subChipID, uint[] subChipInternalData)
@@ -606,7 +631,7 @@ namespace DLS.Simulation
 				subChipID = subChipID,
 				subChipInternalData = subChipInternalData
 			};
-			modificationQueue.Enqueue(command);
+			Enqueue(command);
 		}
 
 		public static void AddConnection(SimChip simChip, PinAddress source, PinAddress target)
@@ -618,7 +643,7 @@ namespace DLS.Simulation
 				sourcePinAddress = source,
 				targetPinAddress = target
 			};
-			modificationQueue.Enqueue(command);
+			Enqueue(command);
 		}
 
 		public static void RemoveConnection(SimChip simChip, PinAddress source, PinAddress target)
@@ -630,7 +655,7 @@ namespace DLS.Simulation
 				sourcePinAddress = source,
 				targetPinAddress = target
 			};
-			modificationQueue.Enqueue(command);
+			Enqueue(command);
 		}
 
 		// Replace all connections (needed if there are any wires joining pins of the same type)
@@ -642,7 +667,7 @@ namespace DLS.Simulation
 				modifyTarget = simChip,
 				connections = connections
 			};
-			modificationQueue.Enqueue(command);
+			Enqueue(command);
 		}
 
 		public static void RemoveSubChip(SimChip simChip, int id)
@@ -653,7 +678,68 @@ namespace DLS.Simulation
 				modifyTarget = simChip,
 				removeSubChipID = id
 			};
-			modificationQueue.Enqueue(command);
+			Enqueue(command);
+		}
+
+		// All modifications until the group ends are applied at once, so the simulation never runs with only some of them
+		public static void BeginGroup() => currentGroup = new List<SimModifyCommand>();
+
+		// Optionally, parts that have moved into a chip (or out of it) keep their state
+		public static void EndGroup(PartLink[] links = null)
+		{
+			SimModifyCommand command = new() { type = SimModifyCommand.ModificationType.Group, group = currentGroup, links = links };
+			currentGroup = null;
+			if (command.group.Count > 0) modificationQueue.Enqueue(command);
+		}
+
+		static void Enqueue(SimModifyCommand command)
+		{
+			if (currentGroup != null) currentGroup.Add(command);
+			else modificationQueue.Enqueue(command);
+		}
+
+		static void ApplyGroup(SimModifyCommand groupCommand)
+		{
+			Dictionary<int, SimChip> removedChips = new();
+			List<SimChip> addedChips = new();
+
+			foreach (SimModifyCommand cmd in groupCommand.group)
+			{
+				if (cmd.type == SimModifyCommand.ModificationType.RemoveSubChip)
+				{
+					(bool success, SimChip removedChip) = cmd.modifyTarget.TryGetSubChipFromID(cmd.removeSubChipID);
+					if (success) removedChips[removedChip.ID] = removedChip;
+				}
+
+				ApplyModification(cmd);
+				if (cmd.type == SimModifyCommand.ModificationType.AddSubchip) addedChips.Add(cmd.modifyTarget.SubChips[^1]);
+			}
+
+			if (groupCommand.links == null) return;
+
+			Dictionary<int, SimChip> addedChipLookup = addedChips.ToDictionary(c => c.ID, c => c);
+			HashSet<SimChip> newParents = new();
+
+			foreach (PartLink link in groupCommand.links)
+			{
+				SimChip source, target;
+
+				if (addedChipLookup.TryGetValue(link.ChipID, out SimChip parent))
+				{
+					removedChips.TryGetValue(link.PartID, out source);
+					target = parent.TryGetSubChipFromID(link.InnerID).chip;
+					newParents.Add(parent);
+				}
+				else
+				{
+					source = removedChips.TryGetValue(link.ChipID, out parent) ? parent.TryGetSubChipFromID(link.InnerID).chip : null;
+					addedChipLookup.TryGetValue(link.PartID, out target);
+				}
+
+				if (source != null && target != null) target.CopyStateFrom(source);
+			}
+
+			foreach (SimChip parent in newParents) parent.UpdatePinsFromSubChips();
 		}
 
 		// Note: this should only be called from the sim thread
@@ -662,39 +748,44 @@ namespace DLS.Simulation
 			while (modificationQueue.Count > 0)
 			{
 				needsOrderPass = true;
+				if (modificationQueue.TryDequeue(out SimModifyCommand cmd)) ApplyModification(cmd);
+			}
+		}
 
-				if (modificationQueue.TryDequeue(out SimModifyCommand cmd))
-				{
-					if (cmd.type == SimModifyCommand.ModificationType.AddSubchip)
-					{
-						SimChip newSubChip = BuildSimChip(cmd.chipDesc, cmd.lib, cmd.subChipID, cmd.subChipInternalData);
-						cmd.modifyTarget.AddSubChip(newSubChip);
-					}
-					else if (cmd.type == SimModifyCommand.ModificationType.RemoveSubChip)
-					{
-						cmd.modifyTarget.RemoveSubChip(cmd.removeSubChipID);
-					}
-					else if (cmd.type == SimModifyCommand.ModificationType.AddConnection)
-					{
-						cmd.modifyTarget.AddConnection(cmd.sourcePinAddress, cmd.targetPinAddress);
-					}
-					else if (cmd.type == SimModifyCommand.ModificationType.RemoveConnection)
-					{
-						cmd.modifyTarget.RemoveConnection(cmd.sourcePinAddress, cmd.targetPinAddress); //
-					}
-					else if (cmd.type == SimModifyCommand.ModificationType.SetConnections)
-					{
-						cmd.modifyTarget.SetConnectionsWithJoinedPins(cmd.connections);
-					}
-					else if (cmd.type == SimModifyCommand.ModificationType.AddPin)
-					{
-						cmd.modifyTarget.AddPin(cmd.simPinToAdd, cmd.pinIsInputPin, cmd.pinIsTwoWay);
-					}
-					else if (cmd.type == SimModifyCommand.ModificationType.RemovePin)
-					{
-						cmd.modifyTarget.RemovePin(cmd.removePinID);
-					}
-				}
+		static void ApplyModification(SimModifyCommand cmd)
+		{
+			if (cmd.type == SimModifyCommand.ModificationType.Group)
+			{
+				ApplyGroup(cmd);
+			}
+			else if (cmd.type == SimModifyCommand.ModificationType.AddSubchip)
+			{
+				SimChip newSubChip = BuildSimChip(cmd.chipDesc, cmd.lib, cmd.subChipID, cmd.subChipInternalData);
+				cmd.modifyTarget.AddSubChip(newSubChip);
+			}
+			else if (cmd.type == SimModifyCommand.ModificationType.RemoveSubChip)
+			{
+				cmd.modifyTarget.RemoveSubChip(cmd.removeSubChipID);
+			}
+			else if (cmd.type == SimModifyCommand.ModificationType.AddConnection)
+			{
+				cmd.modifyTarget.AddConnection(cmd.sourcePinAddress, cmd.targetPinAddress);
+			}
+			else if (cmd.type == SimModifyCommand.ModificationType.RemoveConnection)
+			{
+				cmd.modifyTarget.RemoveConnection(cmd.sourcePinAddress, cmd.targetPinAddress); //
+			}
+			else if (cmd.type == SimModifyCommand.ModificationType.SetConnections)
+			{
+				cmd.modifyTarget.SetConnectionsWithJoinedPins(cmd.connections);
+			}
+			else if (cmd.type == SimModifyCommand.ModificationType.AddPin)
+			{
+				cmd.modifyTarget.AddPin(cmd.simPinToAdd, cmd.pinIsInputPin, cmd.pinIsTwoWay);
+			}
+			else if (cmd.type == SimModifyCommand.ModificationType.RemovePin)
+			{
+				cmd.modifyTarget.RemovePin(cmd.removePinID);
 			}
 		}
 
@@ -716,7 +807,8 @@ namespace DLS.Simulation
 				RemoveConnection,
 				SetConnections,
 				AddPin,
-				RemovePin
+				RemovePin,
+				Group
 			}
 
 			public ModificationType type;
@@ -733,6 +825,8 @@ namespace DLS.Simulation
 			public bool pinIsTwoWay;
 			public int removePinID;
 			public int removeSubChipID;
+			public List<SimModifyCommand> group;
+			public PartLink[] links;
 		}
 	}
 }
