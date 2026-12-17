@@ -15,7 +15,8 @@ namespace DLS.Game
 	{
 		public readonly PinInstance[] AllPins;
 		public readonly ChipType ChipType;
-		public readonly ChipDescription Description;
+		public readonly ChipDescription OriginalDescription; // from the library
+		public readonly int[][] FoldedPins; // null if there aren't any
 
 		public readonly List<DisplayInstance> Displays;
 		public readonly SubChipDescription InitialSubChipDesc;
@@ -34,7 +35,9 @@ namespace DLS.Game
 		{
 			InitialSubChipDesc = subChipDesc;
 			ChipType = description.ChipType;
-			Description = description;
+			OriginalDescription = description;
+			FoldedPins = PinFolding.GetValidFolds(description, subChipDesc.FoldedPins);
+			Description = PinFolding.CreateFoldedVersion(description, FoldedPins);
 			Position = subChipDesc.Position;
 			ID = subChipDesc.ID;
 			Label = subChipDesc.Label;
@@ -43,8 +46,8 @@ namespace DLS.Game
 			Orientation = new Orientation(subChipDesc.Turns, subChipDesc.IsMirrored);
 			MultiLineName = CreateMultiLineName(description.Name);
 
-			InputPins = CreatePinInstances(description.InputPins, true);
-			OutputPins = CreatePinInstances(description.OutputPins, false);
+			InputPins = CreatePinInstances(Description.InputPins, true);
+			OutputPins = CreatePinInstances(Description.OutputPins, false);
 			AllPins = InputPins.Concat(OutputPins).ToArray();
 			UpdatePinLayout();
 			LoadOutputPinColours(subChipDesc.OutputPinColourInfo);
@@ -93,6 +96,9 @@ namespace DLS.Game
 			}
 		}
 
+		// Same as in the library, except that pins which have been folded are a single one here
+		public ChipDescription Description { get; private set; }
+
 		public int LinkedBusPairID => IsBus ? (int)InternalData[0] : -1;
 		public bool BusIsFlipped => IsBus && InternalData.Length > 1 && InternalData[1] == 1;
 		public Vector2 Size => Orientation.ApplyToSize(Description.Size);
@@ -107,7 +113,7 @@ namespace DLS.Game
 			UpdatePinLayout();
 		}
 
-		public Vector2 MinSize => PinLayoutHelper.CalculateMinChipSize(Description);
+		public Vector2 MinSize => PinLayoutHelper.CalculateMinChipSize(OriginalDescription);
 		public bool HasPrintedPinNames { get; private set; }
 		public bool HasPrintedPinNumbers => Description.PinLabels == PinLabelMode.OnChipNumbered;
 		public PinLayoutHelper.LabelInsets LabelInsets { get; private set; }
@@ -162,6 +168,12 @@ namespace DLS.Game
 		// Update pins to match the layout, names, and label settings currently stored in the chip description
 		public void UpdatePinLayout()
 		{
+			if (FoldedPins != null)
+			{
+				UpdateFoldedPinLayout();
+				return;
+			}
+
 			PinLayoutHelper.PinPlacement[] placements = PinLayoutHelper.CalculateLayout(Description);
 			int[] pinNumbers = PinLayoutHelper.CalculatePinNumbers(placements);
 
@@ -177,6 +189,38 @@ namespace DLS.Game
 			HasPrintedPinNames = PinLayoutHelper.ShouldPrintPinNames(Description);
 			UnturnedLabelInsets = PinLayoutHelper.CalculateLabelInsets(Description);
 			LabelInsets = Orientation.Apply(UnturnedLabelInsets);
+		}
+
+		void UpdateFoldedPinLayout()
+		{
+			Description = PinFolding.CreateFoldedVersion(OriginalDescription, FoldedPins);
+			PinFolding.PlacedPin[] placedPins = PinFolding.CalculateLayout(OriginalDescription, Description, FoldedPins);
+
+			HasPrintedPinNames = PinLayoutHelper.ShouldPrintPinNames(OriginalDescription);
+			PinLayoutHelper.LabelInsets insets = PinLayoutHelper.CalculateLabelInsets(OriginalDescription);
+
+			for (int i = 0; i < AllPins.Length; i++)
+			{
+				PinInstance pin = AllPins[i];
+				pin.Name = PinLayoutHelper.GetPin(Description, i).Name;
+				pin.ShortName = null;
+
+				if (HasPrintedPinNames && placedPins[i].NumberLabel == null)
+				{
+					// If there's no space for the name, then leave out the numbers
+					PinLayoutHelper.LabelInsets largerInsets = PinLayoutHelper.AddLabel(insets, placedPins[i].Placement.Side, pin.Name);
+					if (!PinLayoutHelper.HasSpaceForName(OriginalDescription, largerInsets)) pin.ShortName = PinFolding.RemoveNumbers(pin.Name);
+					insets = PinLayoutHelper.AddLabel(insets, placedPins[i].Placement.Side, pin.PrintedName);
+				}
+
+				PinLayoutHelper.PinPlacement placement = Orientation.Apply(placedPins[i].Placement);
+				pin.Side = placement.Side;
+				pin.EdgeOffset = placement.EdgeOffset;
+				pin.NumberLabel = placedPins[i].NumberLabel;
+			}
+
+			UnturnedLabelInsets = insets;
+			LabelInsets = Orientation.Apply(insets);
 		}
 
 		// Min chip height based on input and output pins
@@ -262,6 +306,7 @@ namespace DLS.Game
 		// Everything that the player can change about this subchip must be included here (except for its position, see ChipContentHash)
 		public void AddToHash(ref ChipContentHash.Hasher hasher)
 		{
+			hasher.Add(Description.Name);
 			hasher.Add(Label);
 			hasher.Add(ProgramName);
 			hasher.Add(Orientation.Turns);
@@ -270,6 +315,12 @@ namespace DLS.Game
 			if (InternalData != null)
 			{
 				foreach (uint value in InternalData) hasher.Add(value);
+			}
+
+			foreach (int[] fold in FoldedPins ?? Array.Empty<int[]>())
+			{
+				hasher.Add(fold.Length);
+				foreach (int pinID in fold) hasher.Add(pinID);
 			}
 
 			foreach (PinInstance pin in AllPins)
@@ -362,9 +413,8 @@ namespace DLS.Game
 			return bitCount switch
 			{
 				PinBitCount.Bit1 => DrawSettings.PinRadius * 2,
-				PinBitCount.Bit4 => DrawSettings.PinHeight4Bit,
-				PinBitCount.Bit8 => DrawSettings.PinHeight8Bit,
-				_ => throw new Exception("Bit count not implemented " + bitCount)
+				<= PinBitCount.Bit4 => DrawSettings.PinHeight4Bit,
+				_ => DrawSettings.PinHeight8Bit
 			};
 		}
 

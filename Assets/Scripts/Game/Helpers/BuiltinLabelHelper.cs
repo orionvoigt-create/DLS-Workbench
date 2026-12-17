@@ -9,11 +9,13 @@ namespace DLS.Game
 	// The pins of built-in chips can be labelled by the player, just like those of custom chips
 	public static class BuiltinLabelHelper
 	{
-		// Input/output pins are given their own label wherever they're placed, and buses have nothing to label
+		static readonly HashSet<string> listedChipNames = BuiltinChipCreator.CreateAllBuiltinChipDescriptions().Select(c => c.Name).ToHashSet(ChipDescription.NameComparer);
+
+		// Input/output pins are given their own label wherever they're placed, and buses have nothing to label.
+		// The same goes for parts which aren't listed in the library (see VariablePart)
 		public static bool CanLabel(ChipDescription chip)
 		{
-			(bool isInput, bool isOutput, _) = ChipTypeHelper.IsInputOrOutputPin(chip.ChipType);
-			return !isInput && !isOutput && !ChipTypeHelper.IsBusType(chip.ChipType);
+			return !ChipTypeHelper.IsPinType(chip.ChipType) && !ChipTypeHelper.IsBusType(chip.ChipType) && listedChipNames.Contains(chip.Name);
 		}
 
 		public static void ApplyLabels(List<BuiltinChipLabels> allLabels, ChipDescription[] builtinChips)
@@ -77,6 +79,6 @@ namespace DLS.Game
 			chip.Size = isRenamed ? Vector2.Max(original.Size, PinLayoutHelper.CalculateMinChipSize(chip)) : original.Size;
 		}
 
-		static ChipDescription CreateOriginal(ChipDescription chip) => Array.Find(BuiltinChipCreator.CreateAllBuiltinChipDescriptions(), c => c.ChipType == chip.ChipType);
+		static ChipDescription CreateOriginal(ChipDescription chip) => Array.Find(BuiltinChipCreator.CreateAllBuiltinChipDescriptions(), c => c.NameMatch(chip.Name));
 	}
 }

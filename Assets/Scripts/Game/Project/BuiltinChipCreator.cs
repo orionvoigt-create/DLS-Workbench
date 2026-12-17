@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using DLS.Description;
 using UnityEngine;
 using static DLS.Graphics.DrawSettings;
@@ -10,21 +11,18 @@ namespace DLS.Game
 	{
 		static readonly Color ChipCol_SplitMerge = new(0.1f, 0.1f, 0.1f); //new(0.8f, 0.8f, 0.8f);
 
-		public static ChipDescription[] CreateAllBuiltinChipDescriptions()
+		// Names for the adjustable pin (the first one is used, unless the player has made a chip with that name)
+		public static readonly string[] PossiblePinNames = { ChipTypeHelper.GetName(ChipType.Pin), "I/O PIN", "ADJUSTABLE PIN" };
+
+		public static string GetPinName(string[] customChipNames) => PossiblePinNames.FirstOrDefault(n => customChipNames == null || !customChipNames.Contains(n, ChipDescription.NameComparer)) ?? PossiblePinNames[0];
+
+		public static ChipDescription[] CreateAllBuiltinChipDescriptions(string[] customChipNames = null)
 		{
 			return new[]
 			{
 				// ---- I/O Pins ----
-				CreateInputOrOutputPin(ChipType.In_1Bit),
-				CreateInputOrOutputPin(ChipType.In_Button),
-				CreateInputOrOutputPin(ChipType.Out_1Bit),
-				CreateInputOrOutputPin(ChipType.In_4Bit),
-				CreateInputOrOutputPin(ChipType.Out_4Bit),
-				CreateInputOrOutputPin(ChipType.In_8Bit),
-				CreateInputOrOutputPin(ChipType.Out_8Bit),
-				CreateInputOrOutputPin(ChipType.InOut_1Bit),
-				CreateInputOrOutputPin(ChipType.InOut_4Bit),
-				CreateInputOrOutputPin(ChipType.InOut_8Bit),
+				CreateAdjustablePin(GetPinName(customChipNames)),
+				CreateButton(),
 				CreateInputKeyChip(),
 				// ---- Basic Chips ----
 				CreateNand(),
@@ -37,27 +35,35 @@ namespace DLS.Game
 				dev_CreateRAM_8(),
 				CreateROM_8(),
 				// ---- Merge / Split ----
-				CreateBitConversionChip(ChipType.Split_4To1Bit, PinBitCount.Bit4, PinBitCount.Bit1, 1, 4),
-				CreateBitConversionChip(ChipType.Split_8To4Bit, PinBitCount.Bit8, PinBitCount.Bit4, 1, 2),
-				CreateBitConversionChip(ChipType.Split_8To1Bit, PinBitCount.Bit8, PinBitCount.Bit1, 1, 8),
-
-				CreateBitConversionChip(ChipType.Merge_1To8Bit, PinBitCount.Bit1, PinBitCount.Bit8, 8, 1),
-				CreateBitConversionChip(ChipType.Merge_1To4Bit, PinBitCount.Bit1, PinBitCount.Bit4, 4, 1),
-				CreateBitConversionChip(ChipType.Merge_4To8Bit, PinBitCount.Bit4, PinBitCount.Bit8, 2, 1),
+				CreateVariablePart(VariablePart.Split(4, 1)),
+				CreateVariablePart(VariablePart.Split(8, 4)),
+				CreateVariablePart(VariablePart.Split(8, 1)),
+				CreateVariablePart(VariablePart.Merge(1, 8)),
+				CreateVariablePart(VariablePart.Merge(1, 4)),
+				CreateVariablePart(VariablePart.Merge(4, 8)),
 				// ---- Displays ----
 				CreateDisplay7Seg(),
 				CreateDisplayRGB(),
 				CreateDisplayDot(),
 				CreateDisplayLED(),
 				// ---- Bus ----
-				CreateBus(PinBitCount.Bit1),
-				CreateBusTerminus(PinBitCount.Bit1),
-				CreateBus(PinBitCount.Bit4),
-				CreateBusTerminus(PinBitCount.Bit4),
-				CreateBus(PinBitCount.Bit8),
-				CreateBusTerminus(PinBitCount.Bit8),
+				CreateVariablePart(VariablePart.Bus(1)),
+				CreateVariablePart(VariablePart.Bus(4)),
+				CreateVariablePart(VariablePart.Bus(8)),
 				// ---- Audio ----
 				CreateBuzzer()
+			};
+		}
+
+		// Create a part that can have any number of bits (these aren't necessarily listed in the library)
+		public static ChipDescription CreateVariablePart(VariablePart part)
+		{
+			return part.Type switch
+			{
+				ChipType.Pin => CreatePin(part),
+				ChipType.Bus => CreateBus(part),
+				ChipType.BusTerminus => CreateBusTerminus(part),
+				_ => CreateBitConversionChip(part)
 			};
 		}
 
@@ -172,34 +178,29 @@ namespace DLS.Game
 			return CreateBuiltinChipDescription(ChipType.Pulse, size, col, inputPins, outputPins, pinLabels: PinLabelMode.OnChip, canEnlarge: false);
 		}
 
-		static ChipDescription CreateBitConversionChip(ChipType chipType, PinBitCount bitCountIn, PinBitCount bitCountOut, int numIn, int numOut)
+		static ChipDescription CreateBitConversionChip(VariablePart part)
 		{
-			PinDescription[] inputPins = new PinDescription[numIn];
-			PinDescription[] outputPins = new PinDescription[numOut];
+			bool isMerger = part.Type == ChipType.Merge;
+			int[] legSizes = part.GetLegSizes();
+			PinDescription[] wholePin = { CreatePinDescription(GetPinName(0, 1, !isMerger), isMerger ? legSizes.Length : 0, (PinBitCount)part.BitCount) };
+			PinDescription[] legs = legSizes.Select((size, i) => CreatePinDescription(GetPinName(i, legSizes.Length, isMerger), isMerger ? i : i + 1, (PinBitCount)size)).ToArray();
 
-			for (int i = 0; i < numIn; i++)
-			{
-				string pinName = GetPinName(i, numIn, true);
-				inputPins[i] = CreatePinDescription(pinName, i, bitCountIn);
-			}
-
-			for (int i = 0; i < numOut; i++)
-			{
-				string pinName = GetPinName(i, numOut, false);
-				outputPins[i] = CreatePinDescription(pinName, numIn + i, bitCountOut);
-			}
-
+			PinDescription[] inputPins = isMerger ? legs : wholePin;
+			PinDescription[] outputPins = isMerger ? wholePin : legs;
 			float height = SubChipInstance.MinChipHeightForPins(inputPins, outputPins);
 			Vector2 size = new(GridSize * 9, height);
 
-			return CreateBuiltinChipDescription(chipType, size, ChipCol_SplitMerge, inputPins, outputPins);
+			return CreateBuiltinChipDescription(part.Type, size, ChipCol_SplitMerge, inputPins, outputPins, name: part.Name);
 		}
 
 		static string GetPinName(int pinIndex, int pinCount, bool isInput)
 		{
-			string letter = " " + (char)('A' + pinCount - pinIndex - 1);
-			if (pinCount == 1) letter = "";
-			return (isInput ? "IN" : "OUT") + letter;
+			const int numLetters = 26;
+			string name = isInput ? "IN" : "OUT";
+			if (pinCount == 1) return name;
+
+			int index = pinCount - pinIndex - 1;
+			return name + " " + (pinCount <= numLetters ? (char)('A' + index) : index);
 		}
 
 		static ChipDescription CreateDisplay7Seg()
@@ -310,52 +311,53 @@ namespace DLS.Game
 			return CreateBuiltinChipDescription(ChipType.DisplayDot, size, col, inputPins, outputPins, displays, NameDisplayLocation.Hidden, PinLabelMode.OnChip);
 		}
 
-		// (Not a chip, but convenient to treat it as one)
-		public static ChipDescription CreateInputOrOutputPin(ChipType type)
+		// Pins aren't chips, but it's convenient to treat them as such
+		static ChipDescription CreatePin(VariablePart part)
 		{
-			(bool isInput, bool isOutput, PinBitCount numBits) = ChipTypeHelper.IsInputOrOutputPin(type);
-			bool isTwoWay = isInput && isOutput;
-			string name = isTwoWay ? PinLayoutHelper.DefaultTwoWayPinName : isInput ? PinLayoutHelper.DefaultInputPinName : PinLayoutHelper.DefaultOutputPinName;
-			PinDescription[] pin = { CreatePinDescription(name, 0, numBits) };
-			pin[0].IsTwoWay = isTwoWay;
-			pin[0].IsTall = numBits != PinBitCount.Bit1;
-			pin[0].IsButton = type == ChipType.In_Button;
-
-			PinDescription[] inputs = isInput ? pin : null;
-			PinDescription[] outputs = isOutput && !isTwoWay ? pin : null;
-
-			return CreateBuiltinChipDescription(type, Vector2.zero, Color.clear, inputs, outputs);
+			bool isTwoWay = part.IsInput && part.IsOutput;
+			PinDescription pin = CreatePinDescription(PinLayoutHelper.GetDefaultName(part.IsInput, isTwoWay), 0, (PinBitCount)part.BitCount);
+			pin.IsTwoWay = isTwoWay;
+			pin.IsTall = DevPinInstance.IsTallByDefault(pin.BitCount);
+			return CreatePinPart(ChipType.Pin, part.Name, pin, part.IsInput);
 		}
 
-		static Vector2 BusChipSize(PinBitCount bitCount)
+		static ChipDescription CreateButton()
 		{
-			return bitCount switch
-			{
-				PinBitCount.Bit1 => new Vector2(GridSize * 2, GridSize * 2),
-				PinBitCount.Bit4 => new Vector2(GridSize * 2, GridSize * 3),
-				PinBitCount.Bit8 => new Vector2(GridSize * 2, GridSize * 4),
-				_ => throw new Exception("Bus bit count not implemented")
-			};
+			PinDescription pin = CreatePinDescription(PinLayoutHelper.DefaultInputPinName, 0);
+			pin.IsButton = true;
+			return CreatePinPart(ChipType.Button, ChipTypeHelper.GetName(ChipType.Button), pin, true);
 		}
 
-		static ChipDescription CreateBus(PinBitCount bitCount)
+		// A pin that takes its direction and number of bits from the first thing that it's connected to
+		public static ChipDescription CreateAdjustablePin(string name)
 		{
-			ChipType type = bitCount switch
-			{
-				PinBitCount.Bit1 => ChipType.Bus_1Bit,
-				PinBitCount.Bit4 => ChipType.Bus_4Bit,
-				PinBitCount.Bit8 => ChipType.Bus_8Bit,
-				_ => throw new Exception("Bus bit count not implemented")
-			};
+			PinDescription pin = CreatePinDescription(PinLayoutHelper.DefaultUnsetPinName, 0);
+			pin.IsUnset = true;
+			return CreatePinPart(ChipType.Pin, name, pin, true);
+		}
 
-			string name = ChipTypeHelper.GetName(type);
+		static ChipDescription CreatePinPart(ChipType type, string name, PinDescription pin, bool isInput)
+		{
+			PinDescription[] pins = { pin };
+			return CreateBuiltinChipDescription(type, Vector2.zero, Color.clear, isInput ? pins : null, isInput ? null : pins, name: name);
+		}
 
-			PinDescription[] inputs = { CreatePinDescription(name + " (Hidden)", 0, bitCount) };
-			PinDescription[] outputs = { CreatePinDescription(name, 1, bitCount) };
+		static Vector2 BusChipSize(VariablePart part) => new(GridSize * 2, GridSize * PinLayoutHelper.PinCellCount((PinBitCount)part.BitCount));
 
-			Color col = new(0.1f, 0.1f, 0.1f);
+		static readonly Color ChipCol_Bus = new(0.1f, 0.1f, 0.1f);
 
-			return CreateBuiltinChipDescription(type, BusChipSize(bitCount), col, inputs, outputs, null, NameDisplayLocation.Hidden);
+		static ChipDescription CreateBus(VariablePart part)
+		{
+			PinBitCount bitCount = (PinBitCount)part.BitCount;
+			PinDescription[] inputs = { CreatePinDescription(part.Name + " (Hidden)", 0, bitCount) };
+			PinDescription[] outputs = { CreatePinDescription(part.Name, 1, bitCount) };
+			return CreateBuiltinChipDescription(part.Type, BusChipSize(part), ChipCol_Bus, inputs, outputs, null, NameDisplayLocation.Hidden, name: part.Name);
+		}
+
+		static ChipDescription CreateBusTerminus(VariablePart part)
+		{
+			PinDescription[] inputs = { CreatePinDescription(VariablePart.Bus(part.BitCount).Name, 0, (PinBitCount)part.BitCount) };
+			return CreateBuiltinChipDescription(part.Type, BusChipSize(part), ChipCol_Bus, inputs, null, null, NameDisplayLocation.Hidden, name: part.Name);
 		}
 
 		static ChipDescription CreateDisplayLED()
@@ -385,27 +387,9 @@ namespace DLS.Game
 			return CreateBuiltinChipDescription(ChipType.DisplayLED, size, col, inputPins, null, displays, NameDisplayLocation.Hidden, PinLabelMode.OnChip, false);
 		}
 
-
-		static ChipDescription CreateBusTerminus(PinBitCount bitCount)
+		static ChipDescription CreateBuiltinChipDescription(ChipType type, Vector2 size, Color col, PinDescription[] inputs, PinDescription[] outputs, DisplayDescription[] displays = null, NameDisplayLocation nameLoc = NameDisplayLocation.Centre, PinLabelMode pinLabels = PinLabelMode.Popup, bool canEnlarge = true, string name = null)
 		{
-			ChipType type = bitCount switch
-			{
-				PinBitCount.Bit1 => ChipType.BusTerminus_1Bit,
-				PinBitCount.Bit4 => ChipType.BusTerminus_4Bit,
-				PinBitCount.Bit8 => ChipType.BusTerminus_8Bit,
-				_ => throw new Exception("Bus bit count not implemented")
-			};
-
-			ChipDescription busOrigin = CreateBus(bitCount);
-			PinDescription[] inputs = { CreatePinDescription(busOrigin.Name, 0, bitCount) };
-
-			return CreateBuiltinChipDescription(type, BusChipSize(bitCount), busOrigin.Colour, inputs, null, null, NameDisplayLocation.Hidden);
-		}
-
-
-		static ChipDescription CreateBuiltinChipDescription(ChipType type, Vector2 size, Color col, PinDescription[] inputs, PinDescription[] outputs, DisplayDescription[] displays = null, NameDisplayLocation nameLoc = NameDisplayLocation.Centre, PinLabelMode pinLabels = PinLabelMode.Popup, bool canEnlarge = true)
-		{
-			string name = ChipTypeHelper.GetName(type);
+			name ??= ChipTypeHelper.GetName(type);
 			ValidatePinIDs(inputs, outputs, name);
 
 			ChipDescription desc = new()

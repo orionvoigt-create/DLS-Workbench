@@ -32,6 +32,10 @@ namespace DLS.Description
 		[JsonProperty(DefaultValueHandling = DefaultValueHandling.Ignore)]
 		public bool IsButton;
 
+		// Has nobody decided yet what kind of pin this is? It then takes its direction and number of bits from the first thing that it's connected to
+		[JsonProperty(DefaultValueHandling = DefaultValueHandling.Ignore)]
+		public bool IsUnset;
+
 		// Labels that the player has given to individual bits, starting with the lowest one (null if none of them have a label)
 		[JsonProperty(NullValueHandling = NullValueHandling.Ignore)]
 		public string[] BitLabels;
@@ -54,6 +58,7 @@ namespace DLS.Description
 			IsFlipped = false;
 			IsTall = false;
 			IsButton = false;
+			IsUnset = false;
 			BitLabels = null;
 			Notes = null;
 		}
@@ -68,6 +73,7 @@ namespace DLS.Description
 		Bottom
 	}
 
+	// Note: a pin can have any number of bits from 1 to 32, so these are just the most common ones
 	public enum PinBitCount
 	{
 		Bit1 = 1,

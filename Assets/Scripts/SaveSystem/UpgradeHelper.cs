@@ -47,7 +47,7 @@ namespace DLS.SaveSystem
 			// ---- Some built-in chips became wider, to make space for the names of their pins. So, move them such that the pins are still in the same place ----
 			for (int i = 0; i < chipDesc.SubChips.Length; i++)
 			{
-				if (!allChips.TryGetValue(chipDesc.SubChips[i].Name, out ChipDescription subChip)) continue;
+				if (!TryFindChip(chipDesc.SubChips[i].Name, out ChipDescription subChip)) continue;
 
 				float oldWidth = subChip.ChipType switch
 				{
@@ -71,13 +71,21 @@ namespace DLS.SaveSystem
 
 			foreach (SubChipDescription subChipDesc in chipDesc.SubChips)
 			{
-				if (!allChips.TryGetValue(subChipDesc.Name, out ChipDescription subChip)) continue;
+				if (!TryFindChip(subChipDesc.Name, out ChipDescription subChip)) continue;
 				Vector2 pinsSize = Vector2.right * (DrawSettings.PinRadius * 2);
 				obstacles.Add((subChipDesc.ID, Bounds2D.CreateFromCentreAndSize(subChipDesc.Position, subChip.Size + pinsSize)));
 			}
 
 			MakePinsTall(chipDesc.InputPins, true);
 			MakePinsTall(chipDesc.OutputPins, false);
+
+			bool TryFindChip(string name, out ChipDescription chip)
+			{
+				if (allChips.TryGetValue(name, out chip)) return true;
+				if (!VariablePart.TryParse(name, out VariablePart part)) return false;
+				chip = BuiltinChipCreator.CreateVariablePart(part);
+				return true;
+			}
 
 			void MakePinsTall(PinDescription[] pins, bool isInput)
 			{

@@ -295,7 +295,7 @@ namespace DLS.Game
 
 			foreach (WireInstance wire in viewedChip.Wires)
 			{
-				float wireWidth = (int)wire.bitCount * DrawSettings.WireThickness;
+				float wireWidth = WireLayoutHelper.GetTotalWidth(wire.bitCount);
 				for (int i = 1; i < wire.WirePointCount - 1; i++)
 				{
 					Vector2 a = wire.GetWirePoint(i);

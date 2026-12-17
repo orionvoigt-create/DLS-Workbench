@@ -35,6 +35,7 @@ Select more than one part for these buttons:
 ## Wires
 
 - **Connect several pins at once:** hold **Shift** and click the first and the last pin. Then drag from one of them to where it should go, and the others follow in order.
+- **One thick wire instead of eight thin ones:** right-click a chip and choose **Fold pins**. [More about this](wide-pins.md)
 - **Wires with square corners keep them** when you move the parts at their ends.
 - **Tidy** looks for paths with few corners and crossings that go around chips. Right-click a wire to do this for just that one. It never happens by itself.
 

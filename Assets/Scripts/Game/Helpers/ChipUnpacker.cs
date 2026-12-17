@@ -22,6 +22,9 @@ namespace DLS.Game
 		public ChipUnpacker(DevChipInstance chip, SubChipInstance originalSubChip)
 		{
 			DevChipInstance copy = chip.CreateCopy();
+			PinFolder folder = new(copy);
+			folder.UnfoldAll(originalSubChip.ID); // (the parts inside are connected to the individual pins)
+			folder.TidyWires();
 			copy.TryGetSubChipByID(originalSubChip.ID, out SubChipInstance subChip);
 			ChipFragment.Contents contents = ChipFragment.Instantiate(subChip.Description, copy, true);
 

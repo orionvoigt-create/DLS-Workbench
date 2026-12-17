@@ -16,7 +16,7 @@
   },
   "InputPins":[
     {
-      "Name":"A",
+      "Name":"A",
       "ID":331384992,
       "Position":{
         "x":-8.5,
@@ -29,7 +29,7 @@
       "SideSlot":0
     },
     {
-      "Name":"A",
+      "Name":"A",
       "ID":2128466045,
       "Position":{
         "x":-8.5,
@@ -42,7 +42,7 @@
       "SideSlot":0
     },
     {
-      "Name":"A",
+      "Name":"A",
       "ID":1649395443,
       "Position":{
         "x":-8.5,
@@ -902,5 +902,5 @@
     }
   ],
   "Displays": null,
-  "Notes": "Turns on the one output whose number is on A3 A2 A1. All outputs are off while EN is off."
+  "Notes": "Turns on the one output whose number is on A2 A1 A0. All outputs are off while EN is off."
 }

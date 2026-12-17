@@ -16,7 +16,7 @@
   },
   "InputPins":[
     {
-      "Name":"D",
+      "Name":"D",
       "ID":412636354,
       "Position":{
         "x":-7.20124,
@@ -29,7 +29,7 @@
       "SideSlot":0
     },
     {
-      "Name":"D",
+      "Name":"D",
       "ID":1991237070,
       "Position":{
         "x":-7.20124,
@@ -42,7 +42,7 @@
       "SideSlot":0
     },
     {
-      "Name":"D",
+      "Name":"D",
       "ID":700350123,
       "Position":{
         "x":-7.20124,
@@ -55,7 +55,7 @@
       "SideSlot":0
     },
     {
-      "Name":"D",
+      "Name":"D",
       "ID":2127189360,
       "Position":{
         "x":-7.20124,
@@ -68,7 +68,7 @@
       "SideSlot":0
     },
     {
-      "Name":"A",
+      "Name":"A",
       "ID":511484591,
       "Position":{
         "x":-7.21251,
@@ -81,7 +81,7 @@
       "SideSlot":0
     },
     {
-      "Name":"A",
+      "Name":"A",
       "ID":1321442371,
       "Position":{
         "x":-7.21251,
@@ -122,7 +122,7 @@
   ],
   "OutputPins":[
     {
-      "Name":"Q",
+      "Name":"Q",
       "ID":924325531,
       "Position":{
         "x":6.45488,
@@ -135,7 +135,7 @@
       "SideSlot":0
     },
     {
-      "Name":"Q",
+      "Name":"Q",
       "ID":1209447675,
       "Position":{
         "x":6.45488,
@@ -148,7 +148,7 @@
       "SideSlot":0
     },
     {
-      "Name":"Q",
+      "Name":"Q",
       "ID":1107187920,
       "Position":{
         "x":6.45488,
@@ -161,7 +161,7 @@
       "SideSlot":0
     },
     {
-      "Name":"Q",
+      "Name":"Q",
       "ID":1877240900,
       "Position":{
         "x":6.45488,

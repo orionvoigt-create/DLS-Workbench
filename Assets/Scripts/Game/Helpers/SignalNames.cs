@@ -60,16 +60,20 @@ namespace DLS.Game
 		public static PinInstance[] GetLegs(SubChipInstance conversionChip) => conversionChip.InputPins.Length > 1 ? conversionChip.InputPins : conversionChip.OutputPins;
 
 		// Index of the first bit (of the pin on the other side) that the given leg is connected to
-		public static int GetLowestBitOfLeg(PinInstance[] legs, int legIndex) => (legs.Length - 1 - legIndex) * (int)legs[0].bitCount;
+		public static int GetLowestBitOfLeg(PinInstance[] legs, int legIndex)
+		{
+			int bit = 0;
+			for (int i = legs.Length - 1; i > legIndex; i--) bit += (int)legs[i].bitCount;
+			return bit;
+		}
 
 		string[] CreateLegNames(SubChipInstance chip, PinInstance[] legs)
 		{
 			PinInstance wholePin = chip.InputPins.Length > 1 ? chip.OutputPins[0] : chip.InputPins[0];
-			int bitsPerLeg = (int)legs[0].bitCount;
 
 			// Use whatever the leg itself is wired to, or otherwise the name of the signal on the other side
-			string[] names = legs.Select(leg => GetName(Find(leg, 0, chip), bitsPerLeg)).ToArray();
-			string[] otherNames = legs.Select((_, i) => GetName(Find(wholePin, GetLowestBitOfLeg(legs, i), chip), bitsPerLeg)).ToArray();
+			string[] names = legs.Select(leg => GetName(Find(leg, 0, chip), (int)leg.bitCount)).ToArray();
+			string[] otherNames = legs.Select((leg, i) => GetName(Find(wholePin, GetLowestBitOfLeg(legs, i), chip), (int)leg.bitCount)).ToArray();
 			RemoveRepeatedNames(names);
 			RemoveRepeatedNames(otherNames);
 
@@ -159,8 +163,15 @@ namespace DLS.Game
 			int index = Array.IndexOf(legs, pin);
 			if (index != -1) return (chip.InputPins.Length > 1 ? chip.OutputPins[0] : chip.InputPins[0], GetLowestBitOfLeg(legs, index) + bit);
 
-			int bitsPerLeg = (int)legs[0].bitCount;
-			return (legs[legs.Length - 1 - bit / bitsPerLeg], bit % bitsPerLeg);
+			index = legs.Length - 1;
+
+			while (bit >= (int)legs[index].bitCount)
+			{
+				bit -= (int)legs[index].bitCount;
+				index--;
+			}
+
+			return (legs[index], bit);
 		}
 
 		static bool HasProperName(PinInstance pin)

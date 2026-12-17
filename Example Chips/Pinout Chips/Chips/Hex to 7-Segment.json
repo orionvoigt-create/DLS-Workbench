@@ -16,7 +16,7 @@
   },
   "InputPins":[
     {
-      "Name":"D",
+      "Name":"D",
       "ID":900763963,
       "Position":{
         "x":-15.5,
@@ -29,7 +29,7 @@
       "SideSlot":0
     },
     {
-      "Name":"D",
+      "Name":"D",
       "ID":1120238097,
       "Position":{
         "x":-15.5,
@@ -42,7 +42,7 @@
       "SideSlot":0
     },
     {
-      "Name":"D",
+      "Name":"D",
       "ID":931698830,
       "Position":{
         "x":-15.5,
@@ -55,7 +55,7 @@
       "SideSlot":0
     },
     {
-      "Name":"D",
+      "Name":"D",
       "ID":45504432,
       "Position":{
         "x":-15.5,

@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using DLS.Description;
 using DLS.Game;
 using DLS.Simulation;
@@ -22,7 +23,7 @@ namespace DLS.Graphics
 		const float SevenSegmentHeightAspect = 1.75f;
 		static readonly Color SelectedPinCol = new(1, 0.8f, 0.2f);
 
-		static readonly string[] BitNumbers = { "0", "1", "2", "3", "4", "5", "6", "7" };
+		static readonly string[] BitNumbers = Enumerable.Range(0, PinState.MaxBitCount).Select(i => i.ToString()).ToArray();
 		static readonly Color UnnamedBitCol = new(1, 1, 1, 0.4f);
 
 		static readonly List<WireInstance> orderedWires = new();
@@ -160,7 +161,7 @@ namespace DLS.Graphics
 
 		static float PixelsPerUnit => Screen.height / (InputHelper.WorldCam.orthographicSize * 2);
 
-		static float GetTotalWireWidth(WireInstance wire) => ((int)wire.bitCount - 1) * WireThickness * 2 * 0.925f + WireThickness * 2;
+		static float GetTotalWireWidth(WireInstance wire) => WireLayoutHelper.GetTotalWidth(wire.bitCount);
 
 		// Cut off all wires going underneath this one a little bit before they get there
 		static void DrawGapsAroundWire(WireInstance wire)
@@ -536,7 +537,7 @@ namespace DLS.Graphics
 				Anchor anchor = pin.Side is PinSide.Left or PinSide.Bottom ? Anchor.TextCentreLeft : Anchor.TextCentreRight;
 
 				if (chip.HasPrintedPinNumbers) DrawLabel(pin.NumberLabel, FontSizePinNumber, pos, numberCol);
-				DrawLabel(pin.Name, FontSizeOnChipPinLabel, pos - pin.ForwardDir * chip.LabelInsets.NumberColumn, col);
+				DrawLabel(pin.PrintedName, FontSizeOnChipPinLabel, pos - pin.ForwardDir * chip.LabelInsets.NumberColumn, col);
 
 				void DrawLabel(string text, float fontSize, Vector2 labelPos, Color labelCol)
 				{
@@ -549,7 +550,6 @@ namespace DLS.Graphics
 		static void DrawConversionChipLabels(SubChipInstance chip, Color col)
 		{
 			PinInstance[] legs = SignalNames.GetLegs(chip);
-			int bitsPerLeg = (int)legs[0].bitCount;
 			float nameLength = chip.Description.Size.x * 0.56f;
 			bool isVertical = !legs[0].IsOnVerticalEdge;
 
@@ -565,7 +565,7 @@ namespace DLS.Graphics
 				if (name == null)
 				{
 					int lowestBit = SignalNames.GetLowestBitOfLeg(legs, i);
-					name = bitsPerLeg == 1 ? BitNumbers[lowestBit] : lowestBit == 0 ? "3-0" : "7-4";
+					name = leg.bitCount == PinBitCount.Bit1 ? BitNumbers[lowestBit] : $"{lowestBit + (int)leg.bitCount - 1}-{lowestBit}";
 					nameCol = UnnamedBitCol;
 				}
 
@@ -574,7 +574,8 @@ namespace DLS.Graphics
 
 			// Name of the chip goes on the other side ("8-1BIT" is shortened to "8-1")
 			string chipName = chip.Description.Name.Replace("BIT", string.Empty);
-			Vector2 namePos = chip.Position - legs[0].ForwardDir * (chip.Description.Size.x * 0.29f);
+			float edgeDst = Mathf.Max(chip.Description.Size.x * 0.21f, Draw.CalculateTextBoundsSize(chipName, FontSizePinLabel, FontBold).x / 2 + OnChipPinLabelPadding * 2);
+			Vector2 namePos = chip.Position - legs[0].ForwardDir * (chip.Description.Size.x / 2 - edgeDst);
 			if (isVertical) Draw.TextVertical(FontBold, chipName, FontSizePinLabel, namePos, Anchor.TextCentre, col);
 			else Draw.Text(FontBold, chipName, FontSizePinLabel, namePos, Anchor.TextCentre, col);
 		}
@@ -607,7 +608,7 @@ namespace DLS.Graphics
 
 			else
 			{
-				charCount = StringHelper.CreateHexStringNonAlloc(pin.decimalDisplayCharBuffer, pin.GetStateDecimalDisplayValue());
+				charCount = StringHelper.CreateHexStringNonAlloc(pin.decimalDisplayCharBuffer, (int)pin.GetStateDecimalDisplayValue());
 			}
 
 			FontType font = FontBold;
@@ -1144,14 +1145,11 @@ namespace DLS.Graphics
 			if (devPin.IsTall) DrawTallDevPinBody(devPin);
 
 			// ---- State indicator grid ----
-			Vector2Int stateGridDim = devPin.StateGridDimensions;
-
 			const float squareDisplayScaleT = 0.9f;
 			Vector2 squareDisplaySize = Vector2.one * (MultiBitPinStateDisplaySquareSize * squareDisplayScaleT);
 			Vector2 inputGridSize = devPin.StateGridSize;
 			Vector2 centre = devPin.StateDisplayPosition;
 			Draw.Quad(centre, inputGridSize, Color.black);
-			int currBitIndex = (int)devPin.BitCount - 1;
 
 			bool mouseOverStateGrid = InputHelper.MouseInsideBounds_World(centre, inputGridSize);
 			bool isInteractable = controller.CanInteractWithPinStateDisplay && devPin.IsInputPin;
@@ -1160,30 +1158,26 @@ namespace DLS.Graphics
 			// (individual toggles are tested for mouse input below, but this is a catch-all for when mouse is in gap in between)
 			if (mouseOverStateGrid && isInteractable) InteractionState.NotifyUnspecifiedElementUnderMouse();
 
-			for (int y = 0; y < stateGridDim.y; y++)
+			for (int bitIndex = (int)devPin.BitCount - 1; bitIndex >= 0; bitIndex--)
 			{
-				for (int x = 0; x < stateGridDim.x; x++)
+				Vector2 pos = devPin.GetBitPosition(bitIndex);
+
+				// Highlight on hover, toggle on press
+				bool mouseOverStateToggle = InputHelper.MouseInsideBounds_World(pos, squareDisplaySize);
+				bool isInteractingWithStateDisplay = mouseOverStateToggle && isInteractable;
+				Color stateCol = devPin.Pin.GetStateCol(bitIndex, isInteractingWithStateDisplay, playerControlsInputs);
+
+				if (isInteractingWithStateDisplay)
 				{
-					Vector2 pos = devPin.GetBitPosition(currBitIndex);
+					InteractionState.NotifyUnspecifiedElementUnderMouse();
 
-					// Highlight on hover, toggle on press
-					bool mouseOverStateToggle = InputHelper.MouseInsideBounds_World(pos, squareDisplaySize);
-					bool isInteractingWithStateDisplay = mouseOverStateToggle && isInteractable;
-					Color stateCol = devPin.Pin.GetStateCol(currBitIndex, isInteractingWithStateDisplay, playerControlsInputs);
-
-					if (isInteractingWithStateDisplay)
+					if (InputHelper.IsMouseDownThisFrame(MouseButton.Left))
 					{
-						InteractionState.NotifyUnspecifiedElementUnderMouse();
-
-						if (InputHelper.IsMouseDownThisFrame(MouseButton.Left))
-						{
-							controller.ToggleDevPinState(devPin, currBitIndex);
-						}
+						controller.ToggleDevPinState(devPin, bitIndex);
 					}
-
-					Draw.Quad(pos, squareDisplaySize, stateCol);
-					currBitIndex--;
 				}
+
+				Draw.Quad(pos, squareDisplaySize, stateCol);
 			}
 
 			// Draw pin and handle
@@ -1317,14 +1311,15 @@ namespace DLS.Graphics
 
 		static void DrawMultiBitWire(WireInstance wire)
 		{
-			float thickness = ShouldHighlightWire(wire) ? WireHighlightedThickness : WireThickness;
+			float normalThickness = WireLayoutHelper.GetBitThickness(wire.bitCount);
+			float thickness = ShouldHighlightWire(wire) ? normalThickness + WireHighlightedThickness - WireThickness : normalThickness;
 
 			Vector2 mousePos = InputHelper.MousePosWorld;
 			const float highlightDstThreshold = WireHighlightedThickness + (WireHighlightedThickness - WireThickness) * 0.8f;
 			const float sqrDstThreshold = highlightDstThreshold * highlightDstThreshold;
 			bool canInteract = controller.CanInteractWithWire(wire);
 
-			WireLayoutHelper.CreateMultiBitWireLayout(wire.BitWires, wire, WireThickness);
+			WireLayoutHelper.CreateMultiBitWireLayout(wire.BitWires, wire, normalThickness);
 
 			// Draw
 			for (int bitIndex = 0; bitIndex < wire.BitWires.Length; bitIndex++)

@@ -40,6 +40,16 @@ namespace DLS.Description
 		// ---- Convenience Functions ----
 		public bool HasDisplay() => Displays != null && Displays.Length > 0;
 		public bool NameMatch(string otherName) => NameMatch(Name, otherName);
+
+		// Get a version of this chip that has different pins (everything else is shared)
+		public ChipDescription WithPins(PinDescription[] inputPins, PinDescription[] outputPins)
+		{
+			ChipDescription variant = (ChipDescription)MemberwiseClone();
+			variant.InputPins = inputPins;
+			variant.OutputPins = outputPins;
+			return variant;
+		}
+
 		public static bool NameMatch(string a, string b) => string.Equals(a, b, NameComparison);
 	}
 

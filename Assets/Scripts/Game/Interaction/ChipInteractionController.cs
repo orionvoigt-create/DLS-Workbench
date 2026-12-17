@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using DLS.Description;
@@ -121,7 +122,7 @@ namespace DLS.Game
 			if (isWireToWire) startPin = wireToConnectFrom.GetPinForConnectionFrom(wireToConnectTo);
 			else if (wireToConnectFrom != null) startPin = wireToConnectFrom.GetPinForConnectionFrom(endPin);
 
-			if (endPin.bitCount != startPin.bitCount) return false;
+			if (endPin.bitCount != startPin.bitCount && !IsUnset(startPin) && !IsUnset(endPin)) return false;
 
 			// Any two pins can be connected, as long as they aren't connected already by the wire that we're connecting to (or are just the same pin)
 			if (startPin == endPin) return false;
@@ -135,6 +136,8 @@ namespace DLS.Game
 
 			return true;
 		}
+
+		static bool IsUnset(PinInstance pin) => pin.parent is DevPinInstance { IsUnset: true };
 
 		public static bool IsSelected(IMoveable element) => element.IsSelected;
 		
@@ -628,8 +631,9 @@ namespace DLS.Game
 			ChipNets nets = new(ActiveDevChip);
 			List<WireInstance> newWires = new();
 
-			foreach ((PinInstance from, PinInstance to) in connections)
+			foreach ((PinInstance fromOld, PinInstance toOld) in connections)
 			{
+				(PinInstance from, PinInstance to) = SetUpNewPins(fromOld, toOld);
 				bool isConnectedAlready = nets.GetNet(from) != null && nets.GetNet(from) == nets.GetNet(to);
 				if (isConnectedAlready) continue;
 
@@ -967,6 +971,7 @@ namespace DLS.Game
 			}
 			else if (IsMovingSelection || isPlacingNewElements)
 			{
+				if (isPlacingNewElements && !newElementsAreDuplicatedElements) TurnNewPinsTowardsCircuit(mousePos);
 				Vector2 moveOffset = mousePos - moveElementMouseStartPos;
 
 				for (int i = 0; i < SelectedElements.Count; i++)
@@ -1064,6 +1069,18 @@ namespace DLS.Game
 		}
 
 
+		// New pins that don't have a direction yet face the rest of the circuit, so that they can be placed on either side of it
+		void TurnNewPinsTowardsCircuit(Vector2 position)
+		{
+			DevPinInstance[] newPins = SelectedElements.OfType<DevPinInstance>().Where(p => p.IsUnset).ToArray();
+			if (newPins.Length == 0) return;
+
+			SubChipInstance[] chips = ActiveDevChip.GetSubchips().ToArray();
+			float centre = chips.Length == 0 ? 0 : (chips.Min(c => c.Position.x) + chips.Max(c => c.Position.x)) / 2;
+			bool isLeftOfCircuit = position.x <= centre;
+			foreach (DevPinInstance pin in newPins) pin.SetFacingRight(isLeftOfCircuit != placementOrientation.IsMirrored);
+		}
+
 		void StartMovingSelectedItems()
 		{
 			ActiveDevChip.UndoController.RecordPropertyChanges();
@@ -1094,6 +1111,8 @@ namespace DLS.Game
 					CompleteConnection(info);
 					return true;
 				}
+
+				if (pin.bitCount != WireToPlace.bitCount) ShowBitCountMessage(pin.bitCount);
 			}
 			else if (InteractionState.ElementUnderMouse is WireInstance connectionWire)
 			{
@@ -1103,18 +1122,63 @@ namespace DLS.Game
 					CompleteConnection(info);
 					return true;
 				}
+
+				if (connectionWire.bitCount != WireToPlace.bitCount) ShowBitCountMessage(connectionWire.bitCount);
 			}
 
 			return false;
 
+			void ShowBitCountMessage(PinBitCount otherBitCount)
+			{
+				Toast.Show($"These don't fit together: {GetBitCountText((int)WireToPlace.bitCount)} and {GetBitCountText((int)otherBitCount)}");
+			}
+
 			void CompleteConnection(WireInstance.ConnectionInfo info)
 			{
+				if (IsUnset(WireToPlace.FirstPin) || IsUnset(info.pin))
+				{
+					ActiveDevChip.UndoController.RecordChange(() => ConnectNewPins(info));
+					return;
+				}
+
 				WireToPlace.FinishPlacingWire(info);
 				ActiveDevChip.AddWire(WireToPlace, false);
 				ActiveDevChip.UndoController.RecordAddWire(WireToPlace);
 				WireToPlace.SourcePin.IsMarkedUnused = false;
 				WireToPlace.TargetPin.IsMarkedUnused = false;
 				NameNewPins(WireToPlace);
+			}
+
+			void ConnectNewPins(WireInstance.ConnectionInfo info)
+			{
+				(PinInstance start, PinInstance end) = SetUpNewPins(WireToPlace.FirstPin, info.pin);
+				WireInstance wire = start == WireToPlace.FirstPin ? WireToPlace : WireToPlace.CreateCopyFrom(start);
+
+				// (which of its pins a wire has to be connected at can depend on the direction of the new pin)
+				info.pin = info.IsConnectedAtWire ? info.connectedWire.GetPinForConnectionFrom(start) : end;
+				wire.FinishPlacingWire(info);
+				ActiveDevChip.AddWire(wire, false);
+				wire.SourcePin.IsMarkedUnused = false;
+				wire.TargetPin.IsMarkedUnused = false;
+				NameNewPins(wire);
+			}
+		}
+
+		// If a pin hasn't been set to a direction and number of bits yet, then take these from whatever it's about to be connected to. Returns the resulting pins
+		(PinInstance, PinInstance) SetUpNewPins(PinInstance a, PinInstance b)
+		{
+			if (IsUnset(a)) a = SetUp((DevPinInstance)a.parent, b);
+			if (IsUnset(b)) b = SetUp((DevPinInstance)b.parent, a);
+			return (a, b);
+
+			PinInstance SetUp(DevPinInstance newPin, PinInstance other)
+			{
+				bool isTwoWay = other.IsTwoWay;
+
+				// If there's a signal already then this is an output, and otherwise it has to provide one
+				bool hasSignal = !IsUnset(other) && ActiveDevChip.Nets.GetConnectedPins(other).Append(other).Any(p => p.IsSourcePin && !p.IsBusPin);
+				ActiveDevChip.ChangePinType(newPin, isTwoWay || !hasSignal, isTwoWay, other.bitCount);
+				return newPin.Pin;
 			}
 		}
 
@@ -1154,6 +1218,63 @@ namespace DLS.Game
 			StartPlacing(project.chipLibrary.GetChipDescription(name));
 		}
 
+		public static string GetBitCountText(int bitCount) => bitCount == 1 ? "1 bit" : bitCount + " bits";
+
+		// Change the number of bits of a splitter, merger or bus
+		public void ChangeBits(SubChipInstance part, int bitCount, int bitsPerLeg)
+		{
+			if (!HasControl || !VariablePart.TryParse(part.Description.Name, out VariablePart current)) return;
+
+			VariablePart newVersion = current.WithSize(bitCount, bitsPerLeg);
+			if (!newVersion.IsValid || newVersion.Name == current.Name) return;
+
+			PartChange change = PartChange.ForBits(ActiveDevChip, part, newVersion);
+			if (change == null) Toast.Show($"You already have a chip that's called {newVersion.Name}");
+			else ChangeStateAndSelect(change.CreateState(), null, new[] { part.ID });
+		}
+
+		// Change the direction or number of bits of an input/output pin
+		public void ChangePin(DevPinInstance pin, bool isInput, bool isTwoWay, int bitCount)
+		{
+			if (!HasControl) return;
+			ChangeStateAndSelect(PartChange.ForPin(ActiveDevChip, pin, isInput, isTwoWay, (PinBitCount)bitCount).CreateState(), null, new[] { pin.ID });
+		}
+
+		// Fold a group of pins into a single wide one (see PinFolder)
+		public void FoldPins(SubChipInstance part, int[] group) => ChangeFolds(new[] { part }, folder => folder.TryFold(part.ID, group, true));
+		public void UnfoldPin(SubChipInstance part, PinInstance widePin) => ChangeFolds(new[] { part }, folder => folder.Unfold(part.ID, widePin.Address.PinID));
+
+		public void FoldAllPins(SubChipInstance[] parts)
+		{
+			ChangeFolds(parts, folder =>
+			{
+				foreach (SubChipInstance part in parts) folder.FoldAll(part.ID);
+			});
+		}
+
+		public void UnfoldAllPins(SubChipInstance[] parts)
+		{
+			ChangeFolds(parts, folder =>
+			{
+				foreach (SubChipInstance part in parts) folder.UnfoldAll(part.ID);
+			});
+		}
+
+		void ChangeFolds(SubChipInstance[] parts, Action<PinFolder> change)
+		{
+			if (!HasControl) return;
+
+			PinFolder folder = new(ActiveDevChip.CreateCopy());
+			change(folder);
+
+			if (folder.HasChanged)
+			{
+				ChangeStateAndSelect(folder.CreateState(), null, parts.Select(p => p.ID).ToArray());
+				Toast.Show(folder.GetSummary());
+			}
+			else Toast.Show("These pins go to different places. Right-click one of them to fold them anyway");
+		}
+
 		public void StartPlacing(ChipDescription chipDescription)
 		{
 			StartPlacing(chipDescription, InputHelper.MousePosWorld, false);
@@ -1182,9 +1303,7 @@ namespace DLS.Game
 				placementOrientation = default;
 			}
 
-			ChipType chipType;
-			if (elementToPlace is DevPinInstance devPin) chipType = ChipTypeHelper.GetPinType(devPin.IsInputPin, devPin.IsTwoWay, devPin.BitCount);
-			else chipType = elementToPlace is SubChipInstance subChip ? subChip.ChipType : ChipType.Custom;
+			ChipType chipType = elementToPlace is SubChipInstance subChip ? subChip.ChipType : ChipType.Custom;
 
 			// Place bus terminus to right of bus origin
 			if (ChipTypeHelper.IsBusTerminusType(chipType) && !isDuplicating)
@@ -1223,11 +1342,10 @@ namespace DLS.Game
 			{
 				elementToPlace.MoveStartPosition -= Vector2.right * busPairSpacing / 2;
 
-				ChipType terminusType = ChipTypeHelper.GetCorrespondingBusTerminusType(chipType);
-				ChipDescription terminusDescription = Project.ActiveProject.chipLibrary.GetChipDescription(ChipTypeHelper.GetName(terminusType));
+				SubChipInstance busOrigin = (SubChipInstance)elementToPlace;
+				ChipDescription terminusDescription = project.chipLibrary.GetChipDescription(VariablePart.BusTerminus((int)busOrigin.OutputPins[0].bitCount).Name);
 				SubChipInstance terminus = (SubChipInstance)StartPlacing(terminusDescription, position, false);
 
-				SubChipInstance busOrigin = (SubChipInstance)elementToPlace;
 				busOrigin.SetLinkedBusPair(terminus);
 				terminus.SetLinkedBusPair(busOrigin);
 			}
@@ -1359,13 +1477,12 @@ namespace DLS.Game
 			int instanceID = IDGenerator.GenerateNewElementID(ActiveDevChip);
 
 			// Input/output dev pins are represented as chips for convenience
-			(bool isInput, bool isOutput, PinBitCount numBits) ioPinInfo = ChipTypeHelper.IsInputOrOutputPin(chipDescription.ChipType);
-
-			if (ioPinInfo.isInput || ioPinInfo.isOutput) // Dev pin
+			if (ChipTypeHelper.IsPinType(chipDescription.ChipType)) // Dev pin
 			{
-				PinDescription pinDesc = ioPinInfo.isInput ? chipDescription.InputPins[0] : chipDescription.OutputPins[0];
+				bool isInput = chipDescription.InputPins.Length > 0;
+				PinDescription pinDesc = isInput ? chipDescription.InputPins[0] : chipDescription.OutputPins[0];
 				pinDesc.ID = instanceID;
-				elementToPlace = new DevPinInstance(pinDesc, ioPinInfo.isInput);
+				elementToPlace = new DevPinInstance(pinDesc, isInput);
 			}
 
 			else // SubChip

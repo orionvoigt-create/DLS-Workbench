@@ -36,7 +36,8 @@ namespace DLS.Game
 		{
 			List<PinInstance> targets = GetGroup(chip, target);
 			int grabbedIndex = pins.IndexOf(grabbedPin);
-			if (grabbedIndex == -1 || target.bitCount != grabbedPin.bitCount || pins.Any(targets.Contains)) return new();
+			bool canFit = target.bitCount == grabbedPin.bitCount || IsUnset(target) || IsUnset(grabbedPin);
+			if (grabbedIndex == -1 || !canFit || pins.Any(targets.Contains)) return new();
 
 			List<(PinInstance, PinInstance)> best = GetBestDirection(grabbedIndex);
 			if (best.Count == pins.Count) return best;
@@ -75,6 +76,9 @@ namespace DLS.Game
 				return pairs;
 			}
 		}
+
+		// (these can be connected to any pin, no matter how many bits it has)
+		static bool IsUnset(PinInstance pin) => pin.parent is DevPinInstance { IsUnset: true };
 
 		// Count how many pairs have numbers that are the same distance apart as those of the first pair
 		static int CountMatchingNumbers(List<(PinInstance from, PinInstance to)> pairs, PinInstance firstFrom, PinInstance firstTo)

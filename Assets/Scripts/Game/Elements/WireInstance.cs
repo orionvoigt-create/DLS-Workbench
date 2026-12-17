@@ -67,6 +67,15 @@ namespace DLS.Game
 			InitCommon();
 		}
 
+		// Get a copy of this incomplete wire that starts from a different pin (in the same place)
+		public WireInstance CreateCopyFrom(PinInstance firstPin)
+		{
+			WireInstance copy = new(new ConnectionInfo { pin = firstPin }, spawnOrder);
+			copy.WirePoints.Clear();
+			copy.WirePoints.AddRange(WirePoints);
+			return copy;
+		}
+
 		// The pin from which this wire receives its signal
 		public PinInstance SourcePin => SourceConnectionInfo.pin;
 
@@ -87,9 +96,9 @@ namespace DLS.Game
 
 		// Signal shared by all pins that are joined together with this wire (only used if HasJoinedSignal is true, otherwise the signal comes from the source pin)
 		public bool HasJoinedSignal;
-		public uint JoinedState;
+		public ulong JoinedState;
 		public PinColour JoinedColour;
-		public uint SignalState => HasJoinedSignal ? JoinedState : SourcePin.State;
+		public ulong SignalState => HasJoinedSignal ? JoinedState : SourcePin.State;
 		public PinColour SignalColour => HasJoinedSignal ? JoinedColour : SourcePin.Colour;
 
 		public ConnectionInfo FirstConnectionInfo => SourcePin == null ? TargetConnectionInfo : SourceConnectionInfo;

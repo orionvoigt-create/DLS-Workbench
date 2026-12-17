@@ -123,7 +123,7 @@ namespace DLS.Game
 			       ?? GetCommonName(outside.Where(IsOnCustomChip))
 			       ?? outside.Where(IsLeg).Select(p => Project.ActiveProject.ViewedChip.SignalNames?.GetLegName(p)).FirstOrDefault(n => n != null)
 			       ?? GetCommonName(inside.Where(p => !p.IsBusPin && !IsOnConverter(p)))
-			       ?? (isTwoWay ? PinLayoutHelper.DefaultTwoWayPinName : isInput ? PinLayoutHelper.DefaultInputPinName : PinLayoutHelper.DefaultOutputPinName);
+			       ?? PinLayoutHelper.GetDefaultName(isInput, isTwoWay);
 
 			static bool IsOnCustomChip(PinInstance pin) => pin.parent is SubChipInstance { ChipType: ChipType.Custom };
 			static bool IsOnConverter(PinInstance pin) => pin.parent is SubChipInstance subChip && ChipTypeHelper.IsConversionType(subChip.ChipType);
@@ -399,7 +399,13 @@ namespace DLS.Game
 			};
 		}
 
-		static void MoveToFreeSpace(IMoveable part, Bounds2D[] obstacles)
+		public static void MoveToFreeSpace(IMoveable part, Bounds2D[] obstacles)
+		{
+			MoveToFreeSpace(part, box => obstacles.Any(Bounds2D.Grow(box, DrawSettings.GridSize).Overlaps));
+		}
+
+		// Move the part to the closest place where the given function says that it isn't blocked
+		public static void MoveToFreeSpace(IMoveable part, Func<Bounds2D, bool> isBlocked)
 		{
 			const int maxSteps = 200;
 			Vector2 centre = part.Position;
@@ -418,8 +424,7 @@ namespace DLS.Game
 						if (offset.magnitude >= bestDistance) continue;
 
 						part.Position = centre + offset;
-						Bounds2D box = Bounds2D.Grow(part.BoundingBox, DrawSettings.GridSize);
-						if (obstacles.Any(o => o.Overlaps(box))) continue;
+						if (isBlocked(part.BoundingBox)) continue;
 
 						bestDistance = offset.magnitude;
 						best = part.Position;

@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using DLS.Description;
+using DLS.Game;
 
 namespace DLS.Simulation
 {
@@ -21,6 +22,9 @@ namespace DLS.Simulation
 		public SimPin[] OutputPins = Array.Empty<SimPin>();
 		public SimChip[] SubChips = Array.Empty<SimChip>();
 
+		// Pins that have been folded into a wide one (null if there aren't any, which is the case for most chips)
+		public SimFold[] InputFolds;
+		public SimFold[] OutputFolds;
 
 		public SimChip()
 		{
@@ -89,6 +93,38 @@ namespace DLS.Simulation
 				InternalState = new uint[internalState.Length];
 				UpdateInternalState(internalState);
 			}
+		}
+
+		// Add a wide pin for each of the given groups of pins (see PinFolding). Anything inside of the chip continues to use the regular pins.
+		public void FoldPins(int[][] validFolds)
+		{
+			if (validFolds == null) return;
+			List<SimFold> inputFolds = new(), outputFolds = new();
+
+			foreach (int[] fold in validFolds)
+			{
+				bool isInput = InputPins.Any(p => p.ID == fold[0]);
+				SimPin[] pins = fold.Select(id => Array.Find(isInput ? InputPins : OutputPins, p => p.ID == id)).ToArray();
+				bool isTwoWay = IsTwoWay(pins[0]);
+
+				SimPin widePin = new(PinFolding.GetWidePinID(fold), isInput, this, (PinBitCount)pins.Sum(p => p.BitCount));
+				AddPin(widePin, isInput, isTwoWay);
+				(isInput ? inputFolds : outputFolds).Add(new SimFold(widePin, pins));
+				if (isTwoWay) outputFolds.Add(new SimFold(widePin.OtherHalf, pins.Select(p => p.OtherHalf).ToArray()));
+			}
+
+			if (inputFolds.Count > 0) InputFolds = inputFolds.ToArray();
+			if (outputFolds.Count > 0) OutputFolds = outputFolds.ToArray();
+		}
+
+		public void SpreadFoldedInputs()
+		{
+			foreach (SimFold fold in InputFolds) fold.Spread();
+		}
+
+		public void CollectFoldedOutputs()
+		{
+			foreach (SimFold fold in OutputFolds) fold.Collect();
 		}
 
 		public void UpdateInternalState(uint[] source) => Array.Copy(source, InternalState, InternalState.Length);
@@ -218,6 +254,10 @@ namespace DLS.Simulation
 			CopyPins(source.InputPins, InputPins);
 			CopyPins(source.OutputPins, OutputPins);
 
+			// (the pins of the other version may not have been folded in the same way)
+			foreach (SimFold fold in InputFolds ?? Array.Empty<SimFold>()) fold.Collect();
+			foreach (SimFold fold in OutputFolds ?? Array.Empty<SimFold>()) fold.Collect();
+
 			foreach (SimChip subChip in SubChips)
 			{
 				(bool success, SimChip sourceSubChip) = source.TryGetSubChipFromID(subChip.ID);
@@ -345,6 +385,8 @@ namespace DLS.Simulation
 					continue; // Pin may no longer exist (see AddConnection)
 				}
 
+				if (pinA.BitCount != pinB.BitCount) continue;
+
 				connections.Add((pinA, pinB));
 				List<SimPin> groupA = GetGroup(pinA);
 				List<SimPin> groupB = GetGroup(pinB);
@@ -370,7 +412,7 @@ namespace DLS.Simulation
 				bool hasTwoWayPin = group.Any(IsTwoWay);
 				SimPin[] targetPins = group.Where(p => !IsSource(p)).ToArray();
 				SimPin[] sourcePinsIfTwoWay = hasTwoWayPin ? group.Where(p => IsSource(p) && !mergedBusOutputs.Contains(p)).ToArray() : null;
-				SimPin joinPin = SimPin.CreateJoinPin(this, targetPins, sourcePinsIfTwoWay);
+				SimPin joinPin = SimPin.CreateJoinPin(this, (PinBitCount)group[0].BitCount, targetPins, sourcePinsIfTwoWay);
 
 				foreach (SimPin pin in group)
 				{
@@ -389,7 +431,7 @@ namespace DLS.Simulation
 					if (hasTwoWayPin)
 					{
 						// Has to wait for each source separately (except that the two halves of a pin obviously don't wait for one another)
-						pin.numInputConnections = joinPin.numInputConnections - (IsTwoWay(pin) ? 1 : 0);
+						pin.numInputConnections = (ushort)(joinPin.numInputConnections - (IsTwoWay(pin) ? 1 : 0));
 						if (pin.numInputConnections == 0) continue;
 					}
 
@@ -514,6 +556,9 @@ namespace DLS.Simulation
 			{
 				SimPin sourcePin = GetSimPinFromAddress(sourcePinAddress);
 				(SimPin targetPin, SimChip targetChip) = GetSimPinFromAddressWithChip(targetPinAddress);
+
+				// Pin may have become wider (or narrower) since the wire was placed. In that case the wire isn't there anymore when the chip is opened, so it doesn't do anything here either.
+				if (sourcePin.BitCount != targetPin.BitCount) return true;
 
 				if (IsTwoWay(sourcePin) || IsTwoWay(targetPin) || IsSource(sourcePin) == IsSource(targetPin)) return false;
 				if (targetPin.numInputConnections > 0 && IsBusTerminus(targetPin)) return false;

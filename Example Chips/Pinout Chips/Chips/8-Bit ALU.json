@@ -16,7 +16,7 @@
   },
   "InputPins":[
     {
-      "Name":"A",
+      "Name":"A",
       "ID":1803509890,
       "Position":{
         "x":-12.0,
@@ -29,7 +29,7 @@
       "SideSlot":0
     },
     {
-      "Name":"A",
+      "Name":"A",
       "ID":2065563105,
       "Position":{
         "x":-12.0,
@@ -42,7 +42,7 @@
       "SideSlot":0
     },
     {
-      "Name":"A",
+      "Name":"A",
       "ID":1932849619,
       "Position":{
         "x":-12.0,
@@ -55,7 +55,7 @@
       "SideSlot":0
     },
     {
-      "Name":"A",
+      "Name":"A",
       "ID":1431511472,
       "Position":{
         "x":-12.0,
@@ -68,7 +68,7 @@
       "SideSlot":0
     },
     {
-      "Name":"A",
+      "Name":"A",
       "ID":1111404861,
       "Position":{
         "x":-12.0,
@@ -81,7 +81,7 @@
       "SideSlot":0
     },
     {
-      "Name":"A",
+      "Name":"A",
       "ID":404638430,
       "Position":{
         "x":-12.0,
@@ -94,7 +94,7 @@
       "SideSlot":0
     },
     {
-      "Name":"A",
+      "Name":"A",
       "ID":2142390704,
       "Position":{
         "x":-12.0,
@@ -107,7 +107,7 @@
       "SideSlot":0
     },
     {
-      "Name":"A",
+      "Name":"A",
       "ID":230881540,
       "Position":{
         "x":-12.0,
@@ -120,7 +120,7 @@
       "SideSlot":0
     },
     {
-      "Name":"B",
+      "Name":"B",
       "ID":60144409,
       "Position":{
         "x":-12.0,
@@ -133,7 +133,7 @@
       "SideSlot":0
     },
     {
-      "Name":"B",
+      "Name":"B",
       "ID":915814653,
       "Position":{
         "x":-12.0,
@@ -146,7 +146,7 @@
       "SideSlot":0
     },
     {
-      "Name":"B",
+      "Name":"B",
       "ID":1317245264,
       "Position":{
         "x":-12.0,
@@ -159,7 +159,7 @@
       "SideSlot":0
     },
     {
-      "Name":"B",
+      "Name":"B",
       "ID":1486050892,
       "Position":{
         "x":-12.0,
@@ -172,7 +172,7 @@
       "SideSlot":0
     },
     {
-      "Name":"B",
+      "Name":"B",
       "ID":1349599213,
       "Position":{
         "x":-12.0,
@@ -185,7 +185,7 @@
       "SideSlot":0
     },
     {
-      "Name":"B",
+      "Name":"B",
       "ID":1930426868,
       "Position":{
         "x":-12.0,
@@ -198,7 +198,7 @@
       "SideSlot":0
     },
     {
-      "Name":"B",
+      "Name":"B",
       "ID":206680830,
       "Position":{
         "x":-12.0,
@@ -211,7 +211,7 @@
       "SideSlot":0
     },
     {
-      "Name":"B",
+      "Name":"B",
       "ID":1108196501,
       "Position":{
         "x":-12.0,
@@ -237,7 +237,7 @@
       "SideSlot":0
     },
     {
-      "Name":"OP",
+      "Name":"OP",
       "ID":262579241,
       "Position":{
         "x":-12.0,
@@ -250,7 +250,7 @@
       "SideSlot":0
     },
     {
-      "Name":"OP",
+      "Name":"OP",
       "ID":15635326,
       "Position":{
         "x":-12.0,
@@ -265,7 +265,7 @@
   ],
   "OutputPins":[
     {
-      "Name":"S",
+      "Name":"S",
       "ID":508074704,
       "Position":{
         "x":14.0,
@@ -278,7 +278,7 @@
       "SideSlot":0
     },
     {
-      "Name":"S",
+      "Name":"S",
       "ID":1791876152,
       "Position":{
         "x":14.0,
@@ -291,7 +291,7 @@
       "SideSlot":0
     },
     {
-      "Name":"S",
+      "Name":"S",
       "ID":1854673807,
       "Position":{
         "x":14.0,
@@ -304,7 +304,7 @@
       "SideSlot":0
     },
     {
-      "Name":"S",
+      "Name":"S",
       "ID":1031879874,
       "Position":{
         "x":14.0,
@@ -317,7 +317,7 @@
       "SideSlot":0
     },
     {
-      "Name":"S",
+      "Name":"S",
       "ID":1270852289,
       "Position":{
         "x":14.0,
@@ -330,7 +330,7 @@
       "SideSlot":0
     },
     {
-      "Name":"S",
+      "Name":"S",
       "ID":67217776,
       "Position":{
         "x":14.0,
@@ -343,7 +343,7 @@
       "SideSlot":0
     },
     {
-      "Name":"S",
+      "Name":"S",
       "ID":55245728,
       "Position":{
         "x":14.0,
@@ -356,7 +356,7 @@
       "SideSlot":0
     },
     {
-      "Name":"S",
+      "Name":"S",
       "ID":1895350430,
       "Position":{
         "x":14.0,
@@ -1733,5 +1733,5 @@
     }
   ],
   "Displays": null,
-  "Notes": "OP2 OP1: 00 = A+B (A-B with SUB on), 01 = AND, 10 = OR, 11 = XOR. COUT and OVF stay off for AND, OR and XOR."
+  "Notes": "OP1 OP0: 00 = A+B (A-B with SUB on), 01 = AND, 10 = OR, 11 = XOR. COUT and OVF stay off for AND, OR and XOR."
 }

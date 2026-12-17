@@ -16,7 +16,7 @@
   },
   "InputPins":[
     {
-      "Name":"D",
+      "Name":"D",
       "ID":1051526265,
       "Position":{
         "x":-13.0,
@@ -29,7 +29,7 @@
       "SideSlot":-11
     },
     {
-      "Name":"D",
+      "Name":"D",
       "ID":1638070334,
       "Position":{
         "x":-13.0,
@@ -42,7 +42,7 @@
       "SideSlot":-9
     },
     {
-      "Name":"D",
+      "Name":"D",
       "ID":1093072958,
       "Position":{
         "x":-13.0,
@@ -55,7 +55,7 @@
       "SideSlot":-7
     },
     {
-      "Name":"D",
+      "Name":"D",
       "ID":2083866220,
       "Position":{
         "x":-13.0,
@@ -68,7 +68,7 @@
       "SideSlot":-5
     },
     {
-      "Name":"D",
+      "Name":"D",
       "ID":1846387227,
       "Position":{
         "x":-13.0,
@@ -81,7 +81,7 @@
       "SideSlot":-3
     },
     {
-      "Name":"D",
+      "Name":"D",
       "ID":1196445405,
       "Position":{
         "x":-13.0,
@@ -94,7 +94,7 @@
       "SideSlot":-1
     },
     {
-      "Name":"D",
+      "Name":"D",
       "ID":1601128499,
       "Position":{
         "x":-13.0,
@@ -107,7 +107,7 @@
       "SideSlot":1
     },
     {
-      "Name":"D",
+      "Name":"D",
       "ID":511912725,
       "Position":{
         "x":-13.0,
@@ -161,7 +161,7 @@
   ],
   "OutputPins":[
     {
-      "Name":"Q",
+      "Name":"Q",
       "ID":339351183,
       "Position":{
         "x":20.0,
@@ -174,7 +174,7 @@
       "SideSlot":-11
     },
     {
-      "Name":"Q",
+      "Name":"Q",
       "ID":914694554,
       "Position":{
         "x":20.0,
@@ -187,7 +187,7 @@
       "SideSlot":-9
     },
     {
-      "Name":"Q",
+      "Name":"Q",
       "ID":786990987,
       "Position":{
         "x":20.0,
@@ -200,7 +200,7 @@
       "SideSlot":-7
     },
     {
-      "Name":"Q",
+      "Name":"Q",
       "ID":1642916608,
       "Position":{
         "x":20.0,
@@ -213,7 +213,7 @@
       "SideSlot":-5
     },
     {
-      "Name":"Q",
+      "Name":"Q",
       "ID":1816942669,
       "Position":{
         "x":20.0,
@@ -226,7 +226,7 @@
       "SideSlot":-3
     },
     {
-      "Name":"Q",
+      "Name":"Q",
       "ID":1816345396,
       "Position":{
         "x":20.0,
@@ -239,7 +239,7 @@
       "SideSlot":-1
     },
     {
-      "Name":"Q",
+      "Name":"Q",
       "ID":936469508,
       "Position":{
         "x":20.0,
@@ -252,7 +252,7 @@
       "SideSlot":1
     },
     {
-      "Name":"Q",
+      "Name":"Q",
       "ID":1516030455,
       "Position":{
         "x":20.0,

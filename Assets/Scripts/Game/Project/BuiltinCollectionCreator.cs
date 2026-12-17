@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using DLS.Description;
@@ -29,29 +30,21 @@ namespace DLS.Game
 					ChipType.Constant_0
 				),
 				CreateChipCollection("IN/OUT",
-					ChipType.In_1Bit,
-					ChipType.In_4Bit,
-					ChipType.In_8Bit,
-					ChipType.In_Button,
-					ChipType.Out_1Bit,
-					ChipType.Out_4Bit,
-					ChipType.Out_8Bit,
-					ChipType.InOut_1Bit,
-					ChipType.InOut_4Bit,
-					ChipType.InOut_8Bit
+					ChipType.Pin,
+					ChipType.Button
 				),
 				CreateChipCollection("MERGE/SPLIT",
-					ChipType.Merge_1To4Bit,
-					ChipType.Merge_1To8Bit,
-					ChipType.Merge_4To8Bit,
-					ChipType.Split_4To1Bit,
-					ChipType.Split_8To4Bit,
-					ChipType.Split_8To1Bit
+					VariablePart.Merge(1, 4),
+					VariablePart.Merge(1, 8),
+					VariablePart.Merge(4, 8),
+					VariablePart.Split(4, 1),
+					VariablePart.Split(8, 4),
+					VariablePart.Split(8, 1)
 				),
 				CreateChipCollection("BUS",
-					ChipType.Bus_1Bit,
-					ChipType.Bus_4Bit,
-					ChipType.Bus_8Bit
+					VariablePart.Bus(1),
+					VariablePart.Bus(4),
+					VariablePart.Bus(8)
 				),
 				CreateChipCollection("DISPLAY",
 					ChipType.SevenSegmentDisplay,
@@ -66,18 +59,17 @@ namespace DLS.Game
 		}
 
 		// Some parts didn't exist yet when older projects were created, so add them to the folder where the parts that are most similar to them are
-		public static void AddMissingParts(List<ChipCollection> collections)
+		public static void AddMissingParts(List<ChipCollection> collections, string pinName)
 		{
-			AddMissing(ChipType.Out_8Bit, ChipType.InOut_1Bit, ChipType.InOut_4Bit, ChipType.InOut_8Bit);
-			AddMissing(ChipType.In_8Bit, ChipType.In_Button);
-			AddMissing(ChipType.Nand, ChipType.Constant_1, ChipType.Constant_0);
+			AddMissing(pinName, ChipType.Button);
+			AddMissing(ChipTypeHelper.GetName(ChipType.Nand), ChipType.Constant_1, ChipType.Constant_0);
 
-			void AddMissing(ChipType similarPart, params ChipType[] newParts)
+			void AddMissing(string similarPart, params ChipType[] newParts)
 			{
 				foreach (string partName in newParts.Select(ChipTypeHelper.GetName))
 				{
 					if (collections.Any(c => Contains(c, partName))) continue;
-					ChipCollection folder = collections.Find(c => Contains(c, ChipTypeHelper.GetName(similarPart)));
+					ChipCollection folder = collections.Find(c => Contains(c, similarPart));
 					folder?.Chips.Add(partName); // (if there's no such folder, then the library will put it in the default one)
 				}
 			}
@@ -85,9 +77,47 @@ namespace DLS.Game
 			static bool Contains(ChipCollection collection, string chipName) => collection.Chips.Any(c => ChipDescription.NameMatch(c, chipName));
 		}
 
+		// There used to be a separate part for each type of input/output pin. Now there's just a single one, which goes to where the first of the old ones was
+		public static void MergePins(ProjectDescription project, string pinName)
+		{
+			string[] customChipNames = project.AllCustomChipNames ?? Array.Empty<string>();
+			bool isInFolder = project.ChipCollections.Any(c => c.Chips.Any(IsPin));
+			bool isStarred = project.StarredList.Any(s => !s.IsCollection && IsPin(s.Name));
+
+			foreach (ChipCollection folder in project.ChipCollections)
+			{
+				int index = folder.Chips.FindIndex(IsOldPin);
+				if (index == -1) continue;
+
+				if (!isInFolder) folder.Chips.Insert(index, pinName);
+				isInFolder = true;
+				folder.Chips.RemoveAll(IsOldPin);
+			}
+
+			int starIndex = project.StarredList.FindIndex(IsOldStar);
+			if (starIndex == -1) return;
+			if (!isStarred) project.StarredList.Insert(starIndex, new StarredItem(pinName, false));
+			project.StarredList.RemoveAll(IsOldStar);
+
+			bool IsPin(string name) => ChipDescription.NameMatch(name, pinName);
+			bool IsOldStar(StarredItem item) => !item.IsCollection && IsOldPin(item.Name);
+
+			bool IsOldPin(string name)
+			{
+				if (IsPin(name) || customChipNames.Contains(name, ChipDescription.NameComparer)) return false;
+				if (BuiltinChipCreator.PossiblePinNames.Contains(name, ChipDescription.NameComparer)) return true;
+				return VariablePart.TryParse(name, out VariablePart part) && part.Type == ChipType.Pin;
+			}
+		}
+
 		static ChipCollection CreateChipCollection(string name, params ChipType[] chipTypes)
 		{
 			return new ChipCollection(name, chipTypes.Select(t => ChipTypeHelper.GetName(t)).ToArray());
+		}
+
+		static ChipCollection CreateChipCollection(string name, params VariablePart[] parts)
+		{
+			return new ChipCollection(name, parts.Select(p => p.Name).ToArray());
 		}
 	}
 }

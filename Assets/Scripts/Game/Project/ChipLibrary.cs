@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Linq;
 using DLS.Description;
@@ -13,15 +14,16 @@ namespace DLS.Game
 
 		readonly List<ChipDescription> hiddenChips = new();
 
+		// Parts that can have any number of bits aren't all listed in the library, so the others are created when they're needed for the first time
+		// (the simulation may be looking for them at the same time)
+		readonly ConcurrentDictionary<string, ChipDescription> createdParts = new(ChipDescription.NameComparer);
+
 		public ChipLibrary(ChipDescription[] customChips, ChipDescription[] builtinChips)
 		{
 			// Add built-in chips to list of all chips
 			foreach (ChipDescription chip in builtinChips)
 			{
-				// Bus terminus chip should not be shown to the user (it is created automatically upon placement of a bus start point)
-				bool hidden = ChipTypeHelper.IsBusTerminusType(chip.ChipType) || chip.ChipType == ChipType.dev_Ram_8Bit;
-
-				AddChipToLibrary(chip, hidden);
+				AddChipToLibrary(chip, chip.ChipType == ChipType.dev_Ram_8Bit);
 				builtinChipNames.Add(chip.Name);
 			}
 
@@ -53,13 +55,21 @@ namespace DLS.Game
 		}
 
 
-		public bool IsBuiltinChip(string name) => builtinChipNames.Contains(name);
+		public bool IsBuiltinChip(string name) => builtinChipNames.Contains(name) || (!descriptionFromNameLookup.ContainsKey(name) && VariablePart.TryParse(name, out _));
 
 		public bool HasChip(string name) => TryGetChipDescription(name, out _);
 
-		public ChipDescription GetChipDescription(string name) => descriptionFromNameLookup[name];
+		public ChipDescription GetChipDescription(string name) => TryGetChipDescription(name, out ChipDescription description) ? description : throw new KeyNotFoundException("There's no chip called " + name);
 
-		public bool TryGetChipDescription(string name, out ChipDescription description) => descriptionFromNameLookup.TryGetValue(name, out description);
+		public bool TryGetChipDescription(string name, out ChipDescription description)
+		{
+			// (if the player happens to have made a chip with the name of one of the variable parts, then that's the one to use)
+			if (descriptionFromNameLookup.TryGetValue(name, out description)) return true;
+			if (!VariablePart.TryParse(name, out VariablePart part)) return false;
+
+			description = createdParts.GetOrAdd(part.Name, _ => BuiltinChipCreator.CreateVariablePart(part));
+			return true;
+		}
 
 		public void RemoveChip(string chipName)
 		{

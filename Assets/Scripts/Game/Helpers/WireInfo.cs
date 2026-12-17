@@ -10,9 +10,6 @@ namespace DLS.Game
 	// Describes what a wire carries, where that comes from, and all of the places that it goes to (following it through splitters, mergers and buses)
 	public class WireInfo
 	{
-		static readonly string[] HexStrings8Bit = Enumerable.Range(0, 256).Select(i => i.ToString("X2")).ToArray();
-		static readonly string[] HexStrings4Bit = Enumerable.Range(0, 16).Select(i => i.ToString("X")).ToArray();
-
 		public readonly string Title;
 		public readonly List<string> From = new();
 		public readonly List<string> To = new();
@@ -20,7 +17,7 @@ namespace DLS.Game
 
 		readonly WireInstance wire;
 		readonly ChipNets nets;
-		uint lastState;
+		ulong lastState;
 		string valueString;
 
 		public WireInfo(DevChipInstance chip, WireInstance wire)
@@ -53,7 +50,7 @@ namespace DLS.Game
 		{
 			get
 			{
-				uint state = wire.SignalState;
+				ulong state = wire.SignalState;
 
 				if (valueString == null || state != lastState)
 				{
@@ -65,7 +62,7 @@ namespace DLS.Game
 			}
 		}
 
-		static string CreateValueString(uint state, PinBitCount bitCount)
+		static string CreateValueString(ulong state, PinBitCount bitCount)
 		{
 			int numBits = (int)bitCount;
 			if (bitCount == PinBitCount.Bit1) return PinState.GetBitTristatedValue(state, 0) == PinState.LogicDisconnected ? "NOT DRIVEN" : PinState.FirstBitHigh(state) ? "ON" : "OFF";
@@ -76,7 +73,7 @@ namespace DLS.Game
 			{
 				uint bit = PinState.GetBitTristatedValue(state, i);
 				binary += bit == PinState.LogicDisconnected ? "-" : bit == PinState.LogicHigh ? "1" : "0";
-				if (i == 4) binary += " ";
+				if (i % 4 == 0 && i > 0) binary += " ";
 			}
 
 			if (binary.All(c => c is '-' or ' ')) return "NOT DRIVEN";
@@ -84,17 +81,25 @@ namespace DLS.Game
 			return $"HEX {GetHexString(state, bitCount)}   DEC {PinState.GetBitStates(state)}   BIN {binary}";
 		}
 
-		// Short text for displaying the value of a 4-bit or 8-bit signal ('-' means that nothing is driving it)
-		public static string GetHexString(uint state, PinBitCount bitCount)
+		// Number of digits that are needed for displaying the value of a signal
+		public static int GetHexLength(PinBitCount bitCount) => ((int)bitCount + 3) / 4;
+
+		// Short text for displaying the value of a signal ('-' means that nothing is driving it)
+		public static string GetHexString(ulong state, PinBitCount bitCount)
 		{
-			uint mask = bitCount == PinBitCount.Bit4 ? 0xFu : 0xFFu;
+			uint mask = PinState.GetBitMask((int)bitCount);
 			uint disconnected = PinState.GetTristateFlags(state) & mask;
 			uint value = PinState.GetBitStates(state) & mask;
+			Span<char> digits = stackalloc char[GetHexLength(bitCount)];
 
-			if (bitCount == PinBitCount.Bit4) return disconnected == 0 ? HexStrings4Bit[value] : "-";
-			if (disconnected == 0) return HexStrings8Bit[value];
-			if ((disconnected & 0xF) != 0 && (disconnected & 0xF0) != 0) return "--";
-			return (disconnected & 0xF) != 0 ? HexStrings4Bit[value >> 4] + "-" : "-" + HexStrings4Bit[value & 0xF];
+			for (int i = digits.Length - 1; i >= 0; i--)
+			{
+				digits[i] = (disconnected & 0xF) != 0 ? '-' : "0123456789ABCDEF"[(int)(value & 0xF)];
+				disconnected >>= 4;
+				value >>= 4;
+			}
+
+			return new string(digits);
 		}
 
 		// Find all pins that either send the given bit, or which receive it

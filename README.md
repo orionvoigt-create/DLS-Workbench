@@ -27,12 +27,14 @@ From version 1.2.0, the main menu tells you when there's a new version and can i
 
 ### Pins and labels
 - **Pins on any side.** In the Customize screen, drag a pin to any edge of the chip. The others move out of the way, and the chip grows if it needs to.
-- **Two-way pins**: I/O-1, I/O-4 and I/O-8 can both send and receive, so several chips can share one data bus. [How to use them](docs/io-pins.md)
+- **One adjustable PIN** for inputs and outputs, with 1 to 32 bits. It takes the right direction and width from whatever you connect it to.
+- **Wide pins**: fold D₇ to D₀ into a single pin, so that eight wires become one. [How it works](docs/wide-pins.md)
+- **Two-way pins** can both send and receive, so several chips can share one data bus. [How to use them](docs/io-pins.md)
 - **Labels printed on the chip**, all the time, with no hovering. Pin numbers are optional, and run counterclockwise from the top left like on a real IC.
 - **Bars, subscripts and superscripts**: a bar over a label for active-low signals (Ctrl+B), D₁ (Ctrl+Shift+Minus) and X² (Ctrl+Shift+Plus).
 - **Numbers and labels while editing.** Every input and output pin shows both, and a right-click changes them.
 - **Built-in chips can be labelled too**, including NAND. These labels are stored with the project.
-- **A name for every bit**: IN-8 and OUT-8 show the names of the pins they're connected to, and you can name bits yourself. [More about this](docs/names-and-wires.md)
+- **A name for every bit**: inputs and outputs with several bits show the names of the pins they're connected to, and you can name bits yourself. [More about this](docs/names-and-wires.md)
 
 ### Library
 - **Folders inside folders.**
@@ -45,7 +47,7 @@ From version 1.2.0, the main menu tells you when there's a new version and can i
 ### Building circuits
 - **Several open chips, with a tab for each.** The game starts where you left off.
 - **Copy and paste between chips, turn and mirror parts, line them up, and tidy their wires.**
-- **Connect eight pins with one drag.**
+- **Connect eight pins with one drag**, or with one thick wire. Wires, splitters and buses can have any number of bits up to 32.
 - **Make a chip out of the parts you've selected**, unpack a chip into its parts, or change it while looking inside.
 - **Notes, coloured areas, a minimap, and a search** for large chips.
 - **Your own keyboard shortcuts.** [How all of this works](docs/editing.md)

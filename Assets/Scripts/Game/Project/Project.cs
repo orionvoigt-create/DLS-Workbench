@@ -485,7 +485,7 @@ namespace DLS.Game
 				foreach (SubChipInstance subChip in devChip.GetSubchips())
 				{
 					if (!subChip.Description.NameMatch(chip.Name)) continue;
-					if (subChip.Description != chip) Rename(subChip.Description);
+					if (subChip.OriginalDescription != chip) Rename(subChip.OriginalDescription);
 					subChip.UpdatePinLayout();
 				}
 			}

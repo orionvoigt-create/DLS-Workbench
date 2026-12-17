@@ -3,13 +3,14 @@ using DLS.Description;
 
 namespace DLS.Simulation
 {
+	// Note: there can be a huge number of these, so their size has a noticeable effect on the speed of the simulation
 	public class SimPin
 	{
 		public readonly int ID;
 		public readonly SimChip parentChip;
 		public readonly bool isInput;
-		public uint State;
-		readonly ushort bitMask; // the bits of the state that are in use
+		public ulong State;
+		public readonly byte BitCount;
 
 		public SimPin[] ConnectedTargetPins = Array.Empty<SimPin>();
 
@@ -22,8 +23,8 @@ namespace DLS.Simulation
 
 		// Number of wires that input their signal to this pin.
 		// (In the case of conflicting signals, the pin chooses randomly)
-		public int numInputConnections;
-		public int numInputsReceivedThisFrame;
+		public ushort numInputConnections;
+		public ushort numInputsReceivedThisFrame;
 
 		// Extra information about joined and two-way pins (null for all other pins).
 		// This is kept separate since most pins don't need it, and the simulation runs noticeably faster if pins take up less memory.
@@ -43,9 +44,12 @@ namespace DLS.Simulation
 		// This way, each half is connected in the same way as any other pin: the input half is a target on the outside of the chip, and a source on the inside (and vice versa for the output half).
 		public SimPin OtherHalf => joins?.OtherHalf;
 
+		// If this is a two-way pin that has been folded together with others, or the wide pin that these have been folded into (otherwise null)
+		public SimFold Fold => joins?.Fold;
+
 		public SimPin(int id, bool isInput, SimChip parentChip, PinBitCount bitCount = PinBitCount.Bit8)
 		{
-			bitMask = (ushort)((1 << (int)bitCount) - 1);
+			BitCount = (byte)bitCount;
 			this.parentChip = parentChip;
 			this.isInput = isInput;
 			ID = id;
@@ -56,23 +60,32 @@ namespace DLS.Simulation
 		}
 
 		public bool FirstBitHigh => PinState.FirstBitHigh(State);
-		public bool IsSending => (PinState.GetTristateFlags(State) & bitMask) != bitMask;
+
+		public bool IsSending
+		{
+			get
+			{
+				uint bitMask = PinState.GetBitMask(BitCount);
+				return (PinState.GetTristateFlags(State) & bitMask) != bitMask;
+			}
+		}
 
 		// Turn this input pin into the input half of a two-way pin
 		public void CreateOtherHalf()
 		{
-			SimPin outputHalf = new(ID, false, parentChip);
+			SimPin outputHalf = new(ID, false, parentChip, (PinBitCount)BitCount);
 			outputHalf.joins = new SimPinJoins { OtherHalf = this };
 			joins = new SimPinJoins { OtherHalf = outputHalf };
 		}
 
 		// Create the hidden pin for a group of pins that have been joined together
-		public static SimPin CreateJoinPin(SimChip chip, SimPin[] targetPins, SimPin[] sourcePinsIfTwoWay)
+		public static SimPin CreateJoinPin(SimChip chip, PinBitCount bitCount, SimPin[] targetPins, SimPin[] sourcePinsIfTwoWay)
 		{
-			return new SimPin(-1, false, chip) { joins = new SimPinJoins { TargetPins = targetPins, SourcePins = sourcePinsIfTwoWay } };
+			return new SimPin(-1, false, chip, bitCount) { joins = new SimPinJoins { TargetPins = targetPins, SourcePins = sourcePinsIfTwoWay } };
 		}
 
 		public void SetNet(SimNet net) => joins.Net = net;
+		public void SetFold(SimFold fold) => joins.Fold = fold;
 
 		// Get the hidden pin as seen from the given chip, which is either the chip that this pin belongs to, or the one that contains it
 		public SimPin GetJoinPin(SimChip viewedFrom) => parentChip == viewedFrom ? JoinPin_Inside : JoinPin_Outside;
@@ -122,15 +135,8 @@ namespace DLS.Simulation
 				// Note: for multi-bit pins, this choice is made identically for all bits, rather than individually.
 				// Todo: maybe consider changing to per-bit in the future...)
 
-				uint OR = source.State | State;
-				uint AND = source.State & State;
-				ushort bitsNew = (ushort)(Simulator.RandomBool() ? OR : AND); // randomly accept or reject conflicting state
-
-				ushort mask = (ushort)(OR >> 16); // tristate flags
-				bitsNew = (ushort)((bitsNew & ~mask) | ((ushort)OR & mask)); // can always accept input for tristated bits
-
-				ushort tristateNew = (ushort)(AND >> 16);
-				uint stateNew = (uint)(bitsNew | (tristateNew << 16));
+				// Randomly accept or reject conflicting state (can always accept input for tristated bits)
+				ulong stateNew = PinState.Combine(source.State, State, Simulator.RandomBool());
 				set = stateNew != State;
 				State = stateNew;
 			}
@@ -199,6 +205,7 @@ namespace DLS.Simulation
 		public SimPin JoinPin_Inside;
 		public SimPin JoinPin_Outside;
 		public SimPin OtherHalf;
+		public SimFold Fold;
 
 		// For the hidden pin:
 		public SimPin[] TargetPins;

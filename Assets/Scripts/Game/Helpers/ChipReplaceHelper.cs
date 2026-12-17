@@ -14,23 +14,30 @@ namespace DLS.Game
 		public static bool CanReplace(SubChipInstance subChip, ChipDescription replacement, DevChipInstance devChip)
 		{
 			// Input/output pins are represented as chips for convenience, but aren't really chips. Buses consist of two parts, so can't be replaced with a single chip.
-			(bool isInput, bool isOutput, _) = ChipTypeHelper.IsInputOrOutputPin(replacement.ChipType);
-			if (isInput || isOutput || subChip.IsBus || ChipTypeHelper.IsBusType(replacement.ChipType)) return false;
+			if (ChipTypeHelper.IsPinType(replacement.ChipType) || subChip.IsBus || ChipTypeHelper.IsBusType(replacement.ChipType)) return false;
 
 			return !subChip.Description.NameMatch(replacement.Name)
-			       && HaveSameSizes(subChip.Description.InputPins, replacement.InputPins)
-			       && HaveSameSizes(subChip.Description.OutputPins, replacement.OutputPins)
+			       && HaveSameSizes(subChip.OriginalDescription.InputPins, replacement.InputPins)
+			       && HaveSameSizes(subChip.OriginalDescription.OutputPins, replacement.OutputPins)
 			       && devChip.CanAddSubchip(replacement.Name);
 		}
 
 		static bool HaveSameSizes(PinDescription[] a, PinDescription[] b) => a.Select(p => (p.IsTwoWay, p.BitCount)).OrderBy(n => n).SequenceEqual(b.Select(p => (p.IsTwoWay, p.BitCount)).OrderBy(n => n));
 
 		// Decide which pin of the new chip should take the place of each pin of the old chip. Returns a lookup from old pin ID to new pin ID.
-		public static Dictionary<int, int> MatchPins(ChipDescription oldChip, ChipDescription newChip)
+		public static Dictionary<int, int> MatchPins(SubChipInstance oldSubChip, ChipDescription newChip)
 		{
+			ChipDescription oldChip = oldSubChip.OriginalDescription;
 			Dictionary<int, int> newPinIDs = new();
 			MatchPins(oldChip.InputPins, newChip.InputPins, newPinIDs);
 			MatchPins(oldChip.OutputPins, newChip.OutputPins, newPinIDs);
+
+			// Pins that have been folded stay that way
+			foreach (int[] fold in oldSubChip.FoldedPins ?? Array.Empty<int[]>())
+			{
+				newPinIDs.Add(PinFolding.GetWidePinID(fold), PinFolding.GetWidePinID(GetNewFold(fold, newPinIDs)));
+			}
+
 			return newPinIDs;
 		}
 
@@ -59,6 +66,8 @@ namespace DLS.Game
 			}
 		}
 
+		static int[] GetNewFold(int[] fold, Dictionary<int, int> newPinIDs) => fold.Select(id => newPinIDs[id]).ToArray();
+
 		static string GetPlainName(PinDescription pin) => StyledChar.RemoveStyles(pin.Name ?? string.Empty).Trim();
 
 		public static SubChipDescription CreateReplacement(SubChipInstance oldSubChip, ChipDescription newChip, Dictionary<int, int> newPinIDs, DevChipInstance devChip)
@@ -72,6 +81,7 @@ namespace DLS.Game
 			desc.Label = oldSubChip.Label;
 			desc.Turns = oldSubChip.Orientation.Turns;
 			desc.IsMirrored = oldSubChip.Orientation.IsMirrored;
+			desc.FoldedPins = oldSubChip.FoldedPins?.Select(f => GetNewFold(f, newPinIDs)).ToArray();
 			desc.OutputPinColourInfo = oldSubChip.GetSendingPins().Select(p => new OutputPinColourInfo(p.Colour, newPinIDs[p.Address.PinID])).ToArray();
 
 			// The pins may be in different places on the new chip. So, shift it (by less than a grid cell) to keep them lined up with the grid in the same way

@@ -20,40 +20,23 @@ namespace DLS.Description
 		DisplayDot,
 		DisplayLED,
 
-		// ---- Merge / Split ----
-		Merge_1To4Bit,
-		Merge_1To8Bit,
-		Merge_4To8Bit,
-		Split_4To1Bit,
-		Split_8To4Bit,
-		Split_8To1Bit,
+		// ---- Merge / Split ---- (with any number of bits, see VariablePart)
+		Merge,
+		Split,
 
 		// ---- In / Out Pins ----
-		In_1Bit,
-		In_4Bit,
-		In_8Bit,
-		Out_1Bit,
-		Out_4Bit,
-		Out_8Bit,
-		InOut_1Bit, // (two-way pins)
-		InOut_4Bit,
-		InOut_8Bit,
-
+		Pin, // (input, output, or two-way, with any number of bits)
+		Button,
 		Key,
 
-		// ---- Buses ----
-		Bus_1Bit,
-		BusTerminus_1Bit,
-		Bus_4Bit,
-		BusTerminus_4Bit,
-		Bus_8Bit,
-		BusTerminus_8Bit,
-		
+		// ---- Buses ---- (with any number of bits)
+		Bus,
+		BusTerminus,
+
 		// ---- Audio ----
 		Buzzer,
 
-		// (new types must be added at the end)
-		In_Button,
+		// ---- Constants ----
 		Constant_1,
 		Constant_0
 	}

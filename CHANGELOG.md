@@ -2,6 +2,22 @@
 
 Everything that's different from the original [Digital Logic Sim](https://github.com/SebLague/Digital-Logic-Sim) 2.1.6, newest first.
 
+## 1.4.0 (17 December 2026)
+
+The new parts and folding are explained in [Wide pins and wires](docs/wide-pins.md). Your projects open as before, with the same names and connections. Once a chip uses any of the new things, older versions can't open it properly.
+
+### Pins
+- **One PIN part instead of nine.** It becomes an input or an output when you connect it, with the right number of bits. To choose yourself, right-click it: **Direction & bits**. It can also be an I/O pin, which goes both ways.
+- **Fold pins:** right-click a chip to turn D₇ to D₀ into a single wide pin. The eight wires become one thick wire, and splitters that are no longer needed disappear. **Unfold** brings the separate pins back. Every copy of a chip can be folded differently.
+
+### Wires
+- **Any width from 1 to 32 bits** for pins, wires and buses. For example, a ROM row can be one wire with 16 bits.
+- **Splitters, mergers and buses of any size:** place one, right-click it, and choose **Bits**.
+- Tidied wires keep more distance from chips if they're thick.
+
+### Example chips
+- **The pins now count from 0**, like on a datasheet: D₇ to D₀ instead of D₈ to D₁. Only the names have changed. If you use the example chips in a project of your own, your copies stay as they are.
+
 ## 1.3.0 (16 December 2026)
 
 Everything here is explained in [Building and changing circuits](docs/editing.md). Your chips stay as they are. Once a chip has been saved with this version, older versions won't show its notes, and turned parts will face the usual way again.

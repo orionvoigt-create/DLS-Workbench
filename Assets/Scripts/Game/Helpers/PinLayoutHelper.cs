@@ -20,6 +20,7 @@ namespace DLS.Game
 		public const string DefaultInputPinName = "IN";
 		public const string DefaultTwoWayPinName = "I/O";
 		public const string DefaultOutputPinName = "OUT";
+		public const string DefaultUnsetPinName = "PIN"; // (see PinDescription.IsUnset)
 
 		// Ordered counterclockwise from top left, since this is how the pins of real chips are numbered
 		static readonly PinSide[] AllSides = { PinSide.Left, PinSide.Bottom, PinSide.Right, PinSide.Top };
@@ -41,7 +42,7 @@ namespace DLS.Game
 		public static int PinCellCount(PinBitCount bitCount) => bitCount switch
 		{
 			PinBitCount.Bit1 => 2,
-			PinBitCount.Bit4 => 3,
+			<= PinBitCount.Bit4 => 3,
 			_ => 4
 		};
 
@@ -253,13 +254,15 @@ namespace DLS.Game
 		public static bool ShouldPrintPinNames(ChipDescription desc) => desc.PinLabels switch
 		{
 			PinLabelMode.OnChipNumbered => true,
-			PinLabelMode.OnChip => desc.ChipType != ChipType.Custom || desc.InputPins.Any(p => IsNamed(p, p.IsTwoWay ? DefaultTwoWayPinName : DefaultInputPinName)) || desc.OutputPins.Any(p => IsNamed(p, DefaultOutputPinName)),
+			PinLabelMode.OnChip => desc.ChipType != ChipType.Custom || desc.InputPins.Any(p => IsNamed(p, GetDefaultName(true, p.IsTwoWay))) || desc.OutputPins.Any(p => IsNamed(p, DefaultOutputPinName)),
 			_ => false
 		};
 
-		public static bool IsDefaultName(string name) => string.IsNullOrWhiteSpace(name) || name is DefaultInputPinName or DefaultOutputPinName or DefaultTwoWayPinName;
+		public static bool IsDefaultName(string name) => string.IsNullOrWhiteSpace(name) || name is DefaultInputPinName or DefaultOutputPinName or DefaultTwoWayPinName or DefaultUnsetPinName;
 
-		static bool IsNamed(PinDescription pin, string defaultName) => !string.IsNullOrWhiteSpace(pin.Name) && pin.Name != defaultName;
+		public static string GetDefaultName(bool isInput, bool isTwoWay) => isTwoWay ? DefaultTwoWayPinName : isInput ? DefaultInputPinName : DefaultOutputPinName;
+
+		static bool IsNamed(PinDescription pin, string defaultName) => !string.IsNullOrWhiteSpace(pin.Name) && pin.Name != defaultName && pin.Name != DefaultUnsetPinName;
 
 		// Amount of space taken up inside the chip by the pin labels along each edge
 		public static LabelInsets CalculateLabelInsets(ChipDescription desc)
@@ -276,27 +279,44 @@ namespace DLS.Game
 				bool hasName = !string.IsNullOrWhiteSpace(name);
 				if (!hasName && !hasNumbers) continue;
 
-				float labelSize = insets.NumberColumn + OnChipPinLabelPadding;
-				if (hasName) labelSize += DevSceneDrawer.CalculateOnChipPinLabelWidth(name) + OnChipPinLabelPadding;
-
-				switch (GetSide(desc, i))
-				{
-					case PinSide.Left:
-						insets.Left = Mathf.Max(insets.Left, labelSize);
-						break;
-					case PinSide.Right:
-						insets.Right = Mathf.Max(insets.Right, labelSize);
-						break;
-					case PinSide.Top:
-						insets.Top = Mathf.Max(insets.Top, labelSize);
-						break;
-					case PinSide.Bottom:
-						insets.Bottom = Mathf.Max(insets.Bottom, labelSize);
-						break;
-				}
+				insets = AddLabel(insets, GetSide(desc, i), name);
 			}
 
 			return insets;
+		}
+
+		// Make sure that there's enough space for the label of a pin on the given side
+		public static LabelInsets AddLabel(LabelInsets insets, PinSide side, string name)
+		{
+			float labelSize = insets.NumberColumn + OnChipPinLabelPadding;
+			if (!string.IsNullOrWhiteSpace(name)) labelSize += DevSceneDrawer.CalculateOnChipPinLabelWidth(name) + OnChipPinLabelPadding;
+
+			switch (side)
+			{
+				case PinSide.Left:
+					insets.Left = Mathf.Max(insets.Left, labelSize);
+					break;
+				case PinSide.Right:
+					insets.Right = Mathf.Max(insets.Right, labelSize);
+					break;
+				case PinSide.Top:
+					insets.Top = Mathf.Max(insets.Top, labelSize);
+					break;
+				case PinSide.Bottom:
+					insets.Bottom = Mathf.Max(insets.Bottom, labelSize);
+					break;
+			}
+
+			return insets;
+		}
+
+		// Is the space that's left by the labels of the pins large enough for the name of the chip?
+		public static bool HasSpaceForName(ChipDescription desc, LabelInsets insets)
+		{
+			const float padding = 0.04f;
+			Vector2 nameSize = Vector2.zero;
+			if (desc.NameLocation != NameDisplayLocation.Hidden) nameSize = DevSceneDrawer.CalculateChipNameBounds(SubChipInstance.CreateMultiLineName(desc.Name));
+			return desc.Size.x - insets.Left - insets.Right >= nameSize.x + padding && desc.Size.y - insets.Top - insets.Bottom >= nameSize.y + padding;
 		}
 
 		public static Vector2 CalculateMinChipSize(ChipDescription desc)

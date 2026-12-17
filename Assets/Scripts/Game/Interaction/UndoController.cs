@@ -213,7 +213,7 @@ namespace DLS.Game
 		// Replace subchip with a different chip, and connect its wires to the pins of the new one (returns the ID of the new subchip)
 		public int ReplaceSubChip(SubChipInstance subChip, ChipDescription newChip)
 		{
-			Dictionary<int, int> newPinIDs = ChipReplaceHelper.MatchPins(subChip.Description, newChip);
+			Dictionary<int, int> newPinIDs = ChipReplaceHelper.MatchPins(subChip, newChip);
 			SubChipDescription newSubChip = ChipReplaceHelper.CreateReplacement(subChip, newChip, newPinIDs, devChip);
 
 			HashSet<WireInstance> attachedWires = new();

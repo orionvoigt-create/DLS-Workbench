@@ -179,7 +179,7 @@ namespace DLS.Game
 		}
 
 		// Remove a wire, such that others which are attached to it go all the way to the pin instead
-		static void RemoveWire(DevChipInstance chip, WireInstance wire)
+		public static void RemoveWire(DevChipInstance chip, WireInstance wire)
 		{
 			chip.Wires.Remove(wire);
 			foreach (WireInstance other in chip.Wires.Where(w => w.IsConnectedToWire(wire)).ToArray()) other.RemoveConnectionDependency(wire, chip);

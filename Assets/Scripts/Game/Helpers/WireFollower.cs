@@ -65,7 +65,7 @@ namespace DLS.Game
 					Path = new WirePath(points),
 					OriginalStartDir = sourceWire == null ? CreateEnd(instance.SourcePin).Dir : Vector2.zero,
 					OriginalEndDir = targetWire == null ? CreateEnd(instance.TargetPin).Dir : Vector2.zero,
-					Width = ((int)instance.bitCount - 1) * DrawSettings.WireThickness * 2 * 0.925f + DrawSettings.WireThickness * 2
+					Width = WireLayoutHelper.GetTotalWidth(instance.bitCount)
 				};
 				lookup.Add(instance, wire);
 				return wire;

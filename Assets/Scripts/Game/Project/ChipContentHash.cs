@@ -1,3 +1,4 @@
+using System.Runtime.CompilerServices;
 using DLS.Description;
 using UnityEngine;
 
@@ -36,7 +37,9 @@ namespace DLS.Game
 			foreach (IMoveable element in chip.Elements)
 			{
 				hasher.Add(element.ID);
+				hasher.Add(RuntimeHelpers.GetHashCode(element)); // (parts can be exchanged for others with the same ID)
 				if (element is not DevPinInstance devPin) continue;
+				hasher.Add(RuntimeHelpers.GetHashCode(devPin.Pin));
 				hasher.Add(devPin.Pin.Name);
 				devPin.AddLabelsToHash(ref hasher);
 			}

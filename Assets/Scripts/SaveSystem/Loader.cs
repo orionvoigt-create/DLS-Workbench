@@ -48,7 +48,9 @@ namespace DLS.SaveSystem
 				desc.StarredList[i] = starred;
 			}
 
-			BuiltinCollectionCreator.AddMissingParts(desc.ChipCollections);
+			string pinName = BuiltinChipCreator.GetPinName(desc.AllCustomChipNames);
+			BuiltinCollectionCreator.MergePins(desc, pinName);
+			BuiltinCollectionCreator.AddMissingParts(desc.ChipCollections, pinName);
 
 			foreach (ChipCollection collection in desc.ChipCollections)
 			{
@@ -114,7 +116,7 @@ namespace DLS.SaveSystem
 
 			if (!Directory.Exists(chipDirectoryPath) && loadedChips.Length > 0) throw new DirectoryNotFoundException(chipDirectoryPath);
 
-			ChipDescription[] builtinChips = BuiltinChipCreator.CreateAllBuiltinChipDescriptions();
+			ChipDescription[] builtinChips = BuiltinChipCreator.CreateAllBuiltinChipDescriptions(projectDescription.AllCustomChipNames);
 			HashSet<string> customChipNameHashset = new(ChipDescription.NameComparer);
 
 			for (int i = 0; i < loadedChips.Length; i++)

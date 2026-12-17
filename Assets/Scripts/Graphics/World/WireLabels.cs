@@ -101,8 +101,8 @@ namespace DLS.Graphics
 
 		static float GetValueLength(PinBitCount bitCount)
 		{
-			int i = (int)bitCount;
-			if (valueLengths[i] == 0) valueLengths[i] = Draw.CalculateTextBoundsSize(bitCount == PinBitCount.Bit4 ? "0" : "00", DrawSettings.FontSizeWireLabel, DrawSettings.FontBold).x;
+			int i = WireInfo.GetHexLength(bitCount);
+			if (valueLengths[i] == 0) valueLengths[i] = Draw.CalculateTextBoundsSize(new string('0', i), DrawSettings.FontSizeWireLabel, DrawSettings.FontBold).x;
 			return valueLengths[i];
 		}
 

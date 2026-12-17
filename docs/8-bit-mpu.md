@@ -34,9 +34,9 @@ Three displays show R1, R2 and the current ROM row as two hex digits. For exampl
 | `8100` | Return: jump to the row that the last call remembered |
 | `0000` | Do nothing |
 
-The first two digits are the control signals, from the highest bit to the lowest: JUMP, RAM WE, REG WE, REG SEL, ALU, SUB, OP2, OP1. With ALU off, SUB chooses the number from the ROM instead of the RAM. With ALU on, a jump only happens if the ALU's answer is zero. With REG SEL on as well, it only happens if the ALU has no carry, which means that R1 is less than R2.
+The first two digits are the control signals, from the highest bit to the lowest: JUMP, RAM WE, REG WE, REG SEL, ALU, SUB, OP1, OP0. With ALU off, SUB chooses the number from the ROM instead of the RAM. With ALU on, a jump only happens if the ALU's answer is zero. With REG SEL on as well, it only happens if the ALU has no carry, which means that R1 is less than R2.
 
-With ALU off, OP1 and OP2 have other jobs. OP1 takes the address from R2, or in a jump, the row from the last call. OP2 makes a jump a call.
+With ALU off, OP0 and OP1 have other jobs. OP0 takes the address from R2, or in a jump, the row from the last call. OP1 makes a jump a call.
 
 ### Using the address in R2
 With `20nn` and `40nn`, the address is always the same. With `2100` and `4100`, a loop can add 1 to R2 each time and work through a whole list. See [Add up a list](#add-up-a-list).
@@ -60,8 +60,8 @@ So `4005` stores R1 inside the chip, and `4010` sends it out. It works the same 
 |---|---|---|
 | CLK | in | One instruction each time it goes on and off |
 | RESET | in | Low: start again at row 0 on the next clock |
-| A8 to A1 | out | The address: the last two digits of the instruction, or R2 |
-| D8 to D1 | two-way | The data. Nobody is sending unless RD or WR is low. |
+| A7 to A0 | out | The address: the last two digits of the instruction, or R2 |
+| D7 to D0 | two-way | The data. Nobody is sending unless RD or WR is low. |
 | WR | out | Low while the MPU sends R1 to the data pins |
 | RD | out | Low while the MPU reads the data pins |
 
@@ -70,11 +70,11 @@ RESET, WR and RD are active low, so they have a bar over their name on the chip.
 ## Connecting other chips
 ![The MPU with a register and a display on its data bus](images/mpu-bus.png)
 
-**Output:** connect D8 to D1 to the D pins of a register, WR through a NOT to its WE, and both chips to the same CLK. `4010` then puts R1 in that register. The picture shows it with a display.
+**Output:** connect D7 to D0 to the D pins of a register, WR through a NOT to its WE, and both chips to the same CLK. `4010` then puts R1 in that register. The picture shows it with a display. The pins are [folded](wide-pins.md) there, so that a single wire is enough for all 8 bits.
 
 **Input:** put an **8-Bit 3-State Buffer** between the inputs and the data pins, and connect RD through a NOT to its OE. `2010` then reads the inputs into R1, and `3010` into R2.
 
-**More than one chip:** give each chip its own addresses, so that only one reacts. For example, AND the NOT's output with A5 for the WE of a RAM, and with A6 for the WE of a register. The RAM is then at `10` to `1F`, and the register at `20`. Do the same with RD for everything that sends.
+**More than one chip:** give each chip its own addresses, so that only one reacts. For example, AND the NOT's output with A4 for the WE of a RAM, and with A5 for the WE of a register. The RAM is then at `10` to `1F`, and the register at `20`. Do the same with RD for everything that sends.
 
 Always use the same CLK for the outside chips. Don't use WR as a clock.
 

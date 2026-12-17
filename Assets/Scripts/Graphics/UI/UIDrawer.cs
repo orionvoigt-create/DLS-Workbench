@@ -30,7 +30,8 @@ namespace DLS.Graphics
 			Find,
 			MakeChip,
 			Update,
-			Shortcuts
+			Shortcuts,
+			PartBits
 		}
 
 		static MenuType activeMenuOld;
@@ -87,6 +88,7 @@ namespace DLS.Graphics
 			else if (menuToDraw == MenuType.Find) FindPopup.DrawMenu();
 			else if (menuToDraw == MenuType.MakeChip) MakeChipMenu.DrawMenu();
 			else if (menuToDraw == MenuType.Shortcuts) ShortcutsMenu.DrawMenu();
+			else if (menuToDraw == MenuType.PartBits) PartBitsMenu.DrawMenu();
 			else if (menuToDraw == MenuType.Update)
 			{
 				if (UpdatePopup.Draw()) SetActiveMenu(MenuType.None);
@@ -152,6 +154,7 @@ namespace DLS.Graphics
 				else if (ActiveMenu == MenuType.Find) FindPopup.OnMenuOpened();
 				else if (ActiveMenu == MenuType.MakeChip) MakeChipMenu.OnMenuOpened();
 				else if (ActiveMenu == MenuType.Shortcuts) ShortcutsMenu.OnMenuOpened();
+				else if (ActiveMenu == MenuType.PartBits) PartBitsMenu.OnMenuOpened();
 
 				if (InInputBlockingMenu() && Project.ActiveProject != null && Project.ActiveProject.controller != null)
 				{

@@ -74,7 +74,7 @@ namespace DLS.Graphics
 
 		static int selectedProjectIndex;
 
-		static readonly string authorString = "Created by: Sebastian Lague (unofficial pinout mod)";
+		static readonly string authorString = "Created by: Sebastian Lague";
 		static readonly string versionString = CreateVersionString(string.Empty);
 		static readonly string versionString_upToDate = CreateVersionString(" - up to date");
 		static readonly string versionString_checkFailed = CreateVersionString(" - couldn't check for updates");
@@ -513,7 +513,7 @@ namespace DLS.Graphics
 			UI.DrawText(versionText, theme.FontRegular, theme.FontSizeRegular, datePos, Anchor.TextCentreRight, col);
 		}
 
-		static string CreateVersionString(string status) => $"Pinout mod {Main.ModVersion}{status} (based on version {Main.DLSVersion})";
+		static string CreateVersionString(string status) => $"Unofficial Pinout mod {Main.ModVersion}{status} (based on version {Main.DLSVersion})";
 
 		static string ResolutionToString(Vector2Int r) => $"{r.x} x {r.y}";
 

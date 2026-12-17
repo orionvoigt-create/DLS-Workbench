@@ -1,3 +1,4 @@
+using DLS.Description;
 using DLS.Game;
 using Seb.Helpers;
 using UnityEngine;
@@ -6,11 +7,23 @@ namespace DLS.Graphics
 {
 	public static class WireLayoutHelper
 	{
+		// At 1, wires are spaced apart by their thickness. This can cause slight slivers to appear though due to antialiasing, so it helps to smoosh them together slightly 
+		const float thicknessOffsetT = 0.925f;
+
+		// The wires for individual bits get thinner if there are more than 8 of them, so that the whole thing always fits in between the corners of other wires
+		public static float GetBitThickness(PinBitCount bitCount)
+		{
+			const int max = (int)PinBitCount.Bit8;
+			return DrawSettings.WireThickness * Mathf.Min(1, GetWidthPerThickness(max) / GetWidthPerThickness((int)bitCount));
+		}
+
+		// Width of the wire, including all of its bits
+		public static float GetTotalWidth(PinBitCount bitCount) => GetWidthPerThickness((int)bitCount) * GetBitThickness(bitCount);
+
+		static float GetWidthPerThickness(int numBits) => (numBits - 1) * 2 * thicknessOffsetT + 2;
+
 		public static void CreateMultiBitWireLayout(WireInstance.BitWire[] bitWires, WireInstance wire, float thickness)
 		{
-			// At 1, wires are spaced apart by their thickness. This can cause slight slivers to appear though due to antialiasing, so it helps to smoosh them together slightly 
-			const float thicknessOffsetT = 0.925f;
-
 			// Ensure initialized
 			foreach (WireInstance.BitWire bitWire in bitWires)
 			{

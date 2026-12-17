@@ -26,6 +26,7 @@ namespace DLS.Graphics
 		static string initialText = string.Empty;
 
 		static readonly List<string> recentChipNames = new();
+		static readonly string[] PinSearchTerms = { "input", "output", "i/o", "io", "in/out" };
 
 		public static void DrawMenu()
 		{
@@ -171,11 +172,25 @@ namespace DLS.Graphics
 			notesContains.ExceptWith(startsWith_Lenient);
 			notesContains.ExceptWith(contains);
 
-			List<string> all = ToSortedList(startsWith);
+			List<string> all = new();
+
+			// Parts with any number of bits, even if they aren't listed in the library
+			foreach (string possibleName in new[] { searchString, searchString + "BIT", searchString.Replace(' ', '-') })
+			{
+				if (!VariablePart.TryParse(possibleName, out VariablePart part) || part.Type == ChipType.BusTerminus || startsWith.Contains(part.Name)) continue;
+				all.Add(part.Name);
+				break;
+			}
+
+			// The adjustable pin can be an input, an output, or both
+			bool isSearchingForPin = PinSearchTerms.Any(t => t.StartsWith(searchString, ChipDescription.NameComparison));
+			if (isSearchingForPin) notesContains.UnionWith(allChipNames.Where(s => Project.ActiveProject.chipLibrary.GetChipDescription(s).ChipType == ChipType.Pin));
+
+			all.AddRange(ToSortedList(startsWith));
 			all.AddRange(ToSortedList(startsWith_Lenient));
 			all.AddRange(ToSortedList(contains));
 			all.AddRange(ToSortedList(notesContains));
-			filteredChipNames = all.ToArray();
+			filteredChipNames = all.Distinct(ChipDescription.NameComparer).ToArray();
 
 			static string LenientString(string s)
 			{

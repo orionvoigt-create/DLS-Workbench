@@ -26,6 +26,10 @@ namespace DLS.Description
 		[JsonProperty(NullValueHandling = NullValueHandling.Ignore)]
 		public int[] UnusedPins;
 
+		// Groups of pins that have been folded into a single wide one, given by their IDs starting with the highest bits (null if there are none, see PinFolding)
+		[JsonProperty(NullValueHandling = NullValueHandling.Ignore)]
+		public int[][] FoldedPins;
+
 		// Number of quarter turns (clockwise) that the chip has been rotated by
 		[JsonProperty(DefaultValueHandling = DefaultValueHandling.Ignore)]
 		public int Turns;
@@ -44,6 +48,7 @@ namespace DLS.Description
 			InternalData = internalData;
 			ProgramName = null;
 			UnusedPins = null;
+			FoldedPins = null;
 			Turns = 0;
 			IsMirrored = false;
 		}

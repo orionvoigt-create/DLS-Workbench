@@ -136,7 +136,7 @@ namespace DLS.Game
 			instance.TryFindPin(wireDescription.SourcePinAddress, out PinInstance sourcePin);
 			instance.TryFindPin(wireDescription.TargetPinAddress, out PinInstance targetPin);
 
-			if (sourcePin != null && targetPin != null)
+			if (sourcePin != null && targetPin != null && sourcePin.bitCount == targetPin.bitCount)
 			{
 				WireInstance.ConnectionInfo sourceConnection = new() { pin = sourcePin };
 				WireInstance.ConnectionInfo targetConnection = new() { pin = targetPin };
@@ -267,12 +267,12 @@ namespace DLS.Game
 			}
 		}
 
-		public void AddNewSubChip(SubChipInstance subChip, bool isLoading)
+		public void AddNewSubChip(SubChipInstance subChip, bool isLoading, bool keepSimulationState = false)
 		{
 			AddElement(subChip);
 			if (!isLoading)
 			{
-				Simulator.AddSubChip(SimChip, subChip.Description, Project.ActiveProject.chipLibrary, subChip.ID, subChip.InternalData);
+				Simulator.AddSubChip(SimChip, subChip.OriginalDescription, Project.ActiveProject.chipLibrary, subChip.ID, subChip.InternalData, subChip.FoldedPins, keepSimulationState);
 			}
 		}
 
@@ -428,7 +428,7 @@ namespace DLS.Game
 
 			foreach (IMoveable element in Elements.ToArray())
 			{
-				if (!remainingIDs.Contains(element.ID)) RemoveWithoutWires(element);
+				if (!remainingIDs.Contains(element.ID)) RemovePartOnly(element);
 			}
 
 			// ---- Add or change parts ----
@@ -436,7 +436,10 @@ namespace DLS.Game
 			{
 				if (!library.TryGetChipDescription(desc.Name, out ChipDescription chipDesc)) continue;
 
-				if (oldElements.TryGetValue(desc.ID, out IMoveable element) && element is SubChipInstance subChip && subChip.Description == chipDesc)
+				SubChipInstance subChip = oldElements.TryGetValue(desc.ID, out IMoveable element) ? element as SubChipInstance : null;
+				bool isSameChip = subChip != null && subChip.OriginalDescription == chipDesc;
+
+				if (isSameChip && PinFolding.AreEqual(subChip.FoldedPins, PinFolding.GetValidFolds(chipDesc, desc.FoldedPins)))
 				{
 					if (ChipPropertySnapshot.HasSameProperties(DescriptionCreator.CreateSubChipDescription(subChip), desc) && subChip.Position == desc.Position) continue;
 					subChip.ApplyProperties(desc);
@@ -445,9 +448,9 @@ namespace DLS.Game
 					continue;
 				}
 
-				if (element != null) RemoveWithoutWires(element);
+				if (element != null) RemovePartOnly(element);
 				SubChipInstance newSubChip = new(chipDesc, desc);
-				AddNewSubChip(newSubChip, !hasSimChip);
+				AddNewSubChip(newSubChip, !hasSimChip, isSameChip);
 				changedElements.Add(newSubChip);
 			}
 
@@ -455,9 +458,8 @@ namespace DLS.Game
 			{
 				PinDescription desc = state.Pins[i];
 
-				if (oldElements.TryGetValue(desc.ID, out IMoveable element))
+				if (oldElements.TryGetValue(desc.ID, out IMoveable element) && element is DevPinInstance devPin && IsSameType(devPin, desc, state.PinIsInput[i]))
 				{
-					DevPinInstance devPin = (DevPinInstance)element;
 					if (ChipPropertySnapshot.HasSameProperties(DescriptionCreator.CreatePinDescription(devPin), desc) && devPin.Position == desc.Position) continue;
 					devPin.ApplyProperties(desc);
 					devPin.Position = desc.Position;
@@ -465,6 +467,7 @@ namespace DLS.Game
 					continue;
 				}
 
+				if (element != null) RemovePartOnly(element);
 				DevPinInstance newDevPin = new(desc, state.PinIsInput[i]);
 				AddNewDevPin(newDevPin, !hasSimChip);
 				changedElements.Add(newDevPin);
@@ -499,13 +502,29 @@ namespace DLS.Game
 
 			return changedElements;
 
-			void RemoveWithoutWires(IMoveable element)
-			{
-				RemoveElement(element);
-				if (!hasSimChip) return;
-				if (element is SubChipInstance) Simulator.RemoveSubChip(SimChip, element.ID);
-				else if (element is DevPinInstance) Simulator.RemovePin(SimChip, element.ID);
-			}
+			static bool IsSameType(DevPinInstance devPin, PinDescription desc, bool isInput) => devPin.IsInputPin == isInput && devPin.IsTwoWay == desc.IsTwoWay && devPin.BitCount == desc.BitCount;
+		}
+
+		// Remove a part without doing anything about the wires that are connected to it
+		public void RemovePartOnly(IMoveable part)
+		{
+			RemoveElement(part);
+			if (!hasSimChip) return;
+			if (part is SubChipInstance) Simulator.RemoveSubChip(SimChip, part.ID);
+			else if (part is DevPinInstance) Simulator.RemovePin(SimChip, part.ID);
+		}
+
+		// Turn an input/output pin that isn't connected to anything into another type of pin
+		public void ChangePinType(DevPinInstance devPin, bool isInput, bool isTwoWay, PinBitCount bitCount)
+		{
+			if (hasSimChip) Simulator.RemovePin(SimChip, devPin.ID);
+			devPin.ChangeType(isInput, isTwoWay, bitCount);
+			elementsModifiedSinceLastArrayUpdate = true;
+			if (hasSimChip) Simulator.AddPin(SimChip, devPin.ID, devPin.IsInputPin, devPin.IsTwoWay, devPin.BitCount);
+
+			if (!devPin.IsTall) return;
+			devPin.SetTall(false);
+			if (HasSpaceToBeTall(devPin)) devPin.SetTall(true);
 		}
 
 		// Bring all parts up to date after something in the library has changed (optionally, one of the chips has been given a different name).
@@ -513,12 +532,12 @@ namespace DLS.Game
 		public void UpdateParts(string nameOld = null, string nameNew = null)
 		{
 			ChipLibrary library = Project.ActiveProject.chipLibrary;
-			SubChipInstance[] outdatedParts = GetSubchips().Where(s => GetLatestVersion(s) != null && GetLatestVersion(s) != s.Description).ToArray();
+			SubChipInstance[] outdatedParts = GetSubchips().Where(s => GetLatestVersion(s) != null && GetLatestVersion(s) != s.OriginalDescription).ToArray();
 
 			if (outdatedParts.Length > 0)
 			{
 				bool isRenamed = nameOld != null && outdatedParts.Any(s => s.Description.NameMatch(nameOld)) && !ChipDescription.NameMatch(nameOld, nameNew);
-				bool hasLostPins = outdatedParts.Any(s => s.AllPins.Any(p => !HasPin(GetLatestVersion(s), p.Address.PinID)));
+				bool hasLostPins = outdatedParts.Any(s => s.AllPins.Any(p => !HasPin(GetLatestVersion(s), s.FoldedPins, p)));
 
 				ChipState state = new(this);
 				for (int i = 0; i < state.SubChips.Length; i++) state.SubChips[i].Name = GetNewName(state.SubChips[i].Name);
@@ -529,7 +548,12 @@ namespace DLS.Game
 
 			string GetNewName(string name) => nameOld != null && ChipDescription.NameMatch(name, nameOld) ? nameNew : name;
 			ChipDescription GetLatestVersion(SubChipInstance part) => library.TryGetChipDescription(GetNewName(part.Description.Name), out ChipDescription description) ? description : null;
-			static bool HasPin(ChipDescription chip, int pinID) => chip.InputPins.Any(p => p.ID == pinID) || chip.OutputPins.Any(p => p.ID == pinID);
+
+			static bool HasPin(ChipDescription chip, int[][] foldedPins, PinInstance pin)
+			{
+				chip = PinFolding.CreateFoldedVersion(chip, PinFolding.GetValidFolds(chip, foldedPins));
+				return chip.InputPins.Concat(chip.OutputPins).Any(p => p.ID == pin.Address.PinID && p.BitCount == pin.bitCount);
+			}
 		}
 
 		// Replace the contents with those of a newer version of this chip

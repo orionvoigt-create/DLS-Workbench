@@ -39,6 +39,7 @@ namespace DLS.Game
 		// ---- Grid ----
 		int minX, minY, width, height;
 		float[] chipCosts; // cost for each grid point because of chips
+		float chipCostsWireWidth; // width of the wire that these costs are for
 		float[] horizontalCosts, verticalCosts; // cost of entering a grid point in each direction because of other wires
 		byte[] wiresAtPoint; // which directions do other wires go in at this point?
 		const byte HorizontalWire = 1, VerticalWire = 2, WireCorner = 4;
@@ -100,7 +101,7 @@ namespace DLS.Game
 				{
 					Instance = instance,
 					Net = nets.GetNet(instance),
-					Width = ((int)instance.bitCount - 1) * DrawSettings.WireThickness * 2 * 0.925f + DrawSettings.WireThickness * 2,
+					Width = WireLayoutHelper.GetTotalWidth(instance.bitCount),
 					Depth = Mathf.Max(source?.Depth ?? -1, target?.Depth ?? -1) + 1,
 					IsRouted = true,
 					Points = Enumerable.Range(0, instance.WirePointCount).Select(instance.GetWirePoint).ToList(),
@@ -306,7 +307,7 @@ namespace DLS.Game
 
 					// (first and last part of the wire are allowed to go into the pin that they belong to)
 					bool isOwnPin = (i == 0 && IsAtPinOf(wire.Instance.SourceConnectionInfo, element, b)) || (i + 2 == wire.Points.Count && IsAtPinOf(wire.Instance.TargetConnectionInfo, element, a));
-					if (!isOwnPin) overlapCost += GetOverlap(element.BoundingBox, 0.03f) * InsideChipCost;
+					if (!isOwnPin) overlapCost += GetOverlap(element.BoundingBox, Mathf.Max(0.03f, wire.Width / 2)) * InsideChipCost;
 					if (element is DevPinInstance devPin) cost += GetOverlap(GetAreaBehindPin(devPin), 0) * BehindPinCost;
 				}
 
@@ -375,7 +376,7 @@ namespace DLS.Game
 		}
 
 		// Find new paths for wires of which only one end has changed. The rest of the wire stays the same if possible.
-		public void ReconnectEnds(IEnumerable<(WireInstance wire, Vector2[] oldPoints, bool hasSourceChanged)> wiresToReconnect, IEnumerable<WireInstance> otherWiresToRoute)
+		public void ReconnectEnds(IEnumerable<(WireInstance wire, Vector2[] oldPoints, bool hasSourceChanged)> wiresToReconnect, IEnumerable<WireInstance> otherWiresToRoute, int numPasses = 3)
 		{
 			List<WireInstance> toRoute = new(otherWiresToRoute);
 
@@ -404,7 +405,7 @@ namespace DLS.Game
 				if (isTargetAffected) wire.OldPath.Reverse();
 			}
 
-			Route(toRoute);
+			Route(toRoute, numPasses);
 		}
 
 		bool IsConnectedTo(Wire wire, ICollection<Wire> others)
@@ -443,6 +444,7 @@ namespace DLS.Game
 
 			int numPoints = width * height;
 			chipCosts = new float[numPoints];
+			chipCostsWireWidth = -1;
 			horizontalCosts = new float[numPoints];
 			verticalCosts = new float[numPoints];
 			wiresAtPoint = new byte[numPoints];
@@ -450,11 +452,19 @@ namespace DLS.Game
 			previousStates = new int[numPoints * 2];
 			goalCosts = new float[numPoints * 2];
 			Array.Fill(goalCosts, float.PositiveInfinity);
+		}
+
+		// Work out where the chips are (wider wires have to keep a larger distance from them)
+		void UpdateChipCosts(float wireWidth)
+		{
+			if (chipCostsWireWidth == wireWidth) return;
+			chipCostsWireWidth = wireWidth;
+			Array.Clear(chipCosts, 0, chipCosts.Length);
+			float blockedDistance = Mathf.Max(0.1f, wireWidth / 2 + 0.03f);
 
 			foreach (IMoveable element in chip.Elements)
 			{
 				if (!element.IsObstacle) continue;
-				const float blockedDistance = 0.1f;
 				Bounds2D box = element.BoundingBox;
 				AddChipCost(box, blockedDistance + Cell, NextToChipCost);
 				AddChipCost(box, blockedDistance, InsideChipCost);
@@ -496,6 +506,7 @@ namespace DLS.Game
 		// Work out where the other wires are
 		void UpdateWireCosts(Wire wireToRoute)
 		{
+			UpdateChipCosts(wireToRoute.Width);
 			Array.Clear(horizontalCosts, 0, horizontalCosts.Length);
 			Array.Clear(verticalCosts, 0, verticalCosts.Length);
 			Array.Clear(wiresAtPoint, 0, wiresAtPoint.Length);

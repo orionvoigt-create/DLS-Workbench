@@ -62,10 +62,15 @@ namespace DLS.Graphics
 			deleteEntry
 		};
 
+		static readonly MenuEntry changeBitsEntry = new(Format("BITS"), () => PartBitsMenu.Open((IMoveable)interactionContext), CanEditCurrentChip);
+
+		static readonly MenuEntry[] entries_builtinConverter = new[] { changeBitsEntry }.Concat(entries_builtinSubchip).ToArray();
+
 		static readonly MenuEntry[] entries_builtinLED = entries_builtinSubchip.Concat(new[] { dividerMenuEntry }).Concat(pinColEntries).ToArray();
 
 		static readonly MenuEntry[] entries_builtinBus =
 		{
+			changeBitsEntry,
 			flipEntry,
 			pinoutEntry,
 			labelChipEntry,
@@ -211,7 +216,7 @@ namespace DLS.Graphics
 				{
 					interactionContextName = string.Empty;
 					interactionContext = hoverElement;
-					activeContextMenuEntries = entries_multipleParts;
+					activeContextMenuEntries = WithFoldEntries(entries_multipleParts, Controller.SelectedElements.OfType<SubChipInstance>().ToArray());
 					SetContextMenuOpen(Controller.SelectedElements.Count + " PARTS");
 					return;
 				}
@@ -244,9 +249,12 @@ namespace DLS.Graphics
 							else if (ChipTypeHelper.IsRomType(subChip.ChipType)) activeContextMenuEntries = entries_builtinRomSubchip;
 							else if (subChip.ChipType is ChipType.Pulse) activeContextMenuEntries = entries_builtinPulseChip;
 							else if (ChipTypeHelper.IsBusType(subChip.ChipType)) activeContextMenuEntries = entries_builtinBus;
+							else if (ChipTypeHelper.IsConversionType(subChip.ChipType)) activeContextMenuEntries = entries_builtinConverter;
 							else if (subChip.ChipType == ChipType.DisplayLED) activeContextMenuEntries = entries_builtinLED;
 							else activeContextMenuEntries = entries_builtinSubchip;
 						}
+
+						activeContextMenuEntries = WithFoldEntries(activeContextMenuEntries, new[] { subChip });
 
 						Project.ActiveProject.controller.Select(interactionContext as IMoveable, false);
 					}
@@ -299,7 +307,11 @@ namespace DLS.Graphics
 
 		static MenuEntry[] CreateDevPinEntries(DevPinInstance devPin)
 		{
-			List<MenuEntry> entries = new() { new MenuEntry("Label & number", OpenPinEditMenu, CanEditCurrentChip) };
+			List<MenuEntry> entries = new()
+			{
+				new MenuEntry("Label & number", OpenPinEditMenu, CanEditCurrentChip),
+				new MenuEntry("Direction & bits", () => PartBitsMenu.Open(devPin), CanEditCurrentChip)
+			};
 
 			int bitIndex = devPin.GetBitAt(InputHelper.MousePosWorld);
 			if (bitIndex != -1) entries.Insert(0, new MenuEntry("Label bit " + bitIndex, () => OpenBitLabelPopup(devPin, bitIndex), CanEditCurrentChip));
@@ -324,7 +336,18 @@ namespace DLS.Graphics
 		static MenuEntry[] CreateSubChipPinEntries(PinInstance pin)
 		{
 			bool isConnected = Project.ActiveProject.ViewedChip.Nets.GetNet(pin) != null;
+			SubChipInstance part = (SubChipInstance)pin.parent;
+			int[] group = PinFolding.FindGroups(part).FirstOrDefault(g => Array.IndexOf(g, pin.Address.PinID) != -1);
+			bool isFolded = PinFolding.GetFold(part.FoldedPins, pin.Address.PinID) != null;
+
 			List<MenuEntry> entries = new() { new MenuEntry(Format(pin.IsMarkedUnused ? "USED" : "NOT USED"), () => pin.IsMarkedUnused = !pin.IsMarkedUnused, () => !isConnected && CanEditCurrentChip()) };
+
+			if (group != null)
+			{
+				string name = PinFolding.GetRangeName(group.Select(id => part.AllPins.First(p => p.Address.PinID == id).Name).ToArray());
+				entries.Insert(0, CreateFoldEntry("Fold " + name, new[] { part }, () => Controller.FoldPins(part, group), folder => folder.TryFold(part.ID, group, true)));
+			}
+			else if (isFolded) entries.Insert(0, CreateFoldEntry("Unfold", new[] { part }, () => Controller.UnfoldPin(part, pin), folder => folder.Unfold(part.ID, pin.Address.PinID)));
 
 			if (GetPinsToSetColOf(pin).Any())
 			{
@@ -333,6 +356,42 @@ namespace DLS.Graphics
 			}
 
 			return entries.ToArray();
+		}
+
+		// Add entries for folding the pins of the given chips (if they have any pins for which that's possible)
+		static MenuEntry[] WithFoldEntries(MenuEntry[] menuEntries, SubChipInstance[] parts)
+		{
+			List<MenuEntry> entries = menuEntries.ToList();
+			int index = entries.FindIndex(e => e.Text == mirrorEntry.Text) + 1;
+
+			SubChipInstance[] foldedParts = parts.Where(p => p.FoldedPins != null).ToArray();
+			SubChipInstance[] foldableParts = parts.Where(p => PinFolding.FindGroups(p).Length > 0).ToArray();
+
+			if (foldedParts.Length > 0)
+			{
+				entries.Insert(index, CreateFoldEntry(Format("UNFOLD PINS"), foldedParts, () => Controller.UnfoldAllPins(foldedParts), folder =>
+				{
+					foreach (SubChipInstance part in foldedParts) folder.UnfoldAll(part.ID);
+				}));
+			}
+
+			if (foldableParts.Length > 0) entries.Insert(index, new MenuEntry(Format("FOLD PINS"), () => Controller.FoldAllPins(foldableParts), CanEditCurrentChip));
+			return entries.ToArray();
+		}
+
+		// Two-way pins may lose some of their wires, so say how many that would be
+		static MenuEntry CreateFoldEntry(string text, SubChipInstance[] parts, Action onPress, Action<PinFolder> change)
+		{
+			DevChipInstance chip = Project.ActiveProject.ViewedChip;
+
+			if (parts.Any(part => part.AllPins.Any(p => p.IsTwoWay && chip.Nets.GetNet(p) != null)))
+			{
+				PinFolder folder = new(chip.CreateCopy());
+				change(folder);
+				if (folder.LostWireCount > 0) text = $"{text.TrimEnd()} (removes {folder.LostWireCount} {(folder.LostWireCount == 1 ? "wire" : "wires")})";
+			}
+
+			return new MenuEntry(text, onPress, CanEditCurrentChip);
 		}
 
 		static void OpenBitLabelPopup(DevPinInstance devPin, int bitIndex)

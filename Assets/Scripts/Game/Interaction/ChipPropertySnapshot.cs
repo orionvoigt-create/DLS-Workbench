@@ -57,7 +57,7 @@ namespace DLS.Game
 		public static bool HasSameProperties(PinDescription a, PinDescription b)
 		{
 			return a.Name == b.Name && a.Colour == b.Colour && a.ValueDisplayMode == b.ValueDisplayMode && a.Side == b.Side && a.SideSlot == b.SideSlot
-			       && a.IsFlipped == b.IsFlipped && a.IsTall == b.IsTall && a.IsButton == b.IsButton && HasSameElements(a.BitLabels, b.BitLabels);
+			       && a.IsFlipped == b.IsFlipped && a.IsTall == b.IsTall && a.IsButton == b.IsButton && a.IsUnset == b.IsUnset && HasSameElements(a.BitLabels, b.BitLabels);
 		}
 
 		public static bool HasSameProperties(SubChipDescription a, SubChipDescription b)

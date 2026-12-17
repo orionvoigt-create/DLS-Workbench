@@ -33,7 +33,7 @@ namespace Seb.Helpers
 			return string.Join(" ", grouped);
 		}
 
-		public static int CreateIntegerStringNonAlloc(char[] charArray, int value)
+		public static int CreateIntegerStringNonAlloc(char[] charArray, long value)
 		{
 			bool isNegative = value < 0;
 			value = Math.Abs(value);

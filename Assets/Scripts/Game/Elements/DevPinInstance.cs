@@ -1,5 +1,6 @@
 using System;
 using DLS.Description;
+using DLS.SaveSystem;
 using DLS.Simulation;
 using Seb.Helpers;
 using Seb.Types;
@@ -10,16 +11,20 @@ namespace DLS.Game
 {
 	public class DevPinInstance : IMoveable
 	{
-		public readonly PinBitCount BitCount;
+		const int MaxTallBitCount = 16; // pins with more bits than this start out small
+
+		public PinBitCount BitCount { get; private set; }
 		public readonly char[] decimalDisplayCharBuffer = new char[16];
 
 		// Size/Layout info
 		public Vector2 faceDir => new(IsInputPin ^ IsFlipped ? 1 : -1, 0);
 
-		public readonly bool IsInputPin; // (also true for two-way pins)
-		public readonly bool IsTwoWay;
-		public readonly string Name;
-		public readonly PinInstance Pin;
+		public bool IsInputPin { get; private set; } // (also true for two-way pins)
+		public bool IsTwoWay { get; private set; }
+		public PinInstance Pin { get; private set; } // (this is replaced when changing the type of the pin)
+
+		// Does this still have to take its direction and number of bits from whatever it's connected to first?
+		public bool IsUnset { get; private set; }
 
 		public PinValueDisplayMode pinValueDisplayMode;
 
@@ -30,14 +35,19 @@ namespace DLS.Game
 		// Labels that the player has given to individual bits, starting with the lowest one (null if none of them have a label)
 		public string[] BitLabels { get; private set; }
 
-		ushort lastValueSentByPlayer; // (two-way pins only)
+		uint lastValueSentByPlayer; // (two-way pins only)
 
 		public DevPinInstance(PinDescription pinDescription, bool isInput)
 		{
-			Name = pinDescription.Name;
 			ID = pinDescription.ID;
+			Load(pinDescription, isInput);
+		}
+
+		void Load(PinDescription pinDescription, bool isInput)
+		{
 			IsInputPin = isInput;
 			IsTwoWay = pinDescription.IsTwoWay;
+			IsUnset = pinDescription.IsUnset;
 			Position = pinDescription.Position;
 			BitCount = pinDescription.BitCount;
 
@@ -45,10 +55,46 @@ namespace DLS.Game
 			pinValueDisplayMode = pinDescription.ValueDisplayMode;
 			LayoutSide = pinDescription.Side;
 			LayoutSlot = pinDescription.SideSlot;
+			IsFlipped = false;
 			if (pinDescription.IsFlipped) Flip();
 			IsTall = pinDescription.IsTall && BitCount != PinBitCount.Bit1;
 			IsButton = pinDescription.IsButton && CanBeButton;
 			BitLabels = (string[])pinDescription.BitLabels?.Clone();
+		}
+
+		public static bool IsTallByDefault(PinBitCount bitCount) => (int)bitCount is > 1 and <= MaxTallBitCount;
+
+		// Get description of what this would look like as another type of pin. It stays in place, and faces the same way as before
+		public PinDescription GetDescriptionForType(bool isInput, bool isTwoWay, PinBitCount bitCount)
+		{
+			PinDescription desc = DescriptionCreator.CreatePinDescription(this);
+			if (PinLayoutHelper.IsDefaultName(desc.Name)) desc.Name = PinLayoutHelper.GetDefaultName(isInput, isTwoWay);
+			desc.IsFlipped = isInput != faceDir.x > 0;
+			desc.IsTwoWay = isTwoWay;
+			desc.IsUnset = false;
+
+			if (bitCount != BitCount)
+			{
+				desc.BitCount = bitCount;
+				desc.BitLabels = null;
+				desc.IsTall = IsTallByDefault(bitCount) && (IsTall || BitCount == PinBitCount.Bit1);
+				if (BitCount == PinBitCount.Bit1) desc.ValueDisplayMode = PinValueDisplayMode.Off;
+			}
+
+			return desc;
+		}
+
+		// Turn this into another type of pin. This is only possible while it isn't connected to anything
+		public void ChangeType(bool isInput, bool isTwoWay, PinBitCount bitCount)
+		{
+			Vector2 pinPos = PinPosition;
+			Load(GetDescriptionForType(isInput, isTwoWay, bitCount), isInput);
+			Position += pinPos - PinPosition;
+		}
+
+		public void SetFacingRight(bool right)
+		{
+			if (faceDir.x > 0 != right) Flip();
 		}
 
 		public Vector2 HandlePosition => Position;
@@ -69,13 +115,16 @@ namespace DLS.Game
 			PinState.Set(ref Pin.PlayerInputState, PinState.LogicLow);
 		}
 
-		public Vector2Int StateGridDimensions => BitCount switch
+		// (the top row might not be full)
+		public Vector2Int StateGridDimensions
 		{
-			PinBitCount.Bit1 => new Vector2Int(1, 1),
-			PinBitCount.Bit4 => IsTall ? new Vector2Int(1, 4) : new Vector2Int(2, 2),
-			PinBitCount.Bit8 => IsTall ? new Vector2Int(1, 8) : new Vector2Int(4, 2),
-			_ => throw new Exception("Bit count not implemented")
-		};
+			get
+			{
+				int numBits = (int)BitCount;
+				int numColumns = IsTall ? 1 : numBits <= 3 ? numBits : numBits == 4 ? 2 : numBits <= 16 ? 4 : 8;
+				return new Vector2Int(numColumns, (numBits + numColumns - 1) / numColumns);
+			}
+		}
 
 		// Distance between the centres of neighbouring bits
 		Vector2 StateGridSpacing => new(MultiBitPinStateDisplaySquareSize, IsTall ? TallDevPinRowHeight : MultiBitPinStateDisplaySquareSize);
@@ -98,9 +147,9 @@ namespace DLS.Game
 
 		public Vector2 GetBitPosition(int bitIndex)
 		{
-			// Highest bit comes first
+			// Highest bit comes first, and the lowest one is in the bottom right corner
 			Vector2Int dimensions = StateGridDimensions;
-			int i = (int)BitCount - 1 - bitIndex;
+			int i = dimensions.x * dimensions.y - 1 - bitIndex;
 			Vector2 offsetFromTopLeft = new(i % dimensions.x + 0.5f, -(i / dimensions.x + 0.5f));
 			Vector2 topLeft = StateDisplayPosition + new Vector2(-dimensions.x, dimensions.y) * StateGridSpacing / 2;
 			return topLeft + offsetFromTopLeft * StateGridSpacing;
@@ -145,7 +194,8 @@ namespace DLS.Game
 		{
 			get
 			{
-				int gridDst = BitCount == PinBitCount.Bit1 || (BitCount == PinBitCount.Bit4 && !IsTall) ? 6 : TallDevPinLength;
+				int numColumns = StateGridDimensions.x;
+				int gridDst = IsTall ? TallDevPinLength : numColumns <= 2 ? 6 : numColumns <= 4 ? 9 : 16;
 				if (IsTwoWay) gridDst += 2; // leave some space for the arrow
 				return HandlePosition + faceDir * (GridSize * gridDst);
 			}
@@ -194,10 +244,10 @@ namespace DLS.Game
 			return Maths.BoxesOverlap(selectionCentre, selectionSize, selfBounds.Centre, selfBounds.Size);
 		}
 
-		public int GetStateDecimalDisplayValue()
+		public long GetStateDecimalDisplayValue()
 		{
 			uint rawValue = PinState.GetBitStates(Pin.State);
-			int displayValue = (int)rawValue;
+			long displayValue = rawValue;
 
 			if (pinValueDisplayMode == PinValueDisplayMode.SignedDecimal)
 			{
@@ -211,6 +261,10 @@ namespace DLS.Game
 		public void AddToHash(ref ChipContentHash.Hasher hasher)
 		{
 			hasher.Add(Pin.Name);
+			hasher.Add(IsInputPin);
+			hasher.Add(IsTwoWay);
+			hasher.Add((int)BitCount);
+			hasher.Add(IsUnset);
 			if (IsInputPin) hasher.Add((int)Pin.Colour); // (colour of an output pin depends on the signal it receives)
 			hasher.Add((int)LayoutSide);
 			hasher.Add(LayoutSlot);
@@ -238,6 +292,7 @@ namespace DLS.Game
 			if (IsFlipped != desc.IsFlipped) Flip();
 			SetTall(desc.IsTall);
 			SetIsButton(desc.IsButton);
+			IsUnset = desc.IsUnset;
 			BitLabels = (string[])desc.BitLabels?.Clone();
 		}
 
@@ -255,7 +310,7 @@ namespace DLS.Game
 
 		public Bounds2D HandleBounds() => Bounds2D.CreateFromCentreAndSize(HandlePosition, GetHandleSize());
 
-		public float BoundsHeight() => IsTall ? TallDevPinRowHeight * (int)BitCount - 0.03f : StateGridSize.y;
+		public float BoundsHeight() => IsTall ? TallDevPinRowHeight * (int)BitCount - 0.03f : Mathf.Max(StateGridSize.y, SubChipInstance.PinHeightFromBitCount(BitCount));
 
 		public Vector2 GetHandleSize() => new(DevPinHandleWidth, BoundsHeight());
 
@@ -264,7 +319,7 @@ namespace DLS.Game
 			if (IsTwoWay && !Pin.IsPlayerSending)
 			{
 				// Start sending to a two-way pin
-				PinState.Set(ref Pin.PlayerInputState, (ushort)(1 << bitIndex), 0);
+				PinState.Set(ref Pin.PlayerInputState, 1u << bitIndex, 0);
 			}
 			else if (IsTwoWay && BitCount == PinBitCount.Bit1 && !PinState.FirstBitHigh(Pin.PlayerInputState))
 			{

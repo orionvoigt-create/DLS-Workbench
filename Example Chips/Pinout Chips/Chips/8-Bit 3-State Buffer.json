@@ -16,7 +16,7 @@
   },
   "InputPins":[
     {
-      "Name":"A",
+      "Name":"A",
       "ID":1759202713,
       "Position":{
         "x":-6.0,
@@ -29,7 +29,7 @@
       "SideSlot":-9
     },
     {
-      "Name":"A",
+      "Name":"A",
       "ID":1371439802,
       "Position":{
         "x":-6.0,
@@ -42,7 +42,7 @@
       "SideSlot":-7
     },
     {
-      "Name":"A",
+      "Name":"A",
       "ID":1604029386,
       "Position":{
         "x":-6.0,
@@ -55,7 +55,7 @@
       "SideSlot":-5
     },
     {
-      "Name":"A",
+      "Name":"A",
       "ID":535214085,
       "Position":{
         "x":-6.0,
@@ -68,7 +68,7 @@
       "SideSlot":-3
     },
     {
-      "Name":"A",
+      "Name":"A",
       "ID":569341087,
       "Position":{
         "x":-6.0,
@@ -81,7 +81,7 @@
       "SideSlot":-1
     },
     {
-      "Name":"A",
+      "Name":"A",
       "ID":1932061559,
       "Position":{
         "x":-6.0,
@@ -94,7 +94,7 @@
       "SideSlot":1
     },
     {
-      "Name":"A",
+      "Name":"A",
       "ID":2064142438,
       "Position":{
         "x":-6.0,
@@ -107,7 +107,7 @@
       "SideSlot":3
     },
     {
-      "Name":"A",
+      "Name":"A",
       "ID":924202401,
       "Position":{
         "x":-6.0,
@@ -135,7 +135,7 @@
   ],
   "OutputPins":[
     {
-      "Name":"Y",
+      "Name":"Y",
       "ID":937772666,
       "Position":{
         "x":6.0,
@@ -148,7 +148,7 @@
       "SideSlot":-9
     },
     {
-      "Name":"Y",
+      "Name":"Y",
       "ID":498533493,
       "Position":{
         "x":6.0,
@@ -161,7 +161,7 @@
       "SideSlot":-7
     },
     {
-      "Name":"Y",
+      "Name":"Y",
       "ID":577786025,
       "Position":{
         "x":6.0,
@@ -174,7 +174,7 @@
       "SideSlot":-5
     },
     {
-      "Name":"Y",
+      "Name":"Y",
       "ID":2061207587,
       "Position":{
         "x":6.0,
@@ -187,7 +187,7 @@
       "SideSlot":-3
     },
     {
-      "Name":"Y",
+      "Name":"Y",
       "ID":905326160,
       "Position":{
         "x":6.0,
@@ -200,7 +200,7 @@
       "SideSlot":-1
     },
     {
-      "Name":"Y",
+      "Name":"Y",
       "ID":1687217541,
       "Position":{
         "x":6.0,
@@ -213,7 +213,7 @@
       "SideSlot":1
     },
     {
-      "Name":"Y",
+      "Name":"Y",
       "ID":1267621206,
       "Position":{
         "x":6.0,
@@ -226,7 +226,7 @@
       "SideSlot":3
     },
     {
-      "Name":"Y",
+      "Name":"Y",
       "ID":754012457,
       "Position":{
         "x":6.0,
@@ -668,5 +668,5 @@
     }
   ],
   "Displays": null,
-  "Notes": "Sends A8-A1 to Y8-Y1 while OE is 1. While OE is 0 it lets go of the wires, so other chips can use them. Like a 74HC541, but OE is active high."
+  "Notes": "Sends A7-A0 to Y7-Y0 while OE is 1. While OE is 0 it lets go of the wires, so other chips can use them. Like a 74HC541, but OE is active high."
 }

@@ -17,11 +17,12 @@ namespace DLS.Game
 
 		// Pin may be attached to a chip or a devPin as its parent
 		public readonly IMoveable parent;
-		public uint State; // sim state
-		public uint PlayerInputState; // dev input pins only
+		public ulong State; // sim state
+		public ulong PlayerInputState; // dev input pins only
 		public PinColour Colour;
 		public PinColour? ReceivedColour; // colour of the signal on a two-way dev pin (null if there isn't anything connected to it)
 		public string Name;
+		public string ShortName; // printed on the chip in place of the actual name (null if there's enough space for that)
 		public bool IsMarkedUnused; // has the player marked this pin of a chip as intentionally not being connected to anything?
 
 		// Edge of the parent chip that this pin is on, and its offset from the centre of that edge
@@ -51,6 +52,8 @@ namespace DLS.Game
 
 		// What the player has written about this pin in the library (null if nothing)
 		public string Notes => Description.Notes;
+
+		public string PrintedName => ShortName ?? Name;
 
 		// The player can always control an input pin, but a two-way pin only when choosing to send something to it
 		public bool IsPlayerSending => !IsTwoWay || PinState.GetTristateFlags(PlayerInputState) == 0;
@@ -87,7 +90,7 @@ namespace DLS.Game
 
 		public Color GetStateCol(int bitIndex, bool hover = false, bool canUsePlayerState = true)
 		{
-			uint pinState = (IsSourcePin && canUsePlayerState && IsPlayerSending) ? PlayerInputState : State; // dev input pin uses player state (so it updates even when sim is paused)
+			ulong pinState = (IsSourcePin && canUsePlayerState && IsPlayerSending) ? PlayerInputState : State; // dev input pin uses player state (so it updates even when sim is paused)
 			uint state = PinState.GetBitTristatedValue(pinState, bitIndex);
 
 			if (state == PinState.LogicDisconnected) return DrawSettings.ActiveTheme.StateDisconnectedCol;

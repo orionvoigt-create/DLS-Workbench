@@ -2,16 +2,16 @@
 
 How to see what every pin and wire does, without having to remember it.
 
-## Names on IN-8 and OUT-8
+## Names on pins with several bits
 
-![IN-8 and OUT-8 showing the names of the pins they're connected to](images/names.png)
+![An input and an output with 8 bits, showing the names of the pins they're connected to](images/names.png)
 
-IN-4, IN-8, OUT-4, OUT-8 and the I/O versions have one row for each bit, with its name next to it. The name comes from the pin that the bit ends up at, even if it goes through a splitter first. Bits that aren't connected to a pin with a name only show their number.
+Inputs and outputs with more than one bit have a row for each bit, with its name next to it. The name comes from the pin that the bit ends up at, even if it goes through a splitter first. Bits that aren't connected to a pin with a name only show their number.
 
 - **To name a bit yourself**, right-click its row and choose the first entry, such as **Label bit 7**. Your own name always wins.
 - **For the small shape** without names, right-click the pin and choose **Small**. Its wires stay where they are.
 
-A new IN or OUT also takes the name of the first pin you connect it to. Once you've typed a name, it keeps that.
+A new input or output also takes the name of the first pin you connect it to. Once you've typed a name, it keeps that.
 
 ## Wires
 
