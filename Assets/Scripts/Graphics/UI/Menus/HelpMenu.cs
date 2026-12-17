@@ -132,7 +132,7 @@ namespace DLS.Graphics
 				new Line("Turquoise", "Unknown: it could be 0 or 1, so the game doesn't guess."),
 				Header("WHERE UNKNOWN SIGNALS COME FROM"),
 				new Line("No wire", "An input that isn't connected. Use ALWAYS 0 or ALWAYS 1."),
-				new Line("Two that disagree", "Two outputs on one wire, where one is on and one is off."),
+				new Line("Nothing drives it", "A chip reads a black wire, like one whose buffers are all off."),
 				new Line("Finding the cause", "Follow the turquoise wires back to where they start."),
 				Header("PREFERENCES"),
 				new Line("Unwired inputs", "COUNT AS 0 treats them as off, like older versions did."),

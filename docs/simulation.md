@@ -19,9 +19,11 @@ Real chips don't promise anything about an input that isn't connected, so the ga
 **Where do unknown signals come from?**
 
 - **An input has no wire.** Connect **ALWAYS 0** or **ALWAYS 1** if it's supposed to stay the same.
-- **Two outputs on one wire disagree**: one says 1 and the other one says 0.
+- **A chip reads a wire that nothing drives.** For example, all of the 3-STATE BUFFERs on a bus are off.
 
 Follow the turquoise wires back to where they start, and you've found the cause.
+
+If two outputs on one wire disagree, that's not unknown: it's up to chance which of them wins, so the wire can flicker between 0 and 1.
 
 If you'd like unwired inputs to be off, as in older versions: **Preferences > Unwired inputs > Count as 0**.
 
@@ -41,7 +43,7 @@ If you'd like unwired inputs to be off, as in older versions: **Preferences > Un
 
 Like in a real one, the contents are random when the circuit starts.
 
-In the library search you can type a size, like `ram 4k x 16`. If you'd like separate pins, right-click the RAM and choose **Unfold pins**.
+When you search for a part, you can type a size, like `ram 4kx16`. If you'd like separate pins, right-click the RAM and choose **Unfold pins**.
 
 ## HEX DISPLAY
 

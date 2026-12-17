@@ -2,13 +2,17 @@
 
 Everything that's different from the original [Digital Logic Sim](https://github.com/SebLague/Digital-Logic-Sim) 2.1.6, newest first.
 
+## 1.5.1 (17 December 2026)
+
+- The help and the guide were wrong about one thing: if two outputs on one wire disagree, the signal doesn't become unknown. It's up to chance which of them wins, as in older versions.
+
 ## 1.5.0 (17 December 2026)
 
 Everything here is explained in [How circuits run](docs/simulation.md). **Before you continue with your own chips:** inputs without a wire are now "unknown" instead of off. If a chip relied on that, connect ALWAYS 0 to those inputs, or choose **Count as 0** in the preferences.
 
 ### Simulation
 - **Much faster:** the game turns the whole circuit into one fast program before it runs. In a test on the same computer, the MPU Board went from 1.2 to about 2,800 clocks per second.
-- **Unknown signals:** an input without a wire is neither 0 nor 1, and neither is a wire with two outputs that disagree. They have their own colour, so that you can follow them back to the cause.
+- **Unknown signals:** an input without a wire is neither 0 nor 1, and neither is one whose wire isn't driven by anything. They have their own colour, so that you can follow them back to the cause.
 - **Same result every run**, if you want it: no more random start values and no random order of gates. It's in the preferences.
 
 ### New parts
