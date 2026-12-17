@@ -42,6 +42,14 @@ namespace DLS.Description
 		public string[] AllCustomChipNames;
 
 		public List<StarredItem> StarredList;
+
+		// All bars with starred items, if there are several (null otherwise). The items on the active bar are in StarredList.
+		[JsonProperty(NullValueHandling = NullValueHandling.Ignore)]
+		public List<StarredBar> StarredBars;
+
+		[JsonProperty(DefaultValueHandling = DefaultValueHandling.Ignore)]
+		public int ActiveStarredBar;
+
 		public List<ChipCollection> ChipCollections;
 
 		// Parts that have been placed recently (null if there are none)
@@ -96,6 +104,20 @@ namespace DLS.Description
 		{
 			if (IsCollection) return open ? bottomBar_collectionDisplayNameOpen : bottomBar_collectionDisplayNameClosed;
 			return Name;
+		}
+	}
+
+	public class StarredBar
+	{
+		public string Name;
+
+		[JsonProperty(NullValueHandling = NullValueHandling.Ignore)]
+		public List<StarredItem> Items; // (null if this is the active bar)
+
+		public StarredBar(string name, List<StarredItem> items)
+		{
+			Name = name;
+			Items = items;
 		}
 	}
 

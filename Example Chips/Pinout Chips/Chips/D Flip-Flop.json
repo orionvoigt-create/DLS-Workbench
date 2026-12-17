@@ -1,0 +1,184 @@
+{
+  "DLSVersion": "2.1.6",
+  "ModVersion": "1.6.0",
+  "Name": "D Flip-Flop",
+  "NameLocation": 0,
+  "PinLabels": 1,
+  "ChipType": 0,
+  "Size": {
+    "x": 2.23,
+    "y": 0.5
+  },
+  "Colour": {
+    "r": 0.25,
+    "g": 0.35,
+    "b": 0.5,
+    "a": 1
+  },
+  "InputPins":[
+    {
+      "Name":"D",
+      "ID":1353272526,
+      "Position":{
+        "x":-8.41667,
+        "y":2.23148
+      },
+      "BitCount":1,
+      "Colour":0,
+      "ValueDisplayMode":0,
+      "Side":0,
+      "SideSlot":0
+    },
+    {
+      "Name":"CLK",
+      "ID":1709428343,
+      "Position":{
+        "x":-8.41667,
+        "y":1.71648
+      },
+      "BitCount":1,
+      "Colour":0,
+      "ValueDisplayMode":0,
+      "Side":0,
+      "SideSlot":0
+    }
+  ],
+  "OutputPins":[
+    {
+      "Name":"Q",
+      "ID":722877524,
+      "Position":{
+        "x":7.87037,
+        "y":1.61111
+      },
+      "BitCount":1,
+      "Colour":0,
+      "ValueDisplayMode":0,
+      "Side":0,
+      "SideSlot":0
+    }
+  ],
+  "SubChips":[
+    {
+      "Name":"NOT",
+      "ID":180852165,
+      "Label":"",
+      "Position":{
+        "x":-4.61111,
+        "y":1.62037
+      },
+      "OutputPinColourInfo":[{"PinColour":0,"PinID":1365753871}],
+      "InternalData":null
+    },
+    {
+      "Name":"D Latch",
+      "ID":1028649131,
+      "Label":"",
+      "Position":{
+        "x":-1.32407,
+        "y":2.34259
+      },
+      "OutputPinColourInfo":[{"PinColour":0,"PinID":1050874927}],
+      "InternalData":null
+    },
+    {
+      "Name":"D Latch",
+      "ID":527136450,
+      "Label":"",
+      "Position":{
+        "x":3.01852,
+        "y":1.61111
+      },
+      "OutputPinColourInfo":[{"PinColour":0,"PinID":1050874927}],
+      "InternalData":null
+    }
+  ],
+  "Wires":[
+    {
+      "SourcePinAddress":{
+        "PinID":0,
+        "PinOwnerID":1353272526
+      },
+      "TargetPinAddress":{
+        "PinID":1340827181,
+        "PinOwnerID":1028649131
+      },
+      "ConnectionType":0,
+      "ConnectedWireIndex":-1,
+      "ConnectedWireSegmentIndex":-1,
+      "Points":[{"x":0.0,"y":0.0},{"x":-2.38889,"y":2.23148},{"x":-2.38889,"y":2.46296},{"x":0.0,"y":0.0}]
+    },
+    {
+      "SourcePinAddress":{
+        "PinID":0,
+        "PinOwnerID":1709428343
+      },
+      "TargetPinAddress":{
+        "PinID":1945745373,
+        "PinOwnerID":180852165
+      },
+      "ConnectionType":0,
+      "ConnectedWireIndex":-1,
+      "ConnectedWireSegmentIndex":-1,
+      "Points":[{"x":0.0,"y":0.0},{"x":0.0,"y":0.0}]
+    },
+    {
+      "SourcePinAddress":{
+        "PinID":1365753871,
+        "PinOwnerID":180852165
+      },
+      "TargetPinAddress":{
+        "PinID":544098326,
+        "PinOwnerID":1028649131
+      },
+      "ConnectionType":0,
+      "ConnectedWireIndex":-1,
+      "ConnectedWireSegmentIndex":-1,
+      "Points":[{"x":0.0,"y":0.0},{"x":-2.24074,"y":1.62037},{"x":-2.24074,"y":2.21759},{"x":0.0,"y":0.0}]
+    },
+    {
+      "SourcePinAddress":{
+        "PinID":1050874927,
+        "PinOwnerID":1028649131
+      },
+      "TargetPinAddress":{
+        "PinID":1340827181,
+        "PinOwnerID":527136450
+      },
+      "ConnectionType":0,
+      "ConnectedWireIndex":-1,
+      "ConnectedWireSegmentIndex":-1,
+      "Points":[{"x":0.0,"y":0.0},{"x":2.06482,"y":2.34259},{"x":2.06482,"y":1.74074},{"x":0.0,"y":0.0}]
+    },
+    {
+      "SourcePinAddress":{
+        "PinID":0,
+        "PinOwnerID":1709428343
+      },
+      "TargetPinAddress":{
+        "PinID":544098326,
+        "PinOwnerID":527136450
+      },
+      "ConnectionType":1,
+      "ConnectedWireIndex":1,
+      "ConnectedWireSegmentIndex":0,
+      "Points":[{"x":-5.2309,"y":1.62915},{"x":-5.23068,"y":1.18519},{"x":1.23148,"y":1.18519},{"x":1.23148,"y":1.49074},{"x":0.0,"y":0.0}]
+    },
+    {
+      "SourcePinAddress":{
+        "PinID":1050874927,
+        "PinOwnerID":527136450
+      },
+      "TargetPinAddress":{
+        "PinID":0,
+        "PinOwnerID":722877524
+      },
+      "ConnectionType":0,
+      "ConnectedWireIndex":-1,
+      "ConnectedWireSegmentIndex":-1,
+      "Points":[{"x":0.0,"y":0.0},{"x":0.0,"y":0.0}]
+    }
+  ],
+  "Displays":[],
+  "Notes": "Stores D when CLK turns on. Q stays the same until the next time."
+}

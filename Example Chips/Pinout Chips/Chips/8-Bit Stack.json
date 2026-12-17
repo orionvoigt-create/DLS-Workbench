@@ -1,6 +1,6 @@
 {
   "DLSVersion": "2.1.6",
-  "ModVersion": "1.5.0",
+  "ModVersion": "1.6.0",
   "Name": "8-Bit Stack",
   "NameLocation": 0,
   "PinLabels": 1,
@@ -10,8 +10,8 @@
     "y": 3.0
   },
   "Colour": {
-    "r": 0.45,
-    "g": 0.2,
+    "r": 0.25,
+    "g": 0.35,
     "b": 0.5,
     "a": 1
   },
@@ -283,18 +283,18 @@
       "ID":83033926,
       "Label":"",
       "Position":{
-        "x":-6.5,
+        "x":-6.625,
         "y":-1.9
       },
       "OutputPinColourInfo":[{"PinColour":0,"PinID":786850019}],
       "InternalData":null
     },
     {
-      "Name":"3-input XOR",
+      "Name":"3-Input XOR",
       "ID":1846316518,
       "Label":"",
       "Position":{
-        "x":-3.2,
+        "x":-3.575,
         "y":-0.875
       },
       "OutputPinColourInfo":[{"PinColour":0,"PinID":1601352}],
@@ -305,14 +305,14 @@
       "ID":370351625,
       "Label":"",
       "Position":{
-        "x":-3.2,
+        "x":-3.075,
         "y":-3.275
       },
       "OutputPinColourInfo":[{"PinColour":0,"PinID":1319303573}],
       "InternalData":null
     },
     {
-      "Name":"D FLIP-FLOP",
+      "Name":"D Flip-Flop",
       "ID":884243776,
       "Label":"NEXT 2",
       "Position":{
@@ -323,7 +323,7 @@
       "InternalData":null
     },
     {
-      "Name":"D FLIP-FLOP",
+      "Name":"D Flip-Flop",
       "ID":1812320667,
       "Label":"NEXT 1",
       "Position":{
@@ -334,7 +334,18 @@
       "InternalData":null
     },
     {
-      "Name":"D FLIP-FLOP",
+      "Name":"NOT",
+      "ID":526322857,
+      "Label":"",
+      "Position":{
+        "x":0.25,
+        "y":-5.2
+      },
+      "OutputPinColourInfo":[{"PinColour":0,"PinID":1365753871}],
+      "InternalData":null
+    },
+    {
+      "Name":"D Flip-Flop",
       "ID":124985029,
       "Label":"POINTER 2",
       "Position":{
@@ -345,7 +356,7 @@
       "InternalData":null
     },
     {
-      "Name":"D FLIP-FLOP",
+      "Name":"D Flip-Flop",
       "ID":696984406,
       "Label":"POINTER 1",
       "Position":{
@@ -357,46 +368,13 @@
     },
     {
       "Name":"NOT",
-      "ID":526322857,
-      "Label":"",
-      "Position":{
-        "x":0.5,
-        "y":-5.2
-      },
-      "OutputPinColourInfo":[{"PinColour":0,"PinID":1365753871}],
-      "InternalData":null
-    },
-    {
-      "Name":"2X 4-Bit Shift",
-      "ID":2129062238,
-      "Label":"",
-      "Position":{
-        "x":10.0,
-        "y":-2.0
-      },
-      "OutputPinColourInfo":[{"PinColour":0,"PinID":1215098973},{"PinColour":0,"PinID":898009159},{"PinColour":0,"PinID":1373598821},{"PinColour":0,"PinID":1990345203}],
-      "InternalData":null
-    },
-    {
-      "Name":"NOT",
       "ID":963127817,
       "Label":"",
       "Position":{
-        "x":9.4,
+        "x":9.15,
         "y":-0.35
       },
       "OutputPinColourInfo":[{"PinColour":0,"PinID":1365753871}],
-      "InternalData":null
-    },
-    {
-      "Name":"AND",
-      "ID":661326492,
-      "Label":"",
-      "Position":{
-        "x":11.3,
-        "y":0.275
-      },
-      "OutputPinColourInfo":[{"PinColour":0,"PinID":786850019}],
       "InternalData":null
     },
     {
@@ -410,6 +388,28 @@
       "OutputPinColourInfo":[{"PinColour":0,"PinID":0}],
       "InternalData":null,
       "IsMirrored":true
+    },
+    {
+      "Name":"4-Bit Selector",
+      "ID":2129062238,
+      "Label":"",
+      "Position":{
+        "x":10.0,
+        "y":-2.0
+      },
+      "OutputPinColourInfo":[{"PinColour":0,"PinID":1215098973},{"PinColour":0,"PinID":898009159},{"PinColour":0,"PinID":1373598821},{"PinColour":0,"PinID":1990345203}],
+      "InternalData":null
+    },
+    {
+      "Name":"AND",
+      "ID":661326492,
+      "Label":"",
+      "Position":{
+        "x":11.175,
+        "y":0.275
+      },
+      "OutputPinColourInfo":[{"PinColour":0,"PinID":786850019}],
+      "InternalData":null
     },
     {
       "Name":"RAM 4×4",
@@ -727,7 +727,7 @@
       "ConnectionType":1,
       "ConnectedWireIndex":19,
       "ConnectedWireSegmentIndex":0,
-      "Points":[{"x":-8.2,"y":-1.9},{"x":-8.2,"y":-3.025},{"x":0.0,"y":0.0}]
+      "Points":[{"x":-8.2,"y":-1.9},{"x":-8.2,"y":-3.15},{"x":0.0,"y":0.0}]
     },
     {
       "SourcePinAddress":{
@@ -741,7 +741,7 @@
       "ConnectionType":0,
       "ConnectedWireIndex":-1,
       "ConnectedWireSegmentIndex":-1,
-      "Points":[{"x":0.0,"y":0.0},{"x":-5.2,"y":-1.9},{"x":-5.2,"y":-1.125},{"x":0.0,"y":0.0}]
+      "Points":[{"x":0.0,"y":0.0},{"x":-5.25,"y":-1.9},{"x":-5.25,"y":-1.125},{"x":0.0,"y":0.0}]
     },
     {
       "SourcePinAddress":{
@@ -811,7 +811,7 @@
       "ConnectionType":1,
       "ConnectedWireIndex":22,
       "ConnectedWireSegmentIndex":0,
-      "Points":[{"x":-1.9,"y":-0.875},{"x":-1.9,"y":-2.5},{"x":0.0,"y":0.0}]
+      "Points":[{"x":-1.5,"y":-0.875},{"x":-1.5,"y":-2.5},{"x":0.0,"y":0.0}]
     },
     {
       "SourcePinAddress":{
@@ -895,7 +895,7 @@
       "ConnectionType":1,
       "ConnectedWireIndex":31,
       "ConnectedWireSegmentIndex":1,
-      "Points":[{"x":-4.4,"y":-4.2},{"x":-4.4,"y":-3.525},{"x":0.0,"y":0.0}]
+      "Points":[{"x":-4.0,"y":-4.2},{"x":-4.0,"y":-3.4},{"x":0.0,"y":0.0}]
     },
     {
       "SourcePinAddress":{
@@ -979,7 +979,7 @@
       "ConnectionType":0,
       "ConnectedWireIndex":-1,
       "ConnectedWireSegmentIndex":-1,
-      "Points":[{"x":0.0,"y":0.0},{"x":2.9,"y":-5.2},{"x":2.9,"y":-1.25},{"x":0.0,"y":0.0}]
+      "Points":[{"x":0.0,"y":0.0},{"x":2.0,"y":-5.2},{"x":2.0,"y":-1.25},{"x":0.0,"y":0.0}]
     },
     {
       "SourcePinAddress":{
@@ -993,7 +993,7 @@
       "ConnectionType":1,
       "ConnectedWireIndex":38,
       "ConnectedWireSegmentIndex":1,
-      "Points":[{"x":2.9,"y":-3.65},{"x":0.0,"y":0.0}]
+      "Points":[{"x":2.0,"y":-3.65},{"x":0.0,"y":0.0}]
     },
     {
       "SourcePinAddress":{
@@ -1105,7 +1105,7 @@
       "ConnectionType":0,
       "ConnectedWireIndex":-1,
       "ConnectedWireSegmentIndex":-1,
-      "Points":[{"x":0.0,"y":0.0},{"x":10.4,"y":-0.35},{"x":10.4,"y":0.15},{"x":0.0,"y":0.0}]
+      "Points":[{"x":0.0,"y":0.0},{"x":10.125,"y":-0.35},{"x":10.125,"y":0.15},{"x":0.0,"y":0.0}]
     },
     {
       "SourcePinAddress":{
@@ -1119,7 +1119,7 @@
       "ConnectionType":0,
       "ConnectedWireIndex":-1,
       "ConnectedWireSegmentIndex":-1,
-      "Points":[{"x":0.0,"y":0.0},{"x":13.4,"y":0.275},{"x":13.4,"y":2.275},{"x":0.0,"y":0.0}]
+      "Points":[{"x":0.0,"y":0.0},{"x":12.75,"y":0.275},{"x":12.75,"y":2.275},{"x":0.0,"y":0.0}]
     },
     {
       "SourcePinAddress":{
@@ -1132,8 +1132,8 @@
       },
       "ConnectionType":1,
       "ConnectedWireIndex":48,
-      "ConnectedWireSegmentIndex":1,
-      "Points":[{"x":13.4,"y":2.275},{"x":13.4,"y":5.775},{"x":0.0,"y":0.0}]
+      "ConnectedWireSegmentIndex":2,
+      "Points":[{"x":13.875,"y":2.275},{"x":13.875,"y":5.775},{"x":0.0,"y":0.0}]
     },
     {
       "SourcePinAddress":{

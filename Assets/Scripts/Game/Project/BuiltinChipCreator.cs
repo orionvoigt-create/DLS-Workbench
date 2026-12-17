@@ -10,6 +10,7 @@ namespace DLS.Game
 {
 	public static class BuiltinChipCreator
 	{
+		static readonly Color ChipCol_Memory = new(0.25f, 0.35f, 0.5f);
 		static readonly Color ChipCol_SplitMerge = new(0.1f, 0.1f, 0.1f); //new(0.8f, 0.8f, 0.8f);
 
 		// Names for the adjustable pin (the first one is used, unless the player has made a chip with that name)
@@ -79,7 +80,9 @@ namespace DLS.Game
 			PinDescription[] inputPins = { CreatePinDescription("A", 0), CreatePinDescription("B", 1) };
 			PinDescription[] outputPins = { CreatePinDescription("Y", 2) };
 
-			return CreateBuiltinChipDescription(ChipType.Nand, size, col, inputPins, outputPins, pinLabels: PinLabelMode.OnChip, canEnlarge: false);
+			ChipDescription desc = CreateBuiltinChipDescription(ChipType.Nand, size, col, inputPins, outputPins, pinLabels: PinLabelMode.OnChip, canEnlarge: false);
+			desc.Shape = ChipShape.Nand;
+			return desc;
 		}
 
 		static ChipDescription CreateBuzzer()
@@ -119,7 +122,7 @@ namespace DLS.Game
 		// Every bit has a pin of its own, and keeps it if the size is changed. They are folded into wide pins by default (see PinFolding).
 		static ChipDescription CreateRam(RamSize size)
 		{
-			Color col = new(0.5f, 0.27f, 0.2f);
+			Color col = ChipCol_Memory;
 			PinDescription[] inputPins = CreateNumberedPins("D", FirstDataPinID, size.BitCount).Concat(CreateNumberedPins("A", FirstAddressPinID, size.AddressBitCount, true)).Concat(new[]
 			{
 				CreatePinDescription("WE", 0),
@@ -155,7 +158,7 @@ namespace DLS.Game
 				CreatePinDescription("OUT A", 2, PinBitCount.Bit8)
 			};
 
-			Color col = new(0.25f, 0.35f, 0.5f);
+			Color col = ChipCol_Memory;
 			Vector2 size = new(GridSize * 12, SubChipInstance.MinChipHeightForPins(inputPins, outputPins));
 
 			return CreateBuiltinChipDescription(ChipType.Rom_256x16, size, col, inputPins, outputPins, pinLabels: PinLabelMode.OnChip);

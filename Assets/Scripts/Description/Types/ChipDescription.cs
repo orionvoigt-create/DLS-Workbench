@@ -21,6 +21,11 @@ namespace DLS.Description
 		public NameDisplayLocation NameLocation;
 		public PinLabelMode PinLabels;
 		public ChipType ChipType;
+
+		// Gates can be drawn as a symbol instead of as a box
+		[JsonProperty(DefaultValueHandling = DefaultValueHandling.Ignore)]
+		public ChipShape Shape;
+
 		public Vector2 Size;
 		public Color Colour;
 		public PinDescription[] InputPins;
@@ -51,6 +56,19 @@ namespace DLS.Description
 		}
 
 		public static bool NameMatch(string a, string b) => string.Equals(a, b, NameComparison);
+	}
+
+	public enum ChipShape
+	{
+		Box,
+		And,
+		Nand,
+		Or,
+		Nor,
+		Xor,
+		Xnor,
+		Not,
+		Buffer
 	}
 
 	public enum NameDisplayLocation

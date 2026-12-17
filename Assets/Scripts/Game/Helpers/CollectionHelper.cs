@@ -80,30 +80,6 @@ namespace DLS.Game
 			return path;
 		}
 
-		public static bool CanMoveAmongSiblings(List<ChipCollection> collections, ChipCollection collection, int direction) => FindSiblingIndex(collections, collection, direction) != -1;
-
-		// Swap places with the previous (direction = -1) or next (direction = 1) collection that has the same parent
-		public static void MoveAmongSiblings(List<ChipCollection> collections, ChipCollection collection, int direction)
-		{
-			int index = collections.IndexOf(collection);
-			int siblingIndex = FindSiblingIndex(collections, collection, direction);
-			if (siblingIndex == -1) return;
-
-			(collections[index], collections[siblingIndex]) = (collections[siblingIndex], collections[index]);
-		}
-
-		static int FindSiblingIndex(List<ChipCollection> collections, ChipCollection collection, int direction)
-		{
-			ChipCollection parent = GetParent(collections, collection);
-
-			for (int i = collections.IndexOf(collection) + direction; i >= 0 && i < collections.Count; i += direction)
-			{
-				if (GetParent(collections, collections[i]) == parent) return i;
-			}
-
-			return -1;
-		}
-
 		// Make sure that every collection can be reached from the top level (in case save file was edited by hand, for example)
 		public static void RepairHierarchy(List<ChipCollection> collections)
 		{

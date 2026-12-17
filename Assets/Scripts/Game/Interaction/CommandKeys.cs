@@ -38,7 +38,8 @@ namespace DLS.Game
 		ResetCamera,
 		ToggleGrid,
 		ToggleMinimap,
-		TogglePinNames
+		TogglePinNames,
+		NextBar
 	}
 
 	// Keeps track of which keys belong to which command
@@ -76,7 +77,8 @@ namespace DLS.Game
 			{ Command.ResetCamera, Ctrl(KeyCode.R) },
 			{ Command.ToggleGrid, Ctrl(KeyCode.G) },
 			{ Command.ToggleMinimap, Single(KeyCode.M) },
-			{ Command.TogglePinNames, Single(KeyCode.Tab) }
+			{ Command.TogglePinNames, Single(KeyCode.Tab) },
+			{ Command.NextBar, Single(KeyCode.B) }
 		};
 
 		public static readonly Command[] AllCommands = defaultKeys.Keys.ToArray();

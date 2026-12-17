@@ -250,8 +250,8 @@ namespace DLS.Game
 		// ---- Size ----
 
 		// Names are only printed on the chip once at least one of its pins has been named. Otherwise, they'd just take up space to say 'IN' and 'OUT'.
-		// (except for built-in chips)
-		public static bool ShouldPrintPinNames(ChipDescription desc) => desc.PinLabels switch
+		// (except for built-in chips). There's no space for them on the symbol of a gate.
+		public static bool ShouldPrintPinNames(ChipDescription desc) => desc.Shape == ChipShape.Box && desc.PinLabels switch
 		{
 			PinLabelMode.OnChipNumbered => true,
 			PinLabelMode.OnChip => desc.ChipType != ChipType.Custom || desc.InputPins.Any(p => IsNamed(p, GetDefaultName(true, p.IsTwoWay))) || desc.OutputPins.Any(p => IsNamed(p, DefaultOutputPinName)),
@@ -321,6 +321,8 @@ namespace DLS.Game
 
 		public static Vector2 CalculateMinChipSize(ChipDescription desc)
 		{
+			if (desc.Shape != ChipShape.Box) return CalculateMinSymbolSize(desc);
+
 			if (!ShouldPrintPinNames(desc) && !HasCustomLayout(desc))
 			{
 				return SubChipInstance.CalculateMinChipSize(GetDescriptions(PinSide.Left), GetDescriptions(PinSide.Right), desc.Name);
@@ -351,13 +353,29 @@ namespace DLS.Game
 				width = Mathf.Max(width, (numCellsHorizontal + CornerCellCount(insets.Left) + CornerCellCount(insets.Right)) * GridSize);
 			}
 
-			// Round up such that pins will align with the grid
+			return RoundUpToGrid(width, height);
+		}
+
+		// Round up such that pins will align with the grid
+		static Vector2 RoundUpToGrid(float width, float height)
+		{
 			const float widthOffset = ChipOutlineWidth - 2 * SubChipPinInset;
 			const float epsilon = 0.001f;
 			width = Mathf.CeilToInt((width + widthOffset) / (GridSize * 2) - epsilon) * GridSize * 2 - widthOffset;
 			height = Mathf.CeilToInt(height / GridSize - epsilon) * GridSize;
 
 			return new Vector2(width, height);
+		}
+
+		static Vector2 CalculateMinSymbolSize(ChipDescription desc)
+		{
+			bool hasSinglePins = desc.InputPins.Length <= 1 && desc.OutputPins.Length <= 1;
+			int numCells = Mathf.Max(hasSinglePins ? 3 : 4, Mathf.Max(CountCellsOnEdge(desc, PinSide.Left), CountCellsOnEdge(desc, PinSide.Right)));
+			int numCellsHorizontal = Mathf.Max(CountCellsOnEdge(desc, PinSide.Top), CountCellsOnEdge(desc, PinSide.Bottom));
+
+			float height = numCells * GridSize;
+			float width = Mathf.Max(GateSymbol.CalculateWidth(desc.Shape, height), (numCellsHorizontal + 2) * GridSize);
+			return RoundUpToGrid(width, height);
 		}
 
 		static int CountCellsOnEdge(ChipDescription desc, PinSide side)

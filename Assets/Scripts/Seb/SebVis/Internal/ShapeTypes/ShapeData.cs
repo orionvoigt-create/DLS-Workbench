@@ -68,7 +68,8 @@ namespace Seb.Vis.Internal
 
 		public static ShapeData CreateDiamond(Vector2 centre, Vector2 size, Color col, Vector2 maskMin, Vector2 maskMax) => new(ShapeType.Diamond, centre, size, 0, col, maskMin, maskMax);
 
-		public static ShapeData CreateTriangle(Vector2 a, Vector2 b, Vector2 c, Color col) => new(ShapeType.Triangle, a, b, PackFloats(c.x, c.y), col);
+		// Note: the last point is stored with less precision, and so it's relative to the first one (otherwise, triangles that are far away from the origin would get distorted)
+		public static ShapeData CreateTriangle(Vector2 a, Vector2 b, Vector2 c, Color col) => new(ShapeType.Triangle, a, b, PackFloats(c.x - a.x, c.y - a.y), col);
 
 		static float PackFloats(float a, float b)
 		{

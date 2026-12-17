@@ -1,11 +1,11 @@
-# 8-bit MPU
+# 8-Bit MPU
 
 A small working processor, made from the example chips. Every instruction takes one clock. It has a two-way data bus, so it can work with memory and other chips around it.
 
-![The 8-bit MPU running a program](images/mpu.png)
+![The 8-Bit MPU running a program](images/mpu.png)
 
 ## Running a program
-1. Open **8-bit MPU**, right-click the ROM and choose **EDIT**.
+1. Open **8-Bit MPU**, right-click the ROM and choose **EDIT**.
 2. Set the display to **HEX** and type one instruction per row, or use **PASTE ALL**. In any other display, codes like `2405` are read as normal numbers. Since version 1.1.4, **PASTE ALL** switches to HEX by itself if any row has a letter in it.
 3. With RESET off, turn CLK on and off once. Then turn RESET on, and keep turning CLK on and off.
 
@@ -60,14 +60,14 @@ If nothing answers at an address, the number that's loaded is [unknown](simulati
 ## Pins
 | Pin | Direction | What it does |
 |---|---|---|
-| CLK | in | One instruction each time it goes on and off |
 | RESET | in | Low: start again at row 0 on the next clock |
-| A7 to A0 | out | The address: the last two digits of the instruction, or R2 |
-| D7 to D0 | two-way | The data. Nobody is sending unless RD or WR is low. |
+| CLK | in | One instruction each time it goes on and off |
 | WR | out | Low while the MPU sends R1 to the data pins |
 | RD | out | Low while the MPU reads the data pins |
+| D7 to D0 | two-way | The data. Nobody is sending unless RD or WR is low. |
+| A7 to A0 | out | The address: the last two digits of the instruction, or R2 |
 
-RESET, WR and RD are active low, so they have a bar over their name on the chip.
+RESET, WR and RD are active low, so they have a bar over their name on the chip. Inputs are on the left, and everything else is on the right. On the board, D7 to D0 are [folded](wide-pins.md) into one wide pin.
 
 ## Connecting other chips
 ![The MPU with a register and a display on its data bus](images/mpu-bus.png)
@@ -98,7 +98,7 @@ To make it faster, drag the speed at the top to the right. The MPU needs about 1
 | `20` | Output display (write) |
 | `40` | INPUT (read) |
 
-To run another program, change the ROM inside **8-bit MPU**, save it, and open the board again.
+To run another program, change the ROM inside **8-Bit MPU**, save it, and open the board again.
 
 ```
 2400
@@ -112,7 +112,7 @@ To run another program, change the ROM inside **8-bit MPU**, save it, and open t
 ```
 
 ## More programs for the MPU Board
-Copy a program and use **PASTE ALL** in the ROM inside **8-bit MPU**. Check that the display says **HEX** before you click **CONFIRM**. Then save the chip, and open the board again.
+Copy a program and use **PASTE ALL** in the ROM inside **8-Bit MPU**. Check that the display says **HEX** before you click **CONFIRM**. Then save the chip, and open the board again.
 
 ### Add up a list
 Puts 5, 10, 20 and 30 in the RAM at `10` to `13`. Then it adds them up in a loop, with the address in R2. The display shows `41`, which is 65.

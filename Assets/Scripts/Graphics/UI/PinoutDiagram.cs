@@ -28,7 +28,7 @@ namespace DLS.Graphics
 		public PinoutDiagram(ChipDescription chipDescription)
 		{
 			// Always display pin names and numbers, regardless of how the chip looks when it's placed.
-			// The exception is chips with displays, since these would cover up the names. If such a chip doesn't have names printed on it already, draw them on the outside instead.
+			// The exception is chips with displays (since these would cover up the names) and symbols. If such a chip doesn't have names printed on it already, draw them on the outside instead.
 			ChipDescription desc = Saver.CloneChipDescription(chipDescription);
 			if (!desc.HasDisplay()) desc.PinLabels = PinLabelMode.OnChipNumbered;
 
@@ -74,7 +74,7 @@ namespace DLS.Graphics
 
 				if (hasOutsideLabels)
 				{
-					foreach (PinInstance pin in chip.AllPins) DevSceneDrawer.DrawPinLabel(pin);
+					foreach (PinInstance pin in chip.AllPins) DevSceneDrawer.DrawPinTag(pin);
 				}
 			}
 
@@ -106,12 +106,7 @@ namespace DLS.Graphics
 
 			foreach (PinInstance pin in chip.AllPins)
 			{
-				if (string.IsNullOrWhiteSpace(pin.Name)) continue;
-
-				float labelLength = Draw.CalculateTextBoundsSize(pin.Name, FontSizePinLabel, FontBold).x + LabelBackgroundPadding.x + PinRadius + 0.1f;
-				Vector2 labelEnd = pin.GetWorldPos() + pin.ForwardDir * labelLength;
-				Vector2 halfThickness = Vector2.one * FontSizePinLabel;
-				bounds = Bounds2D.Grow(bounds, new Bounds2D(labelEnd - halfThickness, labelEnd + halfThickness));
+				bounds = Bounds2D.Grow(bounds, DevSceneDrawer.GetPinTagBounds(pin));
 			}
 
 			return bounds;

@@ -43,6 +43,7 @@ namespace DLS.SaveSystem
 				Name = hasSavedDesc ? descOld.Name : string.Empty,
 				NameLocation = hasSavedDesc ? descOld.NameLocation : NameDisplayLocation.Centre,
 				PinLabels = hasSavedDesc ? descOld.PinLabels : PinLabelMode.OnChip,
+				Shape = hasSavedDesc ? descOld.Shape : ChipShape.Box,
 				InputPins = OrderPins(chip.GetInputPins()).Select(CreatePinDescription).ToArray(),
 				OutputPins = OrderPins(chip.GetOutputPins()).Select(CreatePinDescription).ToArray()
 			};

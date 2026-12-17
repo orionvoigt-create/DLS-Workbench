@@ -41,12 +41,7 @@ namespace DLS.SaveSystem
 			ProjectDescription desc = Serializer.DeserializeProjectDescription(File.ReadAllText(path));
 			desc.ProjectName = projectName; // Enforce name = directory name (in case player modifies manually -- operations like deleting projects rely on this)
 
-			for (int i = 0; i < desc.StarredList.Count; i++)
-			{
-				StarredItem starred = desc.StarredList[i];
-				starred.CacheDisplayStrings();
-				desc.StarredList[i] = starred;
-			}
+			StarredBars.PrepareAfterLoading(ref desc);
 
 			string pinName = BuiltinChipCreator.GetPinName(desc.AllCustomChipNames);
 			BuiltinCollectionCreator.MergePins(desc, pinName);

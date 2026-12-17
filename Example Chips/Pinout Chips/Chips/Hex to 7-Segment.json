@@ -1,5 +1,6 @@
 {
   "DLSVersion": "2.1.6",
+  "ModVersion": "1.6.0",
   "Name": "Hex to 7-Segment",
   "NameLocation": 0,
   "PinLabels": 1,
@@ -9,9 +10,9 @@
     "y": 1.75
   },
   "Colour": {
-    "r": 0.75,
-    "g": 0.35,
-    "b": 0.2,
+    "r": 0.1,
+    "g": 0.1,
+    "b": 0.1,
     "a": 1
   },
   "InputPins":[
@@ -167,7 +168,7 @@
       "ID":1381936818,
       "Label":"",
       "Position":{
-        "x":-12.2,
+        "x":-12.45,
         "y":6.25
       },
       "OutputPinColourInfo":[{"PinColour":0,"PinID":1365753871}],
@@ -178,7 +179,7 @@
       "ID":764608045,
       "Label":"",
       "Position":{
-        "x":-12.2,
+        "x":-12.45,
         "y":3.75
       },
       "OutputPinColourInfo":[{"PinColour":0,"PinID":1365753871}],
@@ -189,7 +190,7 @@
       "ID":1822320346,
       "Label":"",
       "Position":{
-        "x":-12.2,
+        "x":-12.45,
         "y":1.25
       },
       "OutputPinColourInfo":[{"PinColour":0,"PinID":1365753871}],
@@ -200,172 +201,172 @@
       "ID":862770892,
       "Label":"",
       "Position":{
-        "x":-12.2,
+        "x":-12.45,
         "y":-1.25
       },
       "OutputPinColourInfo":[{"PinColour":0,"PinID":1365753871}],
       "InternalData":null
     },
     {
-      "Name":"4-input AND",
+      "Name":"4-Input AND",
       "ID":747317635,
       "Label":"",
       "Position":{
-        "x":-5.2,
+        "x":-5.45,
         "y":8.75
       },
       "OutputPinColourInfo":[{"PinColour":0,"PinID":526079706}],
       "InternalData":null
     },
     {
-      "Name":"4-input AND",
+      "Name":"4-Input AND",
       "ID":1978967943,
       "Label":"",
       "Position":{
-        "x":-5.2,
+        "x":-5.45,
         "y":7.5
       },
       "OutputPinColourInfo":[{"PinColour":0,"PinID":526079706}],
       "InternalData":null
     },
     {
-      "Name":"4-input AND",
+      "Name":"4-Input AND",
       "ID":1085513071,
       "Label":"",
       "Position":{
-        "x":-5.2,
+        "x":-5.45,
         "y":6.25
       },
       "OutputPinColourInfo":[{"PinColour":0,"PinID":526079706}],
       "InternalData":null
     },
     {
-      "Name":"4-input AND",
+      "Name":"4-Input AND",
       "ID":1670316089,
       "Label":"",
       "Position":{
-        "x":-5.2,
+        "x":-5.45,
         "y":5.0
       },
       "OutputPinColourInfo":[{"PinColour":0,"PinID":526079706}],
       "InternalData":null
     },
     {
-      "Name":"4-input AND",
+      "Name":"4-Input AND",
       "ID":1266152972,
       "Label":"",
       "Position":{
-        "x":-5.2,
+        "x":-5.45,
         "y":3.75
       },
       "OutputPinColourInfo":[{"PinColour":0,"PinID":526079706}],
       "InternalData":null
     },
     {
-      "Name":"4-input AND",
+      "Name":"4-Input AND",
       "ID":730320499,
       "Label":"",
       "Position":{
-        "x":-5.2,
+        "x":-5.45,
         "y":2.5
       },
       "OutputPinColourInfo":[{"PinColour":0,"PinID":526079706}],
       "InternalData":null
     },
     {
-      "Name":"4-input AND",
+      "Name":"4-Input AND",
       "ID":548277481,
       "Label":"",
       "Position":{
-        "x":-5.2,
+        "x":-5.45,
         "y":1.25
       },
       "OutputPinColourInfo":[{"PinColour":0,"PinID":526079706}],
       "InternalData":null
     },
     {
-      "Name":"4-input AND",
+      "Name":"4-Input AND",
       "ID":262213296,
       "Label":"",
       "Position":{
-        "x":-5.2,
+        "x":-5.45,
         "y":0.0
       },
       "OutputPinColourInfo":[{"PinColour":0,"PinID":526079706}],
       "InternalData":null
     },
     {
-      "Name":"4-input AND",
+      "Name":"4-Input AND",
       "ID":1132516088,
       "Label":"",
       "Position":{
-        "x":-5.2,
+        "x":-5.45,
         "y":-1.25
       },
       "OutputPinColourInfo":[{"PinColour":0,"PinID":526079706}],
       "InternalData":null
     },
     {
-      "Name":"4-input AND",
+      "Name":"4-Input AND",
       "ID":1428207602,
       "Label":"",
       "Position":{
-        "x":-5.2,
+        "x":-5.45,
         "y":-2.5
       },
       "OutputPinColourInfo":[{"PinColour":0,"PinID":526079706}],
       "InternalData":null
     },
     {
-      "Name":"4-input AND",
+      "Name":"4-Input AND",
       "ID":1622818812,
       "Label":"",
       "Position":{
-        "x":-5.2,
+        "x":-5.45,
         "y":-3.75
       },
       "OutputPinColourInfo":[{"PinColour":0,"PinID":526079706}],
       "InternalData":null
     },
     {
-      "Name":"4-input AND",
+      "Name":"4-Input AND",
       "ID":42745859,
       "Label":"",
       "Position":{
-        "x":-5.2,
+        "x":-5.45,
         "y":-5.0
       },
       "OutputPinColourInfo":[{"PinColour":0,"PinID":526079706}],
       "InternalData":null
     },
     {
-      "Name":"4-input AND",
+      "Name":"4-Input AND",
       "ID":826823573,
       "Label":"",
       "Position":{
-        "x":-5.2,
+        "x":-5.45,
         "y":-6.25
       },
       "OutputPinColourInfo":[{"PinColour":0,"PinID":526079706}],
       "InternalData":null
     },
     {
-      "Name":"4-input AND",
+      "Name":"4-Input AND",
       "ID":530900215,
       "Label":"",
       "Position":{
-        "x":-5.2,
+        "x":-5.45,
         "y":-7.5
       },
       "OutputPinColourInfo":[{"PinColour":0,"PinID":526079706}],
       "InternalData":null
     },
     {
-      "Name":"4-input AND",
+      "Name":"4-Input AND",
       "ID":1050993719,
       "Label":"",
       "Position":{
-        "x":-5.2,
+        "x":-5.45,
         "y":-8.75
       },
       "OutputPinColourInfo":[{"PinColour":0,"PinID":526079706}],
@@ -394,47 +395,25 @@
       "InternalData":null
     },
     {
-      "Name":"NOR",
-      "ID":949908311,
-      "Label":"",
-      "Position":{
-        "x":5.6,
-        "y":7.5
-      },
-      "OutputPinColourInfo":[{"PinColour":0,"PinID":593019789}],
-      "InternalData":null
-    },
-    {
-      "Name":"3-input OR",
+      "Name":"3-Input OR",
       "ID":1858293754,
       "Label":"",
       "Position":{
-        "x":2.6,
+        "x":2.1,
         "y":5.625
       },
       "OutputPinColourInfo":[{"PinColour":0,"PinID":1889404233}],
       "InternalData":null
     },
     {
-      "Name":"3-input OR",
+      "Name":"3-Input OR",
       "ID":2143836703,
       "Label":"",
       "Position":{
-        "x":2.6,
+        "x":2.1,
         "y":4.375
       },
       "OutputPinColourInfo":[{"PinColour":0,"PinID":1889404233}],
-      "InternalData":null
-    },
-    {
-      "Name":"NOR",
-      "ID":1031359088,
-      "Label":"",
-      "Position":{
-        "x":5.6,
-        "y":5.0
-      },
-      "OutputPinColourInfo":[{"PinColour":0,"PinID":593019789}],
       "InternalData":null
     },
     {
@@ -460,22 +439,11 @@
       "InternalData":null
     },
     {
-      "Name":"NOR",
-      "ID":1742252310,
-      "Label":"",
-      "Position":{
-        "x":5.6,
-        "y":2.5
-      },
-      "OutputPinColourInfo":[{"PinColour":0,"PinID":593019789}],
-      "InternalData":null
-    },
-    {
-      "Name":"3-input OR",
+      "Name":"3-Input OR",
       "ID":570667650,
       "Label":"",
       "Position":{
-        "x":2.6,
+        "x":2.1,
         "y":0.625
       },
       "OutputPinColourInfo":[{"PinColour":0,"PinID":1889404233}],
@@ -493,55 +461,33 @@
       "InternalData":null
     },
     {
-      "Name":"NOR",
-      "ID":2043304321,
-      "Label":"",
-      "Position":{
-        "x":5.6,
-        "y":0.0
-      },
-      "OutputPinColourInfo":[{"PinColour":0,"PinID":593019789}],
-      "InternalData":null
-    },
-    {
-      "Name":"3-input OR",
+      "Name":"3-Input OR",
       "ID":1613037133,
       "Label":"",
       "Position":{
-        "x":2.6,
+        "x":2.1,
         "y":-1.875
       },
       "OutputPinColourInfo":[{"PinColour":0,"PinID":1889404233}],
       "InternalData":null
     },
     {
-      "Name":"3-input OR",
+      "Name":"3-Input OR",
       "ID":1523545274,
       "Label":"",
       "Position":{
-        "x":2.6,
+        "x":2.1,
         "y":-3.125
       },
       "OutputPinColourInfo":[{"PinColour":0,"PinID":1889404233}],
       "InternalData":null
     },
     {
-      "Name":"NOR",
-      "ID":229400207,
-      "Label":"",
-      "Position":{
-        "x":5.6,
-        "y":-2.5
-      },
-      "OutputPinColourInfo":[{"PinColour":0,"PinID":593019789}],
-      "InternalData":null
-    },
-    {
-      "Name":"3-input OR",
+      "Name":"3-Input OR",
       "ID":1245425473,
       "Label":"",
       "Position":{
-        "x":2.6,
+        "x":2.1,
         "y":-4.375
       },
       "OutputPinColourInfo":[{"PinColour":0,"PinID":1889404233}],
@@ -556,17 +502,6 @@
         "y":-5.625
       },
       "OutputPinColourInfo":[{"PinColour":0,"PinID":938386907}],
-      "InternalData":null
-    },
-    {
-      "Name":"NOR",
-      "ID":1150095876,
-      "Label":"",
-      "Position":{
-        "x":5.6,
-        "y":-5.0
-      },
-      "OutputPinColourInfo":[{"PinColour":0,"PinID":593019789}],
       "InternalData":null
     },
     {
@@ -593,10 +528,76 @@
     },
     {
       "Name":"NOR",
+      "ID":949908311,
+      "Label":"",
+      "Position":{
+        "x":5.475,
+        "y":7.5
+      },
+      "OutputPinColourInfo":[{"PinColour":0,"PinID":593019789}],
+      "InternalData":null
+    },
+    {
+      "Name":"NOR",
+      "ID":1031359088,
+      "Label":"",
+      "Position":{
+        "x":5.475,
+        "y":5.0
+      },
+      "OutputPinColourInfo":[{"PinColour":0,"PinID":593019789}],
+      "InternalData":null
+    },
+    {
+      "Name":"NOR",
+      "ID":1742252310,
+      "Label":"",
+      "Position":{
+        "x":5.475,
+        "y":2.5
+      },
+      "OutputPinColourInfo":[{"PinColour":0,"PinID":593019789}],
+      "InternalData":null
+    },
+    {
+      "Name":"NOR",
+      "ID":2043304321,
+      "Label":"",
+      "Position":{
+        "x":5.475,
+        "y":0.0
+      },
+      "OutputPinColourInfo":[{"PinColour":0,"PinID":593019789}],
+      "InternalData":null
+    },
+    {
+      "Name":"NOR",
+      "ID":229400207,
+      "Label":"",
+      "Position":{
+        "x":5.475,
+        "y":-2.5
+      },
+      "OutputPinColourInfo":[{"PinColour":0,"PinID":593019789}],
+      "InternalData":null
+    },
+    {
+      "Name":"NOR",
+      "ID":1150095876,
+      "Label":"",
+      "Position":{
+        "x":5.475,
+        "y":-5.0
+      },
+      "OutputPinColourInfo":[{"PinColour":0,"PinID":593019789}],
+      "InternalData":null
+    },
+    {
+      "Name":"NOR",
       "ID":1995572679,
       "Label":"",
       "Position":{
-        "x":5.6,
+        "x":5.475,
         "y":-7.5
       },
       "OutputPinColourInfo":[{"PinColour":0,"PinID":593019789}],
@@ -714,7 +715,7 @@
       "ConnectionType":0,
       "ConnectedWireIndex":-1,
       "ConnectedWireSegmentIndex":-1,
-      "Points":[{"x":0.0,"y":0.0},{"x":-9.9,"y":6.25},{"x":-9.9,"y":9.125},{"x":0.0,"y":0.0}]
+      "Points":[{"x":0.0,"y":0.0},{"x":-10.0,"y":6.25},{"x":-10.0,"y":9.125},{"x":0.0,"y":0.0}]
     },
     {
       "SourcePinAddress":{
@@ -727,8 +728,8 @@
       },
       "ConnectionType":1,
       "ConnectedWireIndex":7,
-      "ConnectedWireSegmentIndex":1,
-      "Points":[{"x":-9.9,"y":7.875},{"x":0.0,"y":0.0}]
+      "ConnectedWireSegmentIndex":2,
+      "Points":[{"x":-6.625,"y":9.125},{"x":-6.625,"y":7.875},{"x":0.0,"y":0.0}]
     },
     {
       "SourcePinAddress":{
@@ -742,7 +743,7 @@
       "ConnectionType":1,
       "ConnectedWireIndex":7,
       "ConnectedWireSegmentIndex":1,
-      "Points":[{"x":-9.9,"y":6.625},{"x":0.0,"y":0.0}]
+      "Points":[{"x":-10.0,"y":6.625},{"x":0.0,"y":0.0}]
     },
     {
       "SourcePinAddress":{
@@ -756,7 +757,7 @@
       "ConnectionType":1,
       "ConnectedWireIndex":7,
       "ConnectedWireSegmentIndex":0,
-      "Points":[{"x":-9.9,"y":6.25},{"x":-9.9,"y":0.375},{"x":0.0,"y":0.0}]
+      "Points":[{"x":-10.0,"y":6.25},{"x":-10.0,"y":0.375},{"x":0.0,"y":0.0}]
     },
     {
       "SourcePinAddress":{
@@ -769,8 +770,8 @@
       },
       "ConnectionType":1,
       "ConnectedWireIndex":10,
-      "ConnectedWireSegmentIndex":0,
-      "Points":[{"x":-9.9,"y":1.625},{"x":0.0,"y":0.0}]
+      "ConnectedWireSegmentIndex":1,
+      "Points":[{"x":-6.625,"y":0.375},{"x":-6.625,"y":1.625},{"x":0.0,"y":0.0}]
     },
     {
       "SourcePinAddress":{
@@ -784,7 +785,7 @@
       "ConnectionType":1,
       "ConnectedWireIndex":10,
       "ConnectedWireSegmentIndex":0,
-      "Points":[{"x":-9.9,"y":2.875},{"x":0.0,"y":0.0}]
+      "Points":[{"x":-10.0,"y":2.875},{"x":0.0,"y":0.0}]
     },
     {
       "SourcePinAddress":{
@@ -798,7 +799,7 @@
       "ConnectionType":1,
       "ConnectedWireIndex":10,
       "ConnectedWireSegmentIndex":0,
-      "Points":[{"x":-9.9,"y":4.125},{"x":0.0,"y":0.0}]
+      "Points":[{"x":-10.0,"y":4.125},{"x":0.0,"y":0.0}]
     },
     {
       "SourcePinAddress":{
@@ -812,7 +813,7 @@
       "ConnectionType":1,
       "ConnectedWireIndex":10,
       "ConnectedWireSegmentIndex":0,
-      "Points":[{"x":-9.9,"y":5.375},{"x":0.0,"y":0.0}]
+      "Points":[{"x":-10.0,"y":5.375},{"x":0.0,"y":0.0}]
     },
     {
       "SourcePinAddress":{
@@ -938,7 +939,7 @@
       "ConnectionType":0,
       "ConnectedWireIndex":-1,
       "ConnectedWireSegmentIndex":-1,
-      "Points":[{"x":0.0,"y":0.0},{"x":-8.9,"y":3.75},{"x":-8.9,"y":8.875},{"x":0.0,"y":0.0}]
+      "Points":[{"x":0.0,"y":0.0},{"x":-10.625,"y":3.75},{"x":-10.625,"y":8.875},{"x":0.0,"y":0.0}]
     },
     {
       "SourcePinAddress":{
@@ -951,8 +952,8 @@
       },
       "ConnectionType":1,
       "ConnectedWireIndex":23,
-      "ConnectedWireSegmentIndex":1,
-      "Points":[{"x":-8.9,"y":7.625},{"x":0.0,"y":0.0}]
+      "ConnectedWireSegmentIndex":2,
+      "Points":[{"x":-7.125,"y":8.875},{"x":-7.125,"y":7.625},{"x":0.0,"y":0.0}]
     },
     {
       "SourcePinAddress":{
@@ -965,8 +966,8 @@
       },
       "ConnectionType":1,
       "ConnectedWireIndex":23,
-      "ConnectedWireSegmentIndex":1,
-      "Points":[{"x":-8.9,"y":6.375},{"x":0.0,"y":0.0}]
+      "ConnectedWireSegmentIndex":2,
+      "Points":[{"x":-8.125,"y":8.875},{"x":-8.125,"y":6.375},{"x":0.0,"y":0.0}]
     },
     {
       "SourcePinAddress":{
@@ -980,7 +981,7 @@
       "ConnectionType":1,
       "ConnectedWireIndex":23,
       "ConnectedWireSegmentIndex":1,
-      "Points":[{"x":-8.9,"y":5.125},{"x":0.0,"y":0.0}]
+      "Points":[{"x":-10.625,"y":5.125},{"x":0.0,"y":0.0}]
     },
     {
       "SourcePinAddress":{
@@ -994,7 +995,7 @@
       "ConnectionType":1,
       "ConnectedWireIndex":23,
       "ConnectedWireSegmentIndex":0,
-      "Points":[{"x":-8.9,"y":3.75},{"x":-8.9,"y":-3.625},{"x":0.0,"y":0.0}]
+      "Points":[{"x":-10.625,"y":3.75},{"x":-10.625,"y":-3.625},{"x":0.0,"y":0.0}]
     },
     {
       "SourcePinAddress":{
@@ -1007,8 +1008,8 @@
       },
       "ConnectionType":1,
       "ConnectedWireIndex":27,
-      "ConnectedWireSegmentIndex":0,
-      "Points":[{"x":-8.9,"y":-2.375},{"x":0.0,"y":0.0}]
+      "ConnectedWireSegmentIndex":1,
+      "Points":[{"x":-6.625,"y":-3.625},{"x":-6.625,"y":-2.375},{"x":0.0,"y":0.0}]
     },
     {
       "SourcePinAddress":{
@@ -1021,8 +1022,8 @@
       },
       "ConnectionType":1,
       "ConnectedWireIndex":27,
-      "ConnectedWireSegmentIndex":0,
-      "Points":[{"x":-8.9,"y":-1.125},{"x":0.0,"y":0.0}]
+      "ConnectedWireSegmentIndex":1,
+      "Points":[{"x":-6.625,"y":-3.625},{"x":-6.625,"y":-1.125},{"x":0.0,"y":0.0}]
     },
     {
       "SourcePinAddress":{
@@ -1148,7 +1149,7 @@
       "ConnectionType":0,
       "ConnectedWireIndex":-1,
       "ConnectedWireSegmentIndex":-1,
-      "Points":[{"x":0.0,"y":0.0},{"x":-7.9,"y":1.25},{"x":-7.9,"y":8.625},{"x":0.0,"y":0.0}]
+      "Points":[{"x":0.0,"y":0.0},{"x":-10.875,"y":1.25},{"x":-10.875,"y":8.625},{"x":0.0,"y":0.0}]
     },
     {
       "SourcePinAddress":{
@@ -1161,8 +1162,8 @@
       },
       "ConnectionType":1,
       "ConnectedWireIndex":38,
-      "ConnectedWireSegmentIndex":1,
-      "Points":[{"x":-7.9,"y":7.375},{"x":0.0,"y":0.0}]
+      "ConnectedWireSegmentIndex":2,
+      "Points":[{"x":-7.375,"y":8.625},{"x":-7.375,"y":7.375},{"x":0.0,"y":0.0}]
     },
     {
       "SourcePinAddress":{
@@ -1176,7 +1177,7 @@
       "ConnectionType":1,
       "ConnectedWireIndex":38,
       "ConnectedWireSegmentIndex":1,
-      "Points":[{"x":-7.9,"y":3.625},{"x":0.0,"y":0.0}]
+      "Points":[{"x":-10.875,"y":3.625},{"x":0.0,"y":0.0}]
     },
     {
       "SourcePinAddress":{
@@ -1190,7 +1191,7 @@
       "ConnectionType":1,
       "ConnectedWireIndex":38,
       "ConnectedWireSegmentIndex":1,
-      "Points":[{"x":-7.9,"y":2.375},{"x":0.0,"y":0.0}]
+      "Points":[{"x":-10.875,"y":2.375},{"x":0.0,"y":0.0}]
     },
     {
       "SourcePinAddress":{
@@ -1204,7 +1205,7 @@
       "ConnectionType":1,
       "ConnectedWireIndex":38,
       "ConnectedWireSegmentIndex":0,
-      "Points":[{"x":-7.9,"y":1.25},{"x":-7.9,"y":-6.375},{"x":0.0,"y":0.0}]
+      "Points":[{"x":-10.875,"y":1.25},{"x":-10.875,"y":-6.375},{"x":0.0,"y":0.0}]
     },
     {
       "SourcePinAddress":{
@@ -1217,8 +1218,8 @@
       },
       "ConnectionType":1,
       "ConnectedWireIndex":42,
-      "ConnectedWireSegmentIndex":0,
-      "Points":[{"x":-7.9,"y":-5.125},{"x":0.0,"y":0.0}]
+      "ConnectedWireSegmentIndex":1,
+      "Points":[{"x":-6.625,"y":-6.375},{"x":-6.625,"y":-5.125},{"x":0.0,"y":0.0}]
     },
     {
       "SourcePinAddress":{
@@ -1232,7 +1233,7 @@
       "ConnectionType":1,
       "ConnectedWireIndex":42,
       "ConnectedWireSegmentIndex":0,
-      "Points":[{"x":-7.9,"y":-1.375},{"x":0.0,"y":0.0}]
+      "Points":[{"x":-10.875,"y":-1.5},{"x":-7.125,"y":-1.5},{"x":-7.125,"y":-1.375},{"x":0.0,"y":0.0}]
     },
     {
       "SourcePinAddress":{
@@ -1358,7 +1359,7 @@
       "ConnectionType":0,
       "ConnectedWireIndex":-1,
       "ConnectedWireSegmentIndex":-1,
-      "Points":[{"x":0.0,"y":0.0},{"x":-6.9,"y":-1.25},{"x":-6.9,"y":8.375},{"x":0.0,"y":0.0}]
+      "Points":[{"x":0.0,"y":0.0},{"x":-11.125,"y":-1.25},{"x":-11.125,"y":8.375},{"x":0.0,"y":0.0}]
     },
     {
       "SourcePinAddress":{
@@ -1371,8 +1372,8 @@
       },
       "ConnectionType":1,
       "ConnectedWireIndex":53,
-      "ConnectedWireSegmentIndex":1,
-      "Points":[{"x":-6.9,"y":5.875},{"x":0.0,"y":0.0}]
+      "ConnectedWireSegmentIndex":2,
+      "Points":[{"x":-7.625,"y":8.375},{"x":-7.625,"y":5.875},{"x":0.0,"y":0.0}]
     },
     {
       "SourcePinAddress":{
@@ -1386,7 +1387,7 @@
       "ConnectionType":1,
       "ConnectedWireIndex":53,
       "ConnectedWireSegmentIndex":1,
-      "Points":[{"x":-6.9,"y":3.375},{"x":0.0,"y":0.0}]
+      "Points":[{"x":-11.125,"y":3.375},{"x":0.0,"y":0.0}]
     },
     {
       "SourcePinAddress":{
@@ -1400,7 +1401,7 @@
       "ConnectionType":1,
       "ConnectedWireIndex":53,
       "ConnectedWireSegmentIndex":1,
-      "Points":[{"x":-6.9,"y":0.875},{"x":0.0,"y":0.0}]
+      "Points":[{"x":-11.125,"y":0.875},{"x":0.0,"y":0.0}]
     },
     {
       "SourcePinAddress":{
@@ -1414,7 +1415,7 @@
       "ConnectionType":1,
       "ConnectedWireIndex":53,
       "ConnectedWireSegmentIndex":0,
-      "Points":[{"x":-6.9,"y":-1.25},{"x":-6.9,"y":-7.875},{"x":0.0,"y":0.0}]
+      "Points":[{"x":-11.125,"y":-1.25},{"x":-11.125,"y":-7.875},{"x":0.0,"y":0.0}]
     },
     {
       "SourcePinAddress":{
@@ -1428,7 +1429,7 @@
       "ConnectionType":1,
       "ConnectedWireIndex":57,
       "ConnectedWireSegmentIndex":0,
-      "Points":[{"x":-6.9,"y":-5.375},{"x":0.0,"y":0.0}]
+      "Points":[{"x":-11.125,"y":-5.375},{"x":0.0,"y":0.0}]
     },
     {
       "SourcePinAddress":{
@@ -1442,7 +1443,7 @@
       "ConnectionType":1,
       "ConnectedWireIndex":57,
       "ConnectedWireSegmentIndex":0,
-      "Points":[{"x":-6.9,"y":-2.875},{"x":0.0,"y":0.0}]
+      "Points":[{"x":-11.125,"y":-2.875},{"x":0.0,"y":0.0}]
     },
     {
       "SourcePinAddress":{
@@ -1526,7 +1527,7 @@
       "ConnectionType":0,
       "ConnectedWireIndex":-1,
       "ConnectedWireSegmentIndex":-1,
-      "Points":[{"x":0.0,"y":0.0},{"x":-3.4,"y":7.5},{"x":-3.4,"y":8.25},{"x":0.0,"y":0.0}]
+      "Points":[{"x":0.0,"y":0.0},{"x":-2.75,"y":7.5},{"x":-2.75,"y":8.25},{"x":0.0,"y":0.0}]
     },
     {
       "SourcePinAddress":{
@@ -1540,7 +1541,7 @@
       "ConnectionType":1,
       "ConnectedWireIndex":65,
       "ConnectedWireSegmentIndex":0,
-      "Points":[{"x":-3.4,"y":7.5},{"x":-3.4,"y":-7.0},{"x":0.0,"y":0.0}]
+      "Points":[{"x":-3.375,"y":7.5},{"x":-3.375,"y":-7.0},{"x":0.0,"y":0.0}]
     },
     {
       "SourcePinAddress":{
@@ -1553,8 +1554,8 @@
       },
       "ConnectionType":1,
       "ConnectedWireIndex":66,
-      "ConnectedWireSegmentIndex":0,
-      "Points":[{"x":-3.4,"y":-4.125},{"x":0.0,"y":0.0}]
+      "ConnectedWireSegmentIndex":1,
+      "Points":[{"x":1.125,"y":-7.0},{"x":1.125,"y":-4.125},{"x":0.0,"y":0.0}]
     },
     {
       "SourcePinAddress":{
@@ -1568,7 +1569,7 @@
       "ConnectionType":1,
       "ConnectedWireIndex":66,
       "ConnectedWireSegmentIndex":0,
-      "Points":[{"x":-3.4,"y":-1.625},{"x":0.0,"y":0.0}]
+      "Points":[{"x":-3.375,"y":-1.625},{"x":0.0,"y":0.0}]
     },
     {
       "SourcePinAddress":{
@@ -1582,7 +1583,7 @@
       "ConnectionType":1,
       "ConnectedWireIndex":66,
       "ConnectedWireSegmentIndex":0,
-      "Points":[{"x":-3.4,"y":0.875},{"x":0.0,"y":0.0}]
+      "Points":[{"x":-3.375,"y":0.875},{"x":0.0,"y":0.0}]
     },
     {
       "SourcePinAddress":{
@@ -1637,8 +1638,8 @@
       },
       "ConnectionType":1,
       "ConnectedWireIndex":72,
-      "ConnectedWireSegmentIndex":1,
-      "Points":[{"x":-2.8,"y":-1.875},{"x":0.0,"y":0.0}]
+      "ConnectedWireSegmentIndex":2,
+      "Points":[{"x":0.875,"y":-4.625},{"x":0.875,"y":-1.875},{"x":0.0,"y":0.0}]
     },
     {
       "SourcePinAddress":{
@@ -1666,7 +1667,7 @@
       "ConnectionType":1,
       "ConnectedWireIndex":74,
       "ConnectedWireSegmentIndex":0,
-      "Points":[{"x":-2.5,"y":3.75},{"x":-2.5,"y":-2.125},{"x":0.0,"y":0.0}]
+      "Points":[{"x":-2.5,"y":3.75},{"x":-1.25,"y":3.75},{"x":-1.25,"y":-1.0},{"x":1.125,"y":-1.0},{"x":1.125,"y":-2.125},{"x":0.0,"y":0.0}]
     },
     {
       "SourcePinAddress":{
@@ -1679,8 +1680,8 @@
       },
       "ConnectionType":1,
       "ConnectedWireIndex":75,
-      "ConnectedWireSegmentIndex":0,
-      "Points":[{"x":-2.5,"y":0.625},{"x":0.0,"y":0.0}]
+      "ConnectedWireSegmentIndex":2,
+      "Points":[{"x":1.125,"y":-1.0},{"x":1.125,"y":0.625},{"x":0.0,"y":0.0}]
     },
     {
       "SourcePinAddress":{
@@ -1694,7 +1695,7 @@
       "ConnectionType":0,
       "ConnectedWireIndex":-1,
       "ConnectedWireSegmentIndex":-1,
-      "Points":[{"x":0.0,"y":0.0},{"x":-2.2,"y":2.5},{"x":-2.2,"y":5.875},{"x":0.0,"y":0.0}]
+      "Points":[{"x":0.0,"y":0.0},{"x":-2.25,"y":2.5},{"x":-2.25,"y":5.875},{"x":0.0,"y":0.0}]
     },
     {
       "SourcePinAddress":{
@@ -1708,7 +1709,7 @@
       "ConnectionType":1,
       "ConnectedWireIndex":77,
       "ConnectedWireSegmentIndex":0,
-      "Points":[{"x":-2.2,"y":2.5},{"x":-2.2,"y":-2.875},{"x":0.0,"y":0.0}]
+      "Points":[{"x":-2.25,"y":2.5},{"x":-2.25,"y":-2.875},{"x":0.0,"y":0.0}]
     },
     {
       "SourcePinAddress":{
@@ -1722,7 +1723,7 @@
       "ConnectionType":0,
       "ConnectedWireIndex":-1,
       "ConnectedWireSegmentIndex":-1,
-      "Points":[{"x":0.0,"y":0.0},{"x":-1.9,"y":1.25},{"x":-1.9,"y":5.625},{"x":0.0,"y":0.0}]
+      "Points":[{"x":0.0,"y":0.0},{"x":-2.0,"y":1.25},{"x":-2.0,"y":5.625},{"x":0.0,"y":0.0}]
     },
     {
       "SourcePinAddress":{
@@ -1736,7 +1737,7 @@
       "ConnectionType":0,
       "ConnectedWireIndex":-1,
       "ConnectedWireSegmentIndex":-1,
-      "Points":[{"x":0.0,"y":0.0},{"x":-1.6,"y":0.0},{"x":-1.6,"y":0.375},{"x":0.0,"y":0.0}]
+      "Points":[{"x":0.0,"y":0.0},{"x":-2.5,"y":0.0},{"x":-2.5,"y":0.375},{"x":0.0,"y":0.0}]
     },
     {
       "SourcePinAddress":{
@@ -1749,8 +1750,8 @@
       },
       "ConnectionType":1,
       "ConnectedWireIndex":80,
-      "ConnectedWireSegmentIndex":0,
-      "Points":[{"x":-1.6,"y":0.0},{"x":-1.6,"y":-8.0},{"x":0.0,"y":0.0}]
+      "ConnectedWireSegmentIndex":2,
+      "Points":[{"x":0.75,"y":0.375},{"x":0.75,"y":-8.0},{"x":0.0,"y":0.0}]
     },
     {
       "SourcePinAddress":{
@@ -1764,7 +1765,7 @@
       "ConnectionType":1,
       "ConnectedWireIndex":81,
       "ConnectedWireSegmentIndex":0,
-      "Points":[{"x":-1.6,"y":-5.5},{"x":0.0,"y":0.0}]
+      "Points":[{"x":0.75,"y":-5.5},{"x":0.0,"y":0.0}]
     },
     {
       "SourcePinAddress":{
@@ -1778,7 +1779,7 @@
       "ConnectionType":1,
       "ConnectedWireIndex":81,
       "ConnectedWireSegmentIndex":0,
-      "Points":[{"x":-1.6,"y":-3.125},{"x":0.0,"y":0.0}]
+      "Points":[{"x":0.75,"y":-3.125},{"x":0.0,"y":0.0}]
     },
     {
       "SourcePinAddress":{
@@ -1792,7 +1793,7 @@
       "ConnectionType":0,
       "ConnectedWireIndex":-1,
       "ConnectedWireSegmentIndex":-1,
-      "Points":[{"x":0.0,"y":0.0},{"x":-1.3,"y":-1.25},{"x":-1.3,"y":-3.375},{"x":0.0,"y":0.0}]
+      "Points":[{"x":0.0,"y":0.0},{"x":-2.5,"y":-1.25},{"x":-2.5,"y":-3.375},{"x":0.0,"y":0.0}]
     },
     {
       "SourcePinAddress":{
@@ -1806,7 +1807,7 @@
       "ConnectionType":0,
       "ConnectedWireIndex":-1,
       "ConnectedWireSegmentIndex":-1,
-      "Points":[{"x":0.0,"y":0.0},{"x":-1.0,"y":-2.5},{"x":-1.0,"y":-0.5},{"x":0.0,"y":0.0}]
+      "Points":[{"x":0.0,"y":0.0},{"x":-4.0,"y":-2.5},{"x":-4.0,"y":-0.5},{"x":0.0,"y":0.0}]
     },
     {
       "SourcePinAddress":{
@@ -1875,7 +1876,7 @@
       },
       "ConnectionType":1,
       "ConnectedWireIndex":88,
-      "ConnectedWireSegmentIndex":0,
+      "ConnectedWireSegmentIndex":1,
       "Points":[{"x":-0.4,"y":-5.0},{"x":-0.4,"y":-8.25},{"x":0.0,"y":0.0}]
     },
     {
@@ -2030,7 +2031,7 @@
       "ConnectionType":0,
       "ConnectedWireIndex":-1,
       "ConnectedWireSegmentIndex":-1,
-      "Points":[{"x":0.0,"y":0.0},{"x":4.6,"y":5.625},{"x":4.6,"y":5.125},{"x":0.0,"y":0.0}]
+      "Points":[{"x":0.0,"y":0.0},{"x":3.875,"y":5.625},{"x":3.875,"y":5.125},{"x":0.0,"y":0.0}]
     },
     {
       "SourcePinAddress":{
@@ -2044,7 +2045,7 @@
       "ConnectionType":0,
       "ConnectedWireIndex":-1,
       "ConnectedWireSegmentIndex":-1,
-      "Points":[{"x":0.0,"y":0.0},{"x":4.6,"y":4.375},{"x":4.6,"y":4.875},{"x":0.0,"y":0.0}]
+      "Points":[{"x":0.0,"y":0.0},{"x":3.875,"y":4.375},{"x":3.875,"y":4.875},{"x":0.0,"y":0.0}]
     },
     {
       "SourcePinAddress":{
@@ -2114,7 +2115,7 @@
       "ConnectionType":0,
       "ConnectedWireIndex":-1,
       "ConnectedWireSegmentIndex":-1,
-      "Points":[{"x":0.0,"y":0.0},{"x":4.6,"y":0.625},{"x":4.6,"y":0.125},{"x":0.0,"y":0.0}]
+      "Points":[{"x":0.0,"y":0.0},{"x":3.875,"y":0.625},{"x":3.875,"y":0.125},{"x":0.0,"y":0.0}]
     },
     {
       "SourcePinAddress":{
@@ -2156,7 +2157,7 @@
       "ConnectionType":0,
       "ConnectedWireIndex":-1,
       "ConnectedWireSegmentIndex":-1,
-      "Points":[{"x":0.0,"y":0.0},{"x":4.6,"y":-1.875},{"x":4.6,"y":-2.375},{"x":0.0,"y":0.0}]
+      "Points":[{"x":0.0,"y":0.0},{"x":3.875,"y":-1.875},{"x":3.875,"y":-2.375},{"x":0.0,"y":0.0}]
     },
     {
       "SourcePinAddress":{
@@ -2170,7 +2171,7 @@
       "ConnectionType":0,
       "ConnectedWireIndex":-1,
       "ConnectedWireSegmentIndex":-1,
-      "Points":[{"x":0.0,"y":0.0},{"x":4.6,"y":-3.125},{"x":4.6,"y":-2.625},{"x":0.0,"y":0.0}]
+      "Points":[{"x":0.0,"y":0.0},{"x":3.875,"y":-3.125},{"x":3.875,"y":-2.625},{"x":0.0,"y":0.0}]
     },
     {
       "SourcePinAddress":{
@@ -2198,7 +2199,7 @@
       "ConnectionType":0,
       "ConnectedWireIndex":-1,
       "ConnectedWireSegmentIndex":-1,
-      "Points":[{"x":0.0,"y":0.0},{"x":4.6,"y":-4.375},{"x":4.6,"y":-4.875},{"x":0.0,"y":0.0}]
+      "Points":[{"x":0.0,"y":0.0},{"x":3.875,"y":-4.375},{"x":3.875,"y":-4.875},{"x":0.0,"y":0.0}]
     },
     {
       "SourcePinAddress":{

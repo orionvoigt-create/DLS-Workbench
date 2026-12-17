@@ -3,7 +3,7 @@
   "DLSVersion_LastSaved": "2.1.6",
   "DLSVersion_EarliestCompatible": "2.0.0",
   "CreationTime": "2026-09-13T12:17:56.847-05:00",
-  "LastSaveTime": "2026-12-15T11:36:42.425-06:00",
+  "LastSaveTime": "2026-12-17T09:43:35.506-06:00",
   "Prefs_MainPinNamesDisplayMode": 2,
   "Prefs_MainPinLabelsDisplayMode": 0,
   "Prefs_ChipPinNamesDisplayMode": 2,
@@ -13,39 +13,43 @@
   "Prefs_SimPaused": false,
   "Prefs_SimTargetStepsPerSecond": 1000,
   "Prefs_SimStepsPerClockTick": 250,
-  "AllCustomChipNames": [
+  "Prefs_HideWireValues": false,
+  "Prefs_HideWireInfo": false,
+  "Prefs_PlainWireCrossings": false,
+  "Prefs_HideSpeedBar": false,
+  "AllCustomChipNames":[
     "AND",
     "NOT",
     "OR",
     "XOR",
-    "ADDER",
+    "1-Bit Adder",
     "4-Bit Adder",
-    "ALU",
+    "4-Bit ALU",
     "NOR",
-    "D LATCH",
-    "D FLIP-FLOP",
-    "1-BIT REGISTER",
-    "4-BIT REGISTER",
+    "D Latch",
+    "D Flip-Flop",
+    "1-Bit Register",
+    "4-Bit Register",
     "8-Bit Adder",
     "8-Bit Register",
-    "4-Bit, 2 Output Shift",
-    "1-Bit, 2 Output Shift",
-    "2X 4-Bit Shift",
-    "8-Bit, 2 Output Shift",
-    "2X 8-Bit Shift",
-    "3-input NAND",
-    "7474 D Flip-flop",
-    "4-input AND",
-    "3-input OR",
+    "4-Bit Distributor",
+    "1-Bit Distributor",
+    "4-Bit Selector",
+    "8-Bit Distributor",
+    "8-Bit Selector",
+    "3-Input NAND",
+    "7474 D Flip-Flop",
+    "4-Input AND",
+    "3-Input OR",
     "XNOR",
-    "3-input XOR",
-    "4-bit binary counter",
-    "JK-FF",
-    "3-input AND",
-    "5-input AND",
-    "1-to-7-Counter",
-    "8-bit MPU",
-    "8-bit binary counter",
+    "3-Input XOR",
+    "4-Bit Counter",
+    "JK Flip-Flop",
+    "3-Input AND",
+    "5-Input AND",
+    "1-to-7 Counter",
+    "8-Bit MPU",
+    "8-Bit Counter",
     "3-to-8 Decoder",
     "Hex to 7-Segment",
     "11-Bit Program Counter",
@@ -54,290 +58,194 @@
     "2-Digit Hex Display",
     "8-Bit 3-State Buffer",
     "MPU Board",
-    "8-Bit Stack"
+    "8-Bit Stack",
+    "4-Input OR",
+    "4-Input XOR",
+    "4-Input NAND",
+    "3-Input NOR",
+    "4-Input NOR",
+    "3-Input XNOR",
+    "4-Input XNOR",
+    "1-Bit Selector",
+    "8-Bit Shifter"
   ],
-  "StarredList": [
+  "StarredList":[
     {
-      "Name": "IN/OUT",
-      "IsCollection": true
+      "Name":"In/Out",
+      "IsCollection":true
     },
     {
-      "Name": "OTHER",
-      "IsCollection": true
+      "Name":"Gates",
+      "IsCollection":true
     },
     {
-      "Name": "Adders",
-      "IsCollection": true
+      "Name":"Math",
+      "IsCollection":true
     },
     {
-      "Name": "Registers",
-      "IsCollection": true
+      "Name":"Selectors and Decoders",
+      "IsCollection":true
     },
     {
-      "Name": "RAM",
-      "IsCollection": true
+      "Name":"Counters",
+      "IsCollection":true
     },
     {
-      "Name": "Shifters",
-      "IsCollection": true
+      "Name":"Memory",
+      "IsCollection":true
     },
     {
-      "Name": "AND",
-      "IsCollection": true
+      "Name":"Wiring",
+      "IsCollection":true
     },
     {
-      "Name": "XOR",
-      "IsCollection": true
-    },
-    {
-      "Name": "OR",
-      "IsCollection": true
-    },
-    {
-      "Name": "NOT",
-      "IsCollection": false
-    },
-    {
-      "Name": "8-bit MPU",
-      "IsCollection": false
+      "Name":"Displays",
+      "IsCollection":true
     }
   ],
-  "ChipCollections": [
+  "StarredBars":[
     {
-      "Chips": [
-        "CLOCK",
-        "PULSE",
-        "KEY",
-        "3-STATE BUFFER",
-        "NOT"
-      ],
-      "IsToggledOpen": false,
-      "Name": "BASIC",
-      "Parent": "OTHER"
+      "Name":"Main"
     },
     {
-      "Chips": [
-        "PIN",
-        "BUTTON"
-      ],
-      "IsToggledOpen": false,
-      "Name": "IN/OUT"
+      "Name":"Gates",
+      "Items":[{"Name":"NAND","IsCollection":false},{"Name":"NOT","IsCollection":false},{"Name":"AND","IsCollection":false},{"Name":"OR","IsCollection":false},{"Name":"NOR","IsCollection":false},{"Name":"XOR","IsCollection":false},{"Name":"XNOR","IsCollection":false},{"Name":"3-Input AND","IsCollection":false},{"Name":"3-Input OR","IsCollection":false},{"Name":"3-Input NAND","IsCollection":false},{"Name":"3-Input NOR","IsCollection":false}]
     },
     {
-      "Chips": [
-        "1-4BIT",
-        "1-8BIT",
-        "4-8BIT",
-        "4-1BIT",
-        "8-4BIT",
-        "8-1BIT"
-      ],
-      "IsToggledOpen": false,
-      "Name": "MERGE/SPLIT",
-      "Parent": "OTHER"
+      "Name":"Memory",
+      "Items":[{"Name":"D Latch","IsCollection":false},{"Name":"D Flip-Flop","IsCollection":false},{"Name":"4-Bit Register","IsCollection":false},{"Name":"8-Bit Register","IsCollection":false},{"Name":"8-Bit Stack","IsCollection":false},{"Name":"RAM 256×8","IsCollection":false},{"Name":"ROM 256×16","IsCollection":false}]
     },
     {
-      "Chips": [
-        "BUS-1",
-        "BUS-4",
-        "BUS-8",
-        "8-Bit 3-State Buffer"
-      ],
-      "IsToggledOpen": false,
-      "Name": "BUS",
-      "Parent": "OTHER"
-    },
-    {
-      "Chips": [
-        "7-SEGMENT",
-        "DOT DISPLAY",
-        "RGB DISPLAY",
-        "LED",
-        "2-Digit Hex Display",
-        "HEX DISPLAY"
-      ],
-      "IsToggledOpen": false,
-      "Name": "DISPLAY",
-      "Parent": "OTHER"
-    },
-    {
-      "Chips": [
-        "ROM 256×16"
-      ],
-      "IsToggledOpen": false,
-      "Name": "MEMORY",
-      "Parent": "OTHER"
-    },
-    {
-      "Chips": [
-        "BUZZER",
-        "ALU",
-        "D LATCH",
-        "8-bit MPU",
-        "1-Bit ALU",
-        "8-Bit ALU",
-        "MPU Board"
-      ],
-      "IsToggledOpen": false,
-      "Name": "OTHER"
-    },
-    {
-      "Chips": [
-        "ADDER",
-        "4-BIT ADDER",
-        "8-Bit Adder"
-      ],
-      "IsToggledOpen": false,
-      "Name": "Adders"
-    },
-    {
-      "Chips": [
-        "1-BIT REGISTER",
-        "4-BIT REGISTER",
-        "8-Bit Register"
-      ],
-      "IsToggledOpen": false,
-      "Name": "Registers"
-    },
-    {
-      "Chips": [
-        "RAM 256×8",
-        "8-Bit Stack"
-      ],
-      "IsToggledOpen": false,
-      "Name": "RAM"
-    },
-    {
-      "Chips": [
-        "1-Bit, 2 Output Shift",
-        "4-Bit, 2 Output Shift",
-        "8-Bit, 2 Output Shift",
-        "2X 4-Bit Shift",
-        "2X 8-Bit Shift"
-      ],
-      "IsToggledOpen": false,
-      "Name": "Shifters"
-    },
-    {
-      "Chips": [
-        "NAND",
-        "AND",
-        "ALWAYS 1",
-        "ALWAYS 0"
-      ],
-      "IsToggledOpen": false,
-      "Name": "AND"
-    },
-    {
-      "Chips": [
-        "NOR",
-        "OR"
-      ],
-      "IsToggledOpen": false,
-      "Name": "OR"
-    },
-    {
-      "Chips": [
-        "XNOR",
-        "XOR"
-      ],
-      "IsToggledOpen": false,
-      "Name": "XOR"
-    },
-    {
-      "Chips": [
-        "3-input NAND"
-      ],
-      "IsToggledOpen": false,
-      "Name": "Multi Input NAND",
-      "Parent": "AND"
-    },
-    {
-      "Chips": [
-        "5-input AND",
-        "4-input AND",
-        "3-input AND"
-      ],
-      "IsToggledOpen": false,
-      "Name": "Multi Input AND",
-      "Parent": "AND"
-    },
-    {
-      "Chips": [],
-      "IsToggledOpen": false,
-      "Name": "Multi Input NOR",
-      "Parent": "OR"
-    },
-    {
-      "Chips": [
-        "3-input OR"
-      ],
-      "IsToggledOpen": false,
-      "Name": "Multi Input OR",
-      "Parent": "OR"
-    },
-    {
-      "Chips": [],
-      "IsToggledOpen": false,
-      "Name": "Multi Input XNOR",
-      "Parent": "XOR"
-    },
-    {
-      "Chips": [
-        "3-input XOR"
-      ],
-      "IsToggledOpen": false,
-      "Name": "Multi Input XOR",
-      "Parent": "XOR"
-    },
-    {
-      "Chips": [
-        "7474 D Flip-flop",
-        "D FLIP-FLOP",
-        "JK-FF"
-      ],
-      "IsToggledOpen": false,
-      "Name": "Flip Flops",
-      "Parent": "OTHER"
-    },
-    {
-      "Chips": [
-        "8-bit binary counter",
-        "4-bit binary counter",
-        "1-to-7-Counter",
-        "11-Bit Program Counter"
-      ],
-      "IsToggledOpen": false,
-      "Name": "Binary Counters",
-      "Parent": "OTHER"
-    },
-    {
-      "Chips": [
-        "3-to-8 Decoder",
-        "Hex to 7-Segment"
-      ],
-      "IsToggledOpen": false,
-      "Name": "Decoders",
-      "Parent": "OTHER"
+      "Name":"MPU",
+      "Items":[{"Name":"In/Out","IsCollection":true},{"Name":"Wiring","IsCollection":true},{"Name":"8-Bit MPU","IsCollection":false},{"Name":"8-Bit Register","IsCollection":false},{"Name":"RAM 256×8","IsCollection":false},{"Name":"2-Digit Hex Display","IsCollection":false},{"Name":"AND","IsCollection":false},{"Name":"OR","IsCollection":false},{"Name":"NOT","IsCollection":false}]
     }
   ],
-  "BuiltinChipLabels": [
+  "ChipCollections":[
     {
-      "ChipName": "NAND",
-      "Pins": [
-        {
-          "PinID": 0,
-          "Name": "A"
-        },
-        {
-          "PinID": 1,
-          "Name": "B"
-        },
-        {
-          "PinID": 2,
-          "Name": "Y"
-        }
-      ]
+      "Chips":["PIN","BUTTON","KEY","CLOCK","PULSE","BUZZER","ALWAYS 1","ALWAYS 0"],
+      "IsToggledOpen":false,
+      "Name":"In/Out"
+    },
+    {
+      "Chips":["NAND","NOT","AND","OR","NOR","XOR","XNOR"],
+      "IsToggledOpen":false,
+      "Name":"Gates"
+    },
+    {
+      "Chips":["3-Input AND","4-Input AND","5-Input AND"],
+      "IsToggledOpen":false,
+      "Name":"Multi-Input AND",
+      "Parent":"Gates"
+    },
+    {
+      "Chips":["3-Input NAND","4-Input NAND"],
+      "IsToggledOpen":false,
+      "Name":"Multi-Input NAND",
+      "Parent":"Gates"
+    },
+    {
+      "Chips":["3-Input OR","4-Input OR"],
+      "IsToggledOpen":false,
+      "Name":"Multi-Input OR",
+      "Parent":"Gates"
+    },
+    {
+      "Chips":["3-Input NOR","4-Input NOR"],
+      "IsToggledOpen":false,
+      "Name":"Multi-Input NOR",
+      "Parent":"Gates"
+    },
+    {
+      "Chips":["3-Input XOR","4-Input XOR"],
+      "IsToggledOpen":false,
+      "Name":"Multi-Input XOR",
+      "Parent":"Gates"
+    },
+    {
+      "Chips":["3-Input XNOR","4-Input XNOR"],
+      "IsToggledOpen":false,
+      "Name":"Multi-Input XNOR",
+      "Parent":"Gates"
+    },
+    {
+      "Chips":["1-Bit Adder","4-Bit Adder","8-Bit Adder","1-Bit ALU","4-Bit ALU","8-Bit ALU","8-Bit Shifter"],
+      "IsToggledOpen":false,
+      "Name":"Math"
+    },
+    {
+      "Chips":["1-Bit Selector","4-Bit Selector","8-Bit Selector","1-Bit Distributor","4-Bit Distributor","8-Bit Distributor","3-to-8 Decoder"],
+      "IsToggledOpen":false,
+      "Name":"Selectors and Decoders"
+    },
+    {
+      "Chips":["4-Bit Counter","8-Bit Counter","1-to-7 Counter","11-Bit Program Counter"],
+      "IsToggledOpen":false,
+      "Name":"Counters"
+    },
+    {
+      "Chips":["ROM 256×16","RAM 256×8","8-Bit Stack"],
+      "IsToggledOpen":false,
+      "Name":"Memory"
+    },
+    {
+      "Chips":["D Latch","D Flip-Flop","7474 D Flip-Flop","JK Flip-Flop"],
+      "IsToggledOpen":false,
+      "Name":"Latches and Flip-Flops",
+      "Parent":"Memory"
+    },
+    {
+      "Chips":["1-Bit Register","4-Bit Register","8-Bit Register"],
+      "IsToggledOpen":false,
+      "Name":"Registers",
+      "Parent":"Memory"
+    },
+    {
+      "Chips":["3-STATE BUFFER","8-Bit 3-State Buffer"],
+      "IsToggledOpen":false,
+      "Name":"Wiring"
+    },
+    {
+      "Chips":["1-4BIT","1-8BIT","4-8BIT","4-1BIT","8-4BIT","8-1BIT"],
+      "IsToggledOpen":false,
+      "Name":"Merge/Split",
+      "Parent":"Wiring"
+    },
+    {
+      "Chips":["BUS-1","BUS-4","BUS-8"],
+      "IsToggledOpen":false,
+      "Name":"Bus",
+      "Parent":"Wiring"
+    },
+    {
+      "Chips":["7-SEGMENT","HEX DISPLAY","2-Digit Hex Display","Hex to 7-Segment","LED","DOT DISPLAY","RGB DISPLAY"],
+      "IsToggledOpen":false,
+      "Name":"Displays"
+    },
+    {
+      "Chips":["8-Bit MPU","MPU Board"],
+      "IsToggledOpen":false,
+      "Name":"Computer"
+    }
+  ],
+  "RecentParts":[
+    {
+      "Name":"ALWAYS 0",
+      "LastUse":6
+    }
+  ],
+  "OpenChips":[
+    {
+      "Name":"AND",
+      "IsActive":true,
+      "ViewX":-0.93055534,
+      "ViewY":1.249025,
+      "ViewSize":5.1946816
+    }
+  ],
+  "BuiltinChipLabels":[
+    {
+      "ChipName":"NAND",
+      "Pins":[{"PinID":0,"Name":"A"},{"PinID":1,"Name":"B"},{"PinID":2,"Name":"Y"}]
     }
   ]
 }

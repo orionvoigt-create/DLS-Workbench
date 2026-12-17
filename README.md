@@ -9,7 +9,7 @@ A modified version of [Sebastian Lague's Digital Logic Sim](https://github.com/S
 Get the latest version from the [Releases page](../../releases/latest):
 
 - **Digital-Logic-Sim-Pinout-Windows.zip**: the game. Extract it and run `Digital-Logic-Sim-Pinout.exe`.
-- **Pinout-Chips.zip**: a project with ready-made chips (gates, adders, ALUs, flip-flops, registers, counters, decoders, and a small [8-bit processor](docs/8-bit-mpu.md)).
+- **Pinout-Chips.zip**: a project with [ready-made chips](docs/library.md#the-example-chips) (gates, adders, ALUs, a shifter, flip-flops, registers, counters, selectors, and a small [8-bit processor](docs/8-bit-mpu.md)).
 
 Windows may warn that the game is from an unknown publisher, because it isn't signed. Choose **More info**, then **Run anyway**.
 
@@ -33,6 +33,7 @@ From version 1.2.0, the main menu tells you when there's a new version and can i
 - **Labels printed on the chip**, all the time, with no hovering. Pin numbers are optional, and run counterclockwise from the top left like on a real IC.
 - **Bars, subscripts and superscripts**: a bar over a label for active-low signals (Ctrl+B), D₁ (Ctrl+Shift+Minus) and X² (Ctrl+Shift+Plus).
 - **Numbers and labels while editing.** Every input and output pin shows both, and a right-click changes them.
+- **Gates as logic symbols**: draw a chip as an AND, OR, XOR or NOT instead of a box.
 - **Built-in chips can be labelled too**, including NAND. These labels are stored with the project.
 - **A name for every bit**: inputs and outputs with several bits show the names of the pins they're connected to, and you can name bits yourself. [More about this](docs/names-and-wires.md)
 
@@ -40,7 +41,12 @@ From version 1.2.0, the main menu tells you when there's a new version and can i
 - **Folders inside folders.**
 - **A datasheet page for every chip**, with its pinout, a numbered pin list, a description and notes for each pin.
 - **SAVE IN**: choose the folder for a chip when you save it.
+- **Drag chips and folders** to where you want them.
+- **Several bars at the bottom** with your starred chips, such as one for gates and one for memory. Press B to change bars.
 - **Starred folders stay open**, so you can place several chips in a row.
+- **Label checker**: lists all pins that have no name, or share one.
+
+[How the library works, and what the example chips do](docs/library.md)
 
 ![The library, showing the pinout of a 4-bit counter](docs/images/library.png)
 

@@ -165,7 +165,7 @@ Shader "Vis/Draw"
 
                     float2 posA = instance.a * LayerScale + LayerOffset;
                     float2 posB = instance.b * LayerScale + LayerOffset;
-                    float2 posC = float2(cx, cy) * LayerScale + LayerOffset;
+                    float2 posC = posA + float2(cx, cy) * LayerScale; // (relative to the first point)
                     float2 pos = lerp(lerp(posA, posB, v.uv[1]), posC, v.uv[0]);
                     worldVertPos = float3(pos, 0);
                 }

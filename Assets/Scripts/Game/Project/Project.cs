@@ -884,7 +884,7 @@ namespace DLS.Game
 			// Delete chip save file, remove from library, and update project description
 			Saver.DeleteChip(chipToDeleteName, description.ProjectName);
 			chipLibrary.RemoveChip(chipToDeleteName);
-			SetStarred(chipToDeleteName, false, false, false); // ensure removed from starred list
+			RemoveStars(chipToDeleteName, false);
 			EnsureChipRemovedFromCollections(chipToDeleteName);
 			UpdateAndSaveProjectDescription();
 
@@ -1241,21 +1241,33 @@ namespace DLS.Game
 		// Rename starred chip/collection (if is starred)
 		public void RenameStarred(string nameNew, string nameOld, bool isCollection, bool autoSave = true)
 		{
-			List<StarredItem> starred = description.StarredList;
 			bool modified = false;
-			for (int i = 0; i < starred.Count; i++)
+			foreach (List<StarredItem> starred in StarredBars.GetAllLists(description))
 			{
-				if (starred[i].IsCollection == isCollection && ChipDescription.NameMatch(starred[i].Name, nameOld))
+				for (int i = 0; i < starred.Count; i++)
 				{
-					starred[i] = new StarredItem(nameNew, isCollection);
-					modified = true;
-					break;
+					if (starred[i].IsCollection == isCollection && ChipDescription.NameMatch(starred[i].Name, nameOld))
+					{
+						starred[i] = new StarredItem(nameNew, isCollection);
+						modified = true;
+						break;
+					}
 				}
 			}
 
 			if (autoSave && modified) SaveCurrentProjectDescription();
 		}
 
+		// Take a chip/collection that won't exist any more off all bars
+		public void RemoveStars(string name, bool isCollection)
+		{
+			foreach (List<StarredItem> starred in StarredBars.GetAllLists(description))
+			{
+				starred.RemoveAll(s => s.IsCollection == isCollection && ChipDescription.NameMatch(name, s.Name));
+			}
+		}
+
+		// Put a chip/collection on the bar that's currently being shown, or take it off
 		public void SetStarred(string chipName, bool star, bool isCollection, bool autoSave = true)
 		{
 			List<StarredItem> starred = description.StarredList;

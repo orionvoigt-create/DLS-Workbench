@@ -33,6 +33,7 @@ namespace DLS.Graphics
 					("Save chip", Command.Save),
 					("Find a chip", Command.FindChip),
 					("Library", Command.Library),
+					("Next bottom bar", Command.NextBar),
 					("Preferences", Command.Preferences),
 					("Help", Command.Help),
 					("Main menu", Command.MainMenu)),

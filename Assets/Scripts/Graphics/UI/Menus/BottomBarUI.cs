@@ -58,6 +58,13 @@ namespace DLS.Graphics
 		static Vector2 collectionPopupBottomLeft;
 		static Bounds2D barBounds_ScreenSpace;
 
+		// For choosing a different bar
+		static bool isBarPopupOpen;
+		static int barPopupInteractFrame;
+		static Vector2 barPopupBottomLeft;
+		static string barButtonName;
+		static string barNameOnButton;
+
 		// True if scrolling will move the chip bar
 		public static bool WillUseScrollInput => canScrollChipBar && MouseIsOverBar();
 
@@ -179,6 +186,9 @@ namespace DLS.Graphics
 			}
 
 
+			if (StarredBars.Count(project.description) > 1) DrawBarButton(project, !inOtherMenu, ignoreInputs);
+			else isBarPopupOpen = false;
+
 			// Chips
 			ButtonTheme buttonTheme = theme.ChipButton;
 
@@ -278,9 +288,85 @@ namespace DLS.Graphics
 
 
 			DrawCollectionsPopup();
+			DrawBarPopup(project);
 			wasPlacingElementsLastFrame = project.controller.IsPlacingElements;
 		}
 
+
+		// Button with the name of the bar that's currently being shown
+		static void DrawBarButton(Project project, bool enabled, bool ignoreInputs)
+		{
+			string barName = StarredBars.GetActiveName(project.description);
+			if (barNameOnButton != barName)
+			{
+				barNameOnButton = barName;
+				barButtonName = "\u25b4<halfSpace>" + barName;
+			}
+
+			Vector2 pos = new(UI.PrevBounds.Right + buttonSpacing, padY);
+			if (!UI.Button(barButtonName, DrawSettings.ActiveUITheme.MenuButtonTheme, pos, new Vector2(0.5f, buttonHeight), enabled, true, false, Anchor.BottomLeft, ignoreInputs: ignoreInputs)) return;
+
+			isBarPopupOpen = !isBarPopupOpen;
+			barPopupInteractFrame = Time.frameCount;
+			barPopupBottomLeft = new Vector2(pos.x, barHeight);
+		}
+
+		static void DrawBarPopup(Project project)
+		{
+			if (!isBarPopupOpen) return;
+
+			DrawSettings.UIThemeDLS theme = DrawSettings.ActiveUITheme;
+			const string editText = "EDIT BARS";
+			int barCount = StarredBars.Count(project.description);
+			const int editButtonIndex = -1;
+			int? pressedIndex = null;
+
+			// All bars, with the button for editing them at the very top
+			float width = CalculateWidth(editText);
+			for (int i = 0; i < barCount; i++)
+			{
+				width = Mathf.Max(width, CalculateWidth(StarredBars.GetName(project.description, i)));
+			}
+
+			Vector2 panelSize = new(width + buttonSpacing * 2, (buttonHeight + buttonSpacing) * (barCount + 1) + buttonSpacing);
+			UI.DrawPanel(barPopupBottomLeft, panelSize, theme.StarredBarCol, Anchor.BottomLeft);
+			Vector2 buttonPos = barPopupBottomLeft + Vector2.one * buttonSpacing;
+
+			for (int i = barCount - 1; i >= editButtonIndex; i--)
+			{
+				bool isEditButton = i == editButtonIndex;
+				ButtonTheme buttonTheme = i == project.description.ActiveStarredBar ? theme.MenuButtonTheme : theme.ChipButton;
+				if (isEditButton) buttonTheme.textCols.normal = new Color(1, 1, 1, 0.5f);
+				string label = isEditButton ? editText : StarredBars.GetName(project.description, i);
+				if (UI.Button(label, buttonTheme, buttonPos, new Vector2(width, buttonHeight), true, false, false, Anchor.BottomLeft)) pressedIndex = i;
+				buttonPos.y += buttonHeight + buttonSpacing;
+			}
+
+			if (pressedIndex >= 0)
+			{
+				ShowBar(project, pressedIndex.Value);
+			}
+			else if (pressedIndex == editButtonIndex)
+			{
+				isBarPopupOpen = false;
+				ChipLibraryMenu.OpenAtStarred();
+			}
+			else if (KeyboardShortcuts.CancelShortcutTriggered || UIDrawer.ActiveMenu != UIDrawer.MenuType.None || (InputHelper.IsAnyMouseButtonDownThisFrame_IgnoreConsumed() && Time.frameCount != barPopupInteractFrame))
+			{
+				isBarPopupOpen = false;
+			}
+
+			float CalculateWidth(string text) => UI.CalculateTextSize(text, theme.ChipButton.fontSize, theme.ChipButton.font).x + 1.5f;
+		}
+
+		static void ShowBar(Project project, int index)
+		{
+			isBarPopupOpen = false;
+			activeCollection = null;
+			scrollX = 0;
+			StarredBars.Show(ref project.description, index);
+			project.SaveCurrentProjectDescription();
+		}
 
 		static void DrawCollectionsPopup()
 		{
@@ -474,6 +560,13 @@ namespace DLS.Graphics
 				if (KeyboardShortcuts.LibraryShortcutTriggered) OpenLibraryMenu();
 			}
 
+			if (KeyboardShortcuts.NextBarShortcutTriggered)
+			{
+				Project project = Project.ActiveProject;
+				int barCount = StarredBars.Count(project.description);
+				if (barCount > 1) ShowBar(project, (project.description.ActiveStarredBar + 1) % barCount);
+			}
+
 			if (KeyboardShortcuts.PreferencesShortcutTriggered) OpenPreferencesMenu();
 			if (KeyboardShortcuts.QuitToMainMenuShortcutTriggered) ExitToMainMenu();
 		}
@@ -486,6 +579,7 @@ namespace DLS.Graphics
 			canScrollChipBar = false;
 			wasPlacingElementsLastFrame = false;
 			activeCollection = null;
+			isBarPopupOpen = false;
 		}
 
 		readonly struct PopupItem

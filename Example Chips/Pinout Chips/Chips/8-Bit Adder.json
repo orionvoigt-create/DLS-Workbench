@@ -1,5 +1,6 @@
 {
   "DLSVersion": "2.1.6",
+  "ModVersion": "1.6.0",
   "Name": "8-Bit Adder",
   "NameLocation": 0,
   "PinLabels": 1,
@@ -9,9 +10,9 @@
     "y": 4.25
   },
   "Colour": {
-    "r": 0.15058742,
-    "g": 0.3624904,
-    "b": 0.44247234,
+    "r": 0.7,
+    "g": 0.42,
+    "b": 0.1,
     "a": 1
   },
   "InputPins":[
@@ -224,7 +225,7 @@
       "SideSlot":0
     },
     {
-      "Name":"CIN",
+      "Name":"C",
       "ID":665357329,
       "Position":{
         "x":-12.12527,
@@ -343,7 +344,7 @@
       "SideSlot":0
     },
     {
-      "Name":"COUT",
+      "Name":"C",
       "ID":396660231,
       "Position":{
         "x":12.38341,
@@ -358,7 +359,7 @@
   ],
   "SubChips":[
     {
-      "Name":"ADDER",
+      "Name":"1-Bit Adder",
       "ID":1819691237,
       "Label":"",
       "Position":{
@@ -369,7 +370,7 @@
       "InternalData":null
     },
     {
-      "Name":"ADDER",
+      "Name":"1-Bit Adder",
       "ID":1682932207,
       "Label":"",
       "Position":{
@@ -380,7 +381,7 @@
       "InternalData":null
     },
     {
-      "Name":"ADDER",
+      "Name":"1-Bit Adder",
       "ID":366115662,
       "Label":"",
       "Position":{
@@ -391,7 +392,7 @@
       "InternalData":null
     },
     {
-      "Name":"ADDER",
+      "Name":"1-Bit Adder",
       "ID":348349355,
       "Label":"",
       "Position":{
@@ -402,7 +403,7 @@
       "InternalData":null
     },
     {
-      "Name":"ADDER",
+      "Name":"1-Bit Adder",
       "ID":1608216650,
       "Label":"",
       "Position":{
@@ -413,7 +414,7 @@
       "InternalData":null
     },
     {
-      "Name":"ADDER",
+      "Name":"1-Bit Adder",
       "ID":2080492889,
       "Label":"",
       "Position":{
@@ -424,7 +425,7 @@
       "InternalData":null
     },
     {
-      "Name":"ADDER",
+      "Name":"1-Bit Adder",
       "ID":1049183641,
       "Label":"",
       "Position":{
@@ -435,7 +436,7 @@
       "InternalData":null
     },
     {
-      "Name":"ADDER",
+      "Name":"1-Bit Adder",
       "ID":142069198,
       "Label":"",
       "Position":{
@@ -910,5 +911,6 @@
       "Points":[{"x":0.0,"y":0.0},{"x":8.12621,"y":-2.94524},{"x":8.12621,"y":-0.97891},{"x":11.44566,"y":-0.97891},{"x":11.44566,"y":-0.64616},{"x":0.0,"y":0.0}]
     }
   ],
-  "Displays":[]
+  "Displays":[],
+  "Notes": "Adds A and B, which can be 0 to 255. COUT is on if the answer is 256 or more. CIN adds 1 more."
 }

@@ -658,6 +658,9 @@ namespace DLS.Graphics
 			Color nameTextCol = useBlackText ? Color.black : Color.white;
 			bool hasOnChipPinLabels = subchip.HasPrintedPinNames;
 
+			bool isSymbol = desc.Shape != ChipShape.Box;
+			if (isSymbol) GateSymbol.DrawLines(subchip);
+
 			// Draw pins
 			for (int i = 0; i < subchip.AllPins.Length; i++)
 			{
@@ -670,8 +673,12 @@ namespace DLS.Graphics
 
 
 			// Draw outline and body
-			Draw.Quad(pos, size + Vector2.one * ChipOutlineWidth, outlineCol);
-			Draw.Quad(pos, size, chipCol);
+			if (isSymbol) GateSymbol.DrawBody(subchip, chipCol, outlineCol);
+			else
+			{
+				Draw.Quad(pos, size + Vector2.one * ChipOutlineWidth, outlineCol);
+				Draw.Quad(pos, size, chipCol);
+			}
 
 			// Mouse over detection
 			if (InputHelper.MouseInsideBounds_World(pos, size))
@@ -682,6 +689,8 @@ namespace DLS.Graphics
 					InteractionState.NotifyElementUnderMouse(subchip);
 				}
 			}
+
+			if (isSymbol) return;
 
 			// Draw pin names
 			if (ChipTypeHelper.IsConversionType(subchip.ChipType))

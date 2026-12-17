@@ -19,38 +19,46 @@ namespace DLS.Graphics
 	{
 		const string DefaultFolderName = "OTHER";
 		const int MaxFolderNameLength = 24;
+		const int MaxBarNameLength = 16;
 		const int MaxChipNotesLength = 160;
 		const int MaxPinNotesLength = 80;
 
 		const float ListPanelWidth = 34.5f;
 		const float RowHeight = 2;
+		const float RowSpacing = UILayoutHelper.DefaultSpacing;
 		const float RowIndent = 1.75f;
 		const int MaxIndentLevel = 6;
 		const float DetailsPadding = 1.5f;
 		const float SectionSpacing = 0.75f;
 		const float PinRowPadding = 0.6f;
 		const float PinNotesFontSize = 1.2f;
+		const float OpenFolderDelay = 0.6f; // when holding something above a closed folder
 
 		// ---- UI elements ----
 		static readonly UIHandle ID_FoldersScrollbar = new("ChipLibrary_FoldersScrollbar");
 		static readonly UIHandle ID_StarredScrollbar = new("ChipLibrary_StarredScrollbar");
+		static readonly UIHandle ID_CheckScrollbar = new("ChipLibrary_CheckScrollbar");
+		static readonly UIHandle ID_BarWheel = new("ChipLibrary_BarWheel");
 		static readonly UIHandle ID_PinsScrollbar = new("ChipLibrary_PinsScrollbar");
 		static readonly UIHandle ID_NameInput = new("ChipLibrary_NameField");
 		static readonly UIHandle ID_PinNameInput = new("ChipLibrary_PinNameField");
 		static readonly UIHandle ID_NotesInput = new("ChipLibrary_NotesField");
 
-		static readonly string[] tabNames = { "FOLDERS", "STARRED" };
-		static readonly string[] buttonNames_chipAction = { "USE", "OPEN", "OLDER SAVES", "DELETE" };
-		static readonly string[] buttonNames_organize = { "STAR", "MOVE UP", "MOVE DOWN", "MOVE TO" };
-		static readonly string[] buttonNames_organizeStarred = { "UN-STAR", "MOVE UP", "MOVE DOWN" };
-		static readonly string[] buttonNames_folderAction = { "NEW SUBFOLDER", "RENAME", "DELETE" };
+		static readonly string[] tabNames = { "FOLDERS", "STARRED", "CHECK" };
+		static readonly string[] buttonNames_chip = { "USE", "OPEN", "STAR" };
+		static readonly string[] buttonNames_chipFile = { "OLDER SAVES", "DELETE" };
+		static readonly string[] buttonNames_folder = { "NEW SUBFOLDER", "RENAME" };
+		static readonly string[] buttonNames_folderStar = { "STAR", "DELETE" };
+		static readonly string[] buttonNames_bars = { "NEW BAR", "RENAME BAR", "DELETE BAR" };
 		static readonly string[] buttonNames_main = { "NEW FOLDER", "EXIT LIBRARY" };
-		static readonly bool[] interactableStates = new bool[4];
+		static readonly bool[] interactableStates = new bool[3];
 
 		static readonly UI.ScrollViewDrawElementFunc drawFolderRow = DrawFolderRow;
 		static readonly UI.ScrollViewDrawElementFunc drawStarredRow = DrawStarredRow;
+		static readonly UI.ScrollViewDrawElementFunc drawIssueRow = DrawIssueRow;
 		static readonly UI.ScrollViewDrawElementFunc drawPinRow = DrawPinRow;
 		static readonly Func<string, bool> validateFolderNameInput = name => name.Length <= MaxFolderNameLength;
+		static readonly Func<string, bool> validateBarNameInput = name => name.Length <= MaxBarNameLength;
 		static readonly Func<string, bool> validateChipNotesInput = text => text.Length <= MaxChipNotesLength;
 		static readonly Func<string, bool> validatePinNotesInput = text => text.Length <= MaxPinNotesLength;
 
@@ -64,12 +72,29 @@ namespace DLS.Graphics
 
 		// ---- State ----
 		static Mode mode;
-		static bool showStarred;
+		static Tab tab;
 		static ChipCollection selectedFolder;
 		static int selectedChipIndex = -1; // index inside of selected folder (-1 if the folder itself is selected)
 		static int selectedStarredIndex = -1;
 
 		static readonly List<Row> rows = new();
+		static string[] barNames = Array.Empty<string>();
+		static int barShownByWheel = -1;
+
+		// What's being dragged, and where it would go
+		static readonly RowDragger dragger = new();
+		static Row draggedRow;
+		static ChipCollection targetFolder; // (null for the top level)
+		static ChipCollection targetNextFolder; // folder that the dragged one would go in front of (null for the end)
+		static int targetIndex; // index inside of the folder (for chips), or in the starred list
+		static ChipCollection hoveredClosedFolder;
+		static float hoverTime;
+
+		// Pins that should get a better name
+		static readonly List<IssueRow> issueRows = new();
+		static string chipToCheck;
+		static bool issuesNeedRefresh;
+
 		static bool scrollToSelection;
 		static bool isScrolling;
 		static bool wasOpenedThisFrame;
@@ -103,7 +128,8 @@ namespace DLS.Graphics
 		{
 			get
 			{
-				if (showStarred) return selectedStarredIndex == -1 || starredList[selectedStarredIndex].IsCollection ? null : starredList[selectedStarredIndex].Name;
+				if (tab == Tab.Check) return chipToCheck;
+				if (tab == Tab.Starred) return selectedStarredIndex == -1 || starredList[selectedStarredIndex].IsCollection ? null : starredList[selectedStarredIndex].Name;
 				return selectedFolder == null || selectedChipIndex == -1 ? null : selectedFolder.Chips[selectedChipIndex];
 			}
 		}
@@ -123,7 +149,7 @@ namespace DLS.Graphics
 
 			bool wasTyping = IsTyping;
 
-			using (UI.BeginDisabledScope(mode is not (Mode.Browse or Mode.Move)))
+			using (UI.BeginDisabledScope(mode != Mode.Browse))
 			{
 				DrawListPanel(listPanel);
 			}
@@ -135,7 +161,8 @@ namespace DLS.Graphics
 
 			if (KeyboardShortcuts.CancelShortcutTriggered || (KeyboardShortcuts.LibraryShortcutTriggered && !wasOpenedThisFrame))
 			{
-				if (mode != Mode.Browse) mode = Mode.Browse;
+				if (dragger.IsDragging) dragger.Cancel();
+				else if (mode != Mode.Browse) mode = Mode.Browse;
 				else if (wasTyping) StopTyping();
 				else ExitLibrary();
 			}
@@ -147,14 +174,16 @@ namespace DLS.Graphics
 
 		static void DrawListPanel(Bounds2D panel)
 		{
+			RefreshIssues();
+
 			MenuHelper.DrawReservedMenuPanel(UI.ReservePanel(), panel, false);
 			Bounds2D content = Bounds2D.Shrink(panel, 1);
 
 			// Tabs
-			Vector2 tabSize = new((content.Width - DefaultButtonSpacing) / 2, ButtonHeight);
+			Vector2 tabSize = new((content.Width - DefaultButtonSpacing * (tabNames.Length - 1)) / tabNames.Length, ButtonHeight);
 			for (int i = 0; i < tabNames.Length; i++)
 			{
-				bool isActiveTab = showStarred == (i == 1);
+				bool isActiveTab = tab == (Tab)i;
 				Vector2 tabTopLeft = content.TopLeft + Vector2.right * ((tabSize.x + DefaultButtonSpacing) * i);
 
 				if (isActiveTab)
@@ -163,34 +192,100 @@ namespace DLS.Graphics
 				}
 				else if (UI.Button(tabNames[i], ActiveUITheme.ButtonTheme, tabTopLeft, tabSize, mode == Mode.Browse, false, false, Anchor.TopLeft))
 				{
-					showStarred = i == 1;
+					tab = (Tab)i;
 				}
 			}
 
 			Bounds2D listBounds = new(content.Min, content.Max + Vector2.down * (tabSize.y + SectionSpacing));
 
-			if (showStarred)
+			if (tab == Tab.Folders) DrawFoldersTab(listBounds);
+			else if (tab == Tab.Starred) DrawStarredTab(listBounds);
+			else DrawCheckTab(listBounds);
+		}
+
+		static void DrawFoldersTab(Bounds2D listBounds)
+		{
+			CreateRows(rows, folder => folder.IsToggledOpen, true);
+
+			ScrollBarState scrollState = UI.GetScrollbarState(ID_FoldersScrollbar);
+			isScrolling = scrollState.isDragging || dragger.IsDragging;
+
+			if (scrollToSelection)
 			{
-				isScrolling = UI.GetScrollbarState(ID_StarredScrollbar).isDragging;
-				UI.DrawScrollView(ID_StarredScrollbar, listBounds.TopLeft, listBounds.Size, UILayoutHelper.DefaultSpacing, Anchor.TopLeft, ActiveUITheme.ScrollTheme, drawStarredRow, starredList.Count);
+				scrollToSelection = false;
+				ScrollToRow(scrollState, rows.FindIndex(r => r.Folder == selectedFolder && r.ChipIndex == selectedChipIndex), listBounds.Height);
 			}
-			else
+
+			dragger.Update(listBounds, scrollState);
+			UI.DrawScrollView(ID_FoldersScrollbar, listBounds.TopLeft, listBounds.Size, RowSpacing, Anchor.TopLeft, ActiveUITheme.ScrollTheme, drawFolderRow, rows.Count);
+			if (!dragger.HasTarget) hoveredClosedFolder = null;
+
+			RowDragger.Result result = dragger.Finish();
+			if (result == RowDragger.Result.Dropped)
 			{
-				// When choosing where to move something, display all folders and no chips
-				if (mode == Mode.Move) CreateRows(rows, folder => true, false);
-				else CreateRows(rows, folder => folder.IsToggledOpen, true);
-
-				ScrollBarState scrollState = UI.GetScrollbarState(ID_FoldersScrollbar);
-				isScrolling = scrollState.isDragging;
-
-				if (scrollToSelection)
-				{
-					scrollToSelection = false;
-					ScrollToRow(scrollState, rows.FindIndex(r => r.Folder == selectedFolder && r.ChipIndex == selectedChipIndex), listBounds.Height);
-				}
-
-				UI.DrawScrollView(ID_FoldersScrollbar, listBounds.TopLeft, listBounds.Size, UILayoutHelper.DefaultSpacing, Anchor.TopLeft, ActiveUITheme.ScrollTheme, drawFolderRow, rows.Count);
+				if (draggedRow.IsFolder) MoveFolder(draggedRow.Folder, targetFolder, targetNextFolder);
+				else MoveChip(draggedRow.Folder, draggedRow.ChipIndex, targetFolder, targetIndex);
 			}
+			else if (result == RowDragger.Result.Clicked && draggedRow.IsFolder && !InputHelper.CtrlIsHeld) // (if holding control, only select the folder)
+			{
+				draggedRow.Folder.IsToggledOpen = !draggedRow.Folder.IsToggledOpen;
+			}
+		}
+
+		static void DrawStarredTab(Bounds2D listBounds)
+		{
+			// Choose between the bars, if there are several
+			if (StarredBars.Count(project.description) > 1)
+			{
+				DrawBarWheel(listBounds.TopLeft, new Vector2(listBounds.Width, ButtonHeight));
+				listBounds = new Bounds2D(listBounds.Min, listBounds.Max + Vector2.down * (ButtonHeight + SectionSpacing));
+			}
+
+			interactableStates[0] = true;
+			interactableStates[1] = true;
+			interactableStates[2] = StarredBars.Count(project.description) > 1;
+			int buttonIndex = DrawButtons(buttonNames_bars, listBounds.BottomLeft, listBounds.Width, Anchor.BottomLeft, true);
+			listBounds = new Bounds2D(listBounds.Min + Vector2.up * (ButtonHeight + SectionSpacing), listBounds.Max);
+
+			ScrollBarState scrollState = UI.GetScrollbarState(ID_StarredScrollbar);
+			isScrolling = scrollState.isDragging || dragger.IsDragging;
+			dragger.Update(listBounds, scrollState);
+			UI.DrawScrollView(ID_StarredScrollbar, listBounds.TopLeft, listBounds.Size, RowSpacing, Anchor.TopLeft, ActiveUITheme.ScrollTheme, drawStarredRow, starredList.Count);
+			if (starredList.Count == 0) MenuHelper.DrawText("Nothing on this bar yet", listBounds.TopLeft + new Vector2(1, -1), Anchor.TopLeft, dimTextCol);
+
+			if (dragger.Finish() == RowDragger.Result.Dropped) MoveStarred(selectedStarredIndex, targetIndex);
+
+			if (buttonIndex == 0) StartNaming(Mode.CreateBar, string.Empty);
+			else if (buttonIndex == 1) StartNaming(Mode.RenameBar, StarredBars.GetActiveName(project.description));
+			else if (buttonIndex == 2)
+			{
+				if (starredList.Count == 0) DeleteBar();
+				else StartConfirmingDelete("Are you sure you want to delete this bar? Everything on it will still be in its folder.", warningColMedium, Mode.ConfirmDeleteBar);
+			}
+		}
+
+		static void DrawBarWheel(Vector2 topLeft, Vector2 size)
+		{
+			int activeBar = project.description.ActiveStarredBar;
+			int count = StarredBars.Count(project.description);
+			if (barNames.Length != count) barNames = new string[count];
+			for (int i = 0; i < count; i++)
+			{
+				barNames[i] = StarredBars.GetName(project.description, i);
+			}
+
+			WheelSelectorState wheel = UI.GetWheelSelectorState(ID_BarWheel);
+			if (barShownByWheel != activeBar || wheel.index >= count) wheel.index = activeBar;
+
+			barShownByWheel = UI.WheelSelector(ID_BarWheel, barNames, topLeft, size, ActiveUITheme.OptionsWheel, Anchor.TopLeft);
+			if (barShownByWheel != activeBar) ShowBar(barShownByWheel);
+		}
+
+		static void DrawCheckTab(Bounds2D listBounds)
+		{
+			isScrolling = UI.GetScrollbarState(ID_CheckScrollbar).isDragging;
+			UI.DrawScrollView(ID_CheckScrollbar, listBounds.TopLeft, listBounds.Size, RowSpacing, Anchor.TopLeft, ActiveUITheme.ScrollTheme, drawIssueRow, issueRows.Count);
+			if (issueRows.Count == 0) MenuHelper.DrawText("All pins have a name of their own", listBounds.TopLeft + new Vector2(1, -1), Anchor.TopLeft, dimTextCol);
 		}
 
 		// Create list of everything that should currently be visible in the folder tree
@@ -220,7 +315,7 @@ namespace DLS.Graphics
 		// Scroll so that the given row is in the middle of the list (if possible)
 		public static void ScrollToRow(ScrollBarState scrollState, int rowIndex, float listHeight)
 		{
-			scrollState.scrollY = rowIndex * (RowHeight + UILayoutHelper.DefaultSpacing) - listHeight / 2; // (gets clamped to a valid value when drawn)
+			scrollState.scrollY = rowIndex * (RowHeight + RowSpacing) - listHeight / 2; // (gets clamped to a valid value when drawn)
 		}
 
 		// Draw a folder or chip in the folder tree. Returns true if it was clicked.
@@ -233,7 +328,7 @@ namespace DLS.Graphics
 
 		static bool DrawRow(Row row, string label, ButtonTheme theme, bool enabled, Vector2 topLeft, float width, bool isScrolling)
 		{
-			float indent = Mathf.Min(row.Depth, MaxIndentLevel) * RowIndent;
+			float indent = GetIndent(row);
 			return UI.Button(label, theme, topLeft + Vector2.right * indent, new Vector2(width - indent, RowHeight), enabled, false, false, Anchor.TopLeft, true, 1, isScrolling);
 		}
 
@@ -241,20 +336,95 @@ namespace DLS.Graphics
 		{
 			Row row = rows[index];
 
-			if (mode == Mode.Move)
-			{
-				if (DrawRow(row, row.Folder.Name, FolderTheme(false), CanMoveSelectionTo(row.Folder), topLeft, width, isScrolling))
-				{
-					MoveSelectionTo(row.Folder);
-				}
-			}
-			else if (DrawRow(row, topLeft, width, row.Folder == selectedFolder && row.ChipIndex == selectedChipIndex, isScrolling))
+			if (DrawRow(row, topLeft, width, row.Folder == selectedFolder && row.ChipIndex == selectedChipIndex, isScrolling))
 			{
 				Select(row.Folder, row.ChipIndex);
-				// If holding control, select without toggling
-				if (row.ChipIndex == -1 && !InputHelper.CtrlIsHeld) row.Folder.IsToggledOpen = !row.Folder.IsToggledOpen;
+				draggedRow = row;
+				dragger.Press(row.IsFolder ? row.Folder.Name : row.ChipName);
+			}
+
+			if (!isLayoutPass) UpdateFolderTarget(index, UI.PrevBounds);
+		}
+
+		// If something is being held above this row, figure out where it would go
+		static void UpdateFolderTarget(int rowIndex, Bounds2D rowBounds)
+		{
+			if (!dragger.IsMouseOverRow(rowBounds, RowSpacing, rowIndex == rows.Count - 1, out float distanceBelowCentre, out bool isBelowList)) return;
+
+			Row row = rows[rowIndex];
+			bool isOverClosedFolder = false;
+			targetNextFolder = null;
+
+			if (draggedRow.IsFolder)
+			{
+				const float middleArea = RowHeight * 0.25f;
+
+				if (isBelowList)
+				{
+					if (SetTarget(null)) dragger.SetTargetLine(rowBounds.BottomLeft + new Vector2(-GetIndent(row), -RowSpacing / 2), rowBounds.Width + GetIndent(row));
+				}
+				else if (row.IsFolder && distanceBelowCentre < -middleArea) // in front of this one
+				{
+					targetNextFolder = row.Folder;
+					if (SetTarget(CollectionHelper.GetParent(folders, row.Folder))) DrawLine(false, 0);
+				}
+				else if (row.IsFolder && distanceBelowCentre > middleArea && row.IsOpen && rowIndex < rows.Count - 1 && rows[rowIndex + 1].Depth > row.Depth) // first one inside of this one
+				{
+					targetNextFolder = CollectionHelper.GetChildren(folders, row.Folder).FirstOrDefault();
+					if (SetTarget(row.Folder)) DrawLine(true, 1);
+				}
+				else if (row.IsFolder && distanceBelowCentre > middleArea) // after this one
+				{
+					ChipCollection parent = CollectionHelper.GetParent(folders, row.Folder);
+					List<ChipCollection> siblings = CollectionHelper.GetChildren(folders, parent);
+					targetNextFolder = siblings.ElementAtOrDefault(siblings.IndexOf(row.Folder) + 1);
+					if (SetTarget(parent)) DrawLine(true, 0);
+				}
+				else if (SetTarget(row.Folder)) // inside of this one (or the one that this chip is in)
+				{
+					int folderRowIndex = rows.FindIndex(r => r.IsFolder && r.Folder == row.Folder);
+					float indentDifference = GetIndent(row) - GetIndent(rows[folderRowIndex]);
+					Vector2 topLeft = rowBounds.TopLeft + new Vector2(-indentDifference, (rowIndex - folderRowIndex) * (RowHeight + RowSpacing));
+					dragger.SetTargetRow(Bounds2D.CreateFromTopLeftAndSize(topLeft, new Vector2(rowBounds.Width + indentDifference, RowHeight)));
+					isOverClosedFolder = row.IsFolder && !row.IsOpen;
+				}
+			}
+			else if (!row.IsFolder)
+			{
+				bool isBelow = distanceBelowCentre > 0;
+				targetFolder = row.Folder;
+				targetIndex = row.ChipIndex + (isBelow ? 1 : 0);
+				DrawLine(isBelow, 0);
+			}
+			else if (!isBelowList && row.Folder != draggedRow.Folder)
+			{
+				targetFolder = row.Folder;
+				targetIndex = row.Folder.Chips.Count;
+				dragger.SetTargetRow(rowBounds);
+				isOverClosedFolder = !row.IsOpen;
+			}
+
+			// Open the folder after a moment, so that things can be put at a specific place inside of it
+			if (!isOverClosedFolder || hoveredClosedFolder != row.Folder) hoverTime = 0;
+			hoveredClosedFolder = isOverClosedFolder ? row.Folder : null;
+			hoverTime += Time.deltaTime;
+			if (isOverClosedFolder && hoverTime > OpenFolderDelay) row.Folder.IsToggledOpen = true;
+
+			bool SetTarget(ChipCollection folder)
+			{
+				targetFolder = folder;
+				if (IsDefaultFolder(draggedRow.Folder) && folder != null) return false;
+				return !CollectionHelper.IsSameOrInside(folders, folder, draggedRow.Folder);
+			}
+
+			void DrawLine(bool isBelowRow, int extraDepth)
+			{
+				Vector2 left = isBelowRow ? rowBounds.BottomLeft + Vector2.down * (RowSpacing / 2) : rowBounds.TopLeft + Vector2.up * (RowSpacing / 2);
+				dragger.SetTargetLine(left + Vector2.right * (RowIndent * extraDepth), rowBounds.Width - RowIndent * extraDepth);
 			}
 		}
+
+		static float GetIndent(Row row) => Mathf.Min(row.Depth, MaxIndentLevel) * RowIndent;
 
 		static void DrawStarredRow(Vector2 topLeft, float width, int index, bool isLayoutPass)
 		{
@@ -265,6 +435,28 @@ namespace DLS.Graphics
 			if (UI.Button(item.Name, theme, topLeft, new Vector2(width, RowHeight), true, false, false, Anchor.TopLeft, true, 1, isScrolling))
 			{
 				selectedStarredIndex = index;
+				dragger.Press(item.Name);
+			}
+
+			Bounds2D rowBounds = UI.PrevBounds;
+			if (isLayoutPass || !dragger.IsMouseOverRow(rowBounds, RowSpacing, index == starredList.Count - 1, out float distanceBelowCentre, out _)) return;
+
+			bool isBelow = distanceBelowCentre > 0;
+			targetIndex = isBelow ? index + 1 : index;
+			dragger.SetTargetLine(isBelow ? rowBounds.BottomLeft + Vector2.down * (RowSpacing / 2) : rowBounds.TopLeft + Vector2.up * (RowSpacing / 2), width);
+		}
+
+		// Either the name of a chip, or one of its pins that should get a better name
+		static void DrawIssueRow(Vector2 topLeft, float width, int index, bool isLayoutPass)
+		{
+			IssueRow row = issueRows[index];
+			float indent = row.IsChip ? 0 : RowIndent;
+			bool isDisplayed = chipToCheck == row.ChipName && displayedChip != null && displayedChip.NameMatch(row.ChipName);
+			bool isSelected = isDisplayed && (selectedPinIndex == -1 ? row.IsChip : GetSelectedPin().ID == row.PinID);
+
+			if (UI.Button(row.Label, row.IsChip ? FolderTheme(isSelected) : ChipTheme(isSelected), topLeft + Vector2.right * indent, new Vector2(width - indent, RowHeight), true, false, false, Anchor.TopLeft, true, 1, isScrolling))
+			{
+				ShowIssue(row);
 			}
 		}
 
@@ -280,12 +472,12 @@ namespace DLS.Graphics
 				case Mode.CreateFolder:
 				case Mode.CreateSubfolder:
 				case Mode.RenameFolder:
-					DrawFolderNamePage(content);
-					break;
-				case Mode.Move:
-					DrawMovePage(content);
+				case Mode.CreateBar:
+				case Mode.RenameBar:
+					DrawNamePage(content);
 					break;
 				case Mode.ConfirmDelete:
+				case Mode.ConfirmDeleteBar:
 					DrawConfirmDeletePage(content);
 					break;
 				default:
@@ -295,21 +487,36 @@ namespace DLS.Graphics
 
 					string chipName = SelectedChipName;
 					if (chipName != null) DrawChipPage(chipName, content);
-					else if (showStarred && selectedStarredIndex != -1) DrawStarredFolderPage(content);
-					else if (!showStarred && selectedFolder != null) DrawFolderPage(content);
-					else DrawTitle("CHIP LIBRARY", "Select a chip to see its pinout", content);
+					else if (tab == Tab.Starred && selectedStarredIndex != -1) DrawStarredFolderPage(content);
+					else if (tab == Tab.Folders && selectedFolder != null) DrawFolderPage(content);
+					else DrawStartPage(content);
 
-					if (buttonIndex == 0) StartNamingFolder(Mode.CreateFolder);
+					if (buttonIndex == 0) StartNaming(Mode.CreateFolder, string.Empty);
 					else if (buttonIndex == 1) ExitLibrary();
 					break;
 				}
 			}
 		}
 
+		static void DrawStartPage(Bounds2D content)
+		{
+			string nextBarKey = CommandKeys.GetName(Command.NextBar);
+			string text = tab switch
+			{
+				Tab.Folders => "Drag chips and folders to where you want them to be.",
+				Tab.Starred => "Everything with a star is on the bar at the bottom.\nDrag it here to change the order.\n\nIs the bar getting too long? Then make another one.\nTo change bars, press the button next to MENU" + (nextBarKey.Length > 0 ? " or " + nextBarKey + "." : "."),
+				_ => "These pins are hard to tell apart: they have no name, are\nstill called IN or OUT, or share a name with another pin.\n\nClick on one to name it. Enter goes on to the next one."
+			};
+
+			Vector2 topLeft = DrawTitle(tab == Tab.Check ? "LABEL CHECKER" : "CHIP LIBRARY", "Select a chip to see its pinout", content);
+			MenuHelper.DrawText(text, topLeft + Vector2.down * 0.5f, Anchor.TopLeft, Color.white);
+		}
+
 		static void DrawChipPage(string chipName, Bounds2D content)
 		{
 			bool isBuiltin = project.chipLibrary.IsBuiltinChip(chipName);
-			string location = showStarred ? "STARRED" : CollectionHelper.GetPath(folders, selectedFolder);
+			ChipCollection folder = tab == Tab.Folders ? selectedFolder : CollectionHelper.FindCollectionWithChip(folders, chipName);
+			string location = folder == null ? string.Empty : CollectionHelper.GetPath(folders, folder);
 			Vector2 topLeft = DrawTitle(chipName, isBuiltin ? location + " (built-in)" : location, content);
 
 			if (project.chipLibrary.TryGetChipDescription(chipName, out ChipDescription chip))
@@ -332,11 +539,7 @@ namespace DLS.Graphics
 			}
 
 			Vector2 buttonsTopLeft = content.BottomLeft + Vector2.up * (ButtonHeight * 2 + DefaultButtonSpacing);
-			DrawChipActionButtons(chipName, isBuiltin, chip != null, buttonsTopLeft, content.Width);
-			buttonsTopLeft += Vector2.down * (ButtonHeight + DefaultButtonSpacing);
-
-			if (showStarred) DrawStarredOrganizeButtons(buttonsTopLeft, content.Width);
-			else DrawOrganizeButtons(chipName, false, selectedChipIndex > 0, selectedChipIndex < selectedFolder.Chips.Count - 1, true, buttonsTopLeft, content.Width);
+			DrawChipButtons(chipName, isBuiltin, chip != null, buttonsTopLeft, content.Width);
 		}
 
 		static void DrawPinout(Bounds2D bounds)
@@ -456,7 +659,8 @@ namespace DLS.Graphics
 				bool isEditingNotes = notesInput.focused;
 				int nextTableIndex = Array.FindIndex(pinTable, p => p.PinIndex == selectedPinIndex) + 1;
 				StopTyping();
-				if (nextTableIndex < pinTable.Length) SelectPin(pinTable[nextTableIndex].PinIndex, isEditingNotes);
+				if (tab == Tab.Check && isPinSelected) ShowNextIssue();
+				else if (nextTableIndex < pinTable.Length) SelectPin(pinTable[nextTableIndex].PinIndex, isEditingNotes);
 			}
 		}
 
@@ -480,60 +684,76 @@ namespace DLS.Graphics
 			bool isDefaultFolder = IsDefaultFolder(folder);
 			interactableStates[0] = true;
 			interactableStates[1] = !isDefaultFolder;
-			interactableStates[2] = !isDefaultFolder;
 			Vector2 buttonsTopLeft = content.BottomLeft + Vector2.up * (ButtonHeight * 2 + DefaultButtonSpacing);
-			int buttonIndex = DrawButtons(buttonNames_folderAction, buttonsTopLeft, content.Width, Anchor.TopLeft, true);
+			int buttonIndex = DrawButtons(buttonNames_folder, buttonsTopLeft, content.Width, Anchor.TopLeft, true);
+			if (buttonIndex == 0) StartNaming(Mode.CreateSubfolder, string.Empty);
+			else if (buttonIndex == 1) StartNaming(Mode.RenameFolder, folder.Name);
+
 			buttonsTopLeft += Vector2.down * (ButtonHeight + DefaultButtonSpacing);
-
-			DrawOrganizeButtons(folder.Name, true, CollectionHelper.CanMoveAmongSiblings(folders, folder, -1), CollectionHelper.CanMoveAmongSiblings(folders, folder, 1), !isDefaultFolder, buttonsTopLeft, content.Width);
-
-			if (buttonIndex == 0) StartNamingFolder(Mode.CreateSubfolder);
-			else if (buttonIndex == 1) StartNamingFolder(Mode.RenameFolder);
-			else if (buttonIndex == 2)
+			bool isStarred = project.description.IsStarred(folder.Name, true);
+			buttonNames_folderStar[0] = GetStarButtonName(isStarred);
+			buttonIndex = DrawButtons(buttonNames_folderStar, buttonsTopLeft, content.Width, Anchor.TopLeft, true);
+			if (buttonIndex == 0) SetStarred(folder.Name, !isStarred, true);
+			else if (buttonIndex == 1)
 			{
 				if (folder.Chips.Count == 0 && numSubfolders == 0) DeleteSelectedFolder();
 				else
 				{
 					string message = "Are you sure you want to delete this folder?";
-					if (folder.Chips.Count > 0) message += $" The chips inside of it will be moved to \"{(parent ?? GetDefaultFolder()).Name}\".";
+					if (folder.Chips.Count > 0) message += $" The chips inside of it will be moved to \"{parent?.Name ?? DefaultFolderName}\".";
 					if (numSubfolders > 0) message += parent == null ? " Its subfolders will be moved to the top level." : $" Its subfolders will be moved to \"{parent.Name}\".";
-					StartConfirmingDelete(message, warningColMedium);
+					StartConfirmingDelete(message, warningColMedium, Mode.ConfirmDelete);
 				}
 			}
 		}
 
 		static void DrawStarredFolderPage(Bounds2D content)
 		{
-			DrawTitle(starredList[selectedStarredIndex].Name, "STARRED", content);
-			DrawStarredOrganizeButtons(content.BottomLeft + Vector2.up * ButtonHeight, content.Width);
+			string name = starredList[selectedStarredIndex].Name;
+			DrawTitle(name, "Folder", content);
+			bool removeStar = UI.Button(GetStarButtonName(true), ActiveUITheme.ButtonTheme, content.BottomLeft, new Vector2(content.Width, ButtonHeight), true, false, false, Anchor.BottomLeft);
+			if (removeStar) SetStarred(name, false, true);
 		}
 
-		static void DrawFolderNamePage(Bounds2D content)
+		static void DrawNamePage(Bounds2D content)
 		{
+			bool isBar = mode is Mode.CreateBar or Mode.RenameBar;
+			bool isRenaming = mode is Mode.RenameFolder or Mode.RenameBar;
 			string title = mode switch
 			{
 				Mode.CreateFolder => "NEW FOLDER",
 				Mode.CreateSubfolder => "NEW SUBFOLDER",
-				_ => "RENAME FOLDER"
+				Mode.RenameFolder => "RENAME FOLDER",
+				Mode.CreateBar => "NEW BAR",
+				_ => "RENAME BAR"
 			};
-			Vector2 topLeft = DrawTitle(title, mode == Mode.CreateFolder ? string.Empty : CollectionHelper.GetPath(folders, selectedFolder), content);
+			Vector2 topLeft = DrawTitle(title, mode is Mode.CreateSubfolder or Mode.RenameFolder ? CollectionHelper.GetPath(folders, selectedFolder) : string.Empty, content);
 
 			InputFieldTheme inputTheme = ActiveUITheme.ChipNameInputField;
 			inputTheme.fontSize = ActiveUITheme.FontSizeRegular;
-			InputFieldState nameField = UI.InputField(ID_NameInput, inputTheme, topLeft, new Vector2(content.Width, ButtonHeight), "Name", Anchor.TopLeft, 1, validateFolderNameInput, true);
+			InputFieldState nameField = UI.InputField(ID_NameInput, inputTheme, topLeft, new Vector2(content.Width, ButtonHeight), "Name", Anchor.TopLeft, 1, isBar ? validateBarNameInput : validateFolderNameInput, true);
 
 			string name = nameField.text.Trim();
-			ChipCollection folderWithSameName = CollectionHelper.Find(folders, name);
-			bool nameIsTaken = folderWithSameName != null && !(mode == Mode.RenameFolder && folderWithSameName == selectedFolder);
+			bool nameIsTaken = isBar ? IsBarNameTaken(name) : IsFolderNameTaken(name);
 			bool isValid = !string.IsNullOrEmpty(name) && !nameIsTaken;
 
-			int buttonIndex = MenuHelper.DrawButtonPair("CANCEL", mode == Mode.RenameFolder ? "RENAME" : "CREATE", UI.PrevBounds.BottomLeft, content.Width, true, true, isValid);
-			if (nameIsTaken) MenuHelper.DrawText("There is already a folder with this name", UI.PrevBounds.BottomLeft + Vector2.down * 1.5f, Anchor.TopLeft, warningColMedium);
+			int buttonIndex = MenuHelper.DrawButtonPair("CANCEL", isRenaming ? "RENAME" : "CREATE", UI.PrevBounds.BottomLeft, content.Width, true, true, isValid);
+			if (nameIsTaken) MenuHelper.DrawText($"There is already a {(isBar ? "bar" : "folder")} with this name", UI.PrevBounds.BottomLeft + Vector2.down * 1.5f, Anchor.TopLeft, warningColMedium);
 
 			if (buttonIndex == 0) mode = Mode.Browse;
 			else if (isValid && (buttonIndex == 1 || KeyboardShortcuts.ConfirmShortcutTriggered))
 			{
 				if (mode == Mode.RenameFolder) project.RenameCollection(folders.IndexOf(selectedFolder), name);
+				else if (mode == Mode.RenameBar)
+				{
+					StarredBars.RenameActive(ref project.description, name);
+					project.SaveCurrentProjectDescription();
+				}
+				else if (mode == Mode.CreateBar)
+				{
+					StarredBars.Add(ref project.description, name);
+					OnBarChanged();
+				}
 				else
 				{
 					ChipCollection newFolder = new(name);
@@ -544,38 +764,32 @@ namespace DLS.Graphics
 
 				mode = Mode.Browse;
 			}
-		}
 
-		static void DrawMovePage(Bounds2D content)
-		{
-			bool movingChip = selectedChipIndex != -1;
-			Vector2 topLeft = DrawTitle("MOVE " + (movingChip ? SelectedChipName : selectedFolder.Name), string.Empty, content);
-			MenuHelper.DrawText("Click on the folder that it should go in", topLeft + Vector2.down * 0.5f, Anchor.TopLeft, Color.white);
-			topLeft += Vector2.down * 3;
-
-			if (movingChip)
+			bool IsFolderNameTaken(string newName)
 			{
-				if (UI.Button("CANCEL", ActiveUITheme.ButtonTheme, topLeft, new Vector2(content.Width, ButtonHeight), true, false, false, Anchor.TopLeft)) mode = Mode.Browse;
+				ChipCollection folderWithSameName = CollectionHelper.Find(folders, newName);
+				return folderWithSameName != null && !(isRenaming && folderWithSameName == selectedFolder);
 			}
-			else
+
+			bool IsBarNameTaken(string newName)
 			{
-				bool isAtTopLevel = CollectionHelper.GetParent(folders, selectedFolder) == null;
-				int buttonIndex = MenuHelper.DrawButtonPair("CANCEL", "MOVE TO TOP LEVEL", topLeft, content.Width, false, true, !isAtTopLevel);
-				if (buttonIndex == 0) mode = Mode.Browse;
-				else if (buttonIndex == 1) MoveSelectionTo(null);
+				int barWithSameName = StarredBars.Find(project.description, newName);
+				return barWithSameName != -1 && !(isRenaming && barWithSameName == project.description.ActiveStarredBar);
 			}
 		}
 
 		static void DrawConfirmDeletePage(Bounds2D content)
 		{
-			Vector2 topLeft = DrawTitle("DELETE " + (SelectedChipName ?? selectedFolder.Name), string.Empty, content);
+			bool isBar = mode == Mode.ConfirmDeleteBar;
+			Vector2 topLeft = DrawTitle("DELETE " + (isBar ? StarredBars.GetActiveName(project.description) : SelectedChipName ?? selectedFolder.Name), string.Empty, content);
 			MenuHelper.DrawText(confirmMessage, topLeft + Vector2.down * 0.5f, Anchor.TopLeft, confirmMessageCol);
 			int buttonIndex = MenuHelper.DrawButtonPair("CANCEL", "DELETE", new Vector2(topLeft.x, UI.PrevBounds.Bottom), content.Width, true);
 
 			if (buttonIndex == 0) mode = Mode.Browse;
 			else if (buttonIndex == 1 || KeyboardShortcuts.ConfirmShortcutTriggered)
 			{
-				if (SelectedChipName != null) DeleteSelectedChip();
+				if (isBar) DeleteBar();
+				else if (SelectedChipName != null) DeleteSelectedChip();
 				else DeleteSelectedFolder();
 				mode = Mode.Browse;
 			}
@@ -604,13 +818,18 @@ namespace DLS.Graphics
 			return UI.HorizontalButtonGroup(names, states, ActiveUITheme.ButtonTheme, pos, new Vector2(width, ButtonHeight), DefaultButtonSpacing, 0, anchor);
 		}
 
-		static void DrawChipActionButtons(string chipName, bool isBuiltin, bool chipExists, Vector2 topLeft, float width)
+		static void DrawChipButtons(string chipName, bool isBuiltin, bool chipExists, Vector2 topLeft, float width)
 		{
+			bool isStarred = project.description.IsStarred(chipName, false);
+			buttonNames_chip[2] = GetStarButtonName(isStarred);
 			interactableStates[0] = chipExists && project.ViewedChip.CanAddSubchip(chipName);
 			interactableStates[1] = chipExists && !isBuiltin;
-			interactableStates[2] = chipExists && !isBuiltin && OlderSaves.Any(chipName, project.description.ProjectName);
-			interactableStates[3] = chipExists && !isBuiltin;
-			int buttonIndex = DrawButtons(buttonNames_chipAction, topLeft, width, Anchor.TopLeft, true);
+			interactableStates[2] = true;
+			int buttonIndex = DrawButtons(buttonNames_chip, topLeft, width, Anchor.TopLeft, true);
+
+			interactableStates[0] = chipExists && !isBuiltin && OlderSaves.Any(chipName, project.description.ProjectName);
+			interactableStates[1] = chipExists && !isBuiltin;
+			int fileButtonIndex = DrawButtons(buttonNames_chipFile, topLeft + Vector2.down * (ButtonHeight + DefaultButtonSpacing), width, Anchor.TopLeft, true);
 
 			if (buttonIndex == 0) // use
 			{
@@ -622,64 +841,23 @@ namespace DLS.Graphics
 				project.OpenInTab(chipName);
 				ExitLibrary();
 			}
-			else if (buttonIndex == 2) // older saves
+			else if (buttonIndex == 2) // star
+			{
+				SetStarred(chipName, !isStarred, false);
+			}
+			else if (fileButtonIndex == 0) // older saves
 			{
 				ExitLibrary();
 				OlderSavesMenu.Open(chipName);
 			}
-			else if (buttonIndex == 3) // delete
+			else if (fileButtonIndex == 1) // delete
 			{
 				(string message, bool warn) = CreateDeleteChipMessage(chipName);
-				StartConfirmingDelete(message, warn ? warningColHigh : warningColMedium);
+				StartConfirmingDelete(message, warn ? warningColHigh : warningColMedium, Mode.ConfirmDelete);
 			}
 		}
 
-		// Buttons for starring and moving the item selected in the folders tab
-		static void DrawOrganizeButtons(string name, bool isFolder, bool canMoveUp, bool canMoveDown, bool canMoveToFolder, Vector2 topLeft, float width)
-		{
-			bool isStarred = project.description.IsStarred(name, isFolder);
-			buttonNames_organize[0] = isStarred ? "UN-STAR" : "STAR";
-			interactableStates[0] = true;
-			interactableStates[1] = canMoveUp;
-			interactableStates[2] = canMoveDown;
-			interactableStates[3] = canMoveToFolder;
-			int buttonIndex = DrawButtons(buttonNames_organize, topLeft, width, Anchor.TopLeft, true);
-
-			if (buttonIndex == 0) project.SetStarred(name, !isStarred, isFolder);
-			else if (buttonIndex == 3) mode = Mode.Move;
-			else if (buttonIndex != -1)
-			{
-				int direction = buttonIndex == 1 ? -1 : 1;
-				if (isFolder) CollectionHelper.MoveAmongSiblings(folders, selectedFolder, direction);
-				else
-				{
-					int targetIndex = selectedChipIndex + direction;
-					(selectedFolder.Chips[selectedChipIndex], selectedFolder.Chips[targetIndex]) = (selectedFolder.Chips[targetIndex], selectedFolder.Chips[selectedChipIndex]);
-					selectedChipIndex = targetIndex;
-				}
-			}
-		}
-
-		static void DrawStarredOrganizeButtons(Vector2 topLeft, float width)
-		{
-			int index = selectedStarredIndex;
-			interactableStates[0] = true;
-			interactableStates[1] = index > 0;
-			interactableStates[2] = index < starredList.Count - 1;
-			int buttonIndex = DrawButtons(buttonNames_organizeStarred, topLeft, width, Anchor.TopLeft, true);
-
-			if (buttonIndex == 0)
-			{
-				project.SetStarred(starredList[index].Name, false, starredList[index].IsCollection);
-				ClampStarredSelection();
-			}
-			else if (buttonIndex != -1)
-			{
-				int targetIndex = buttonIndex == 1 ? index - 1 : index + 1;
-				(starredList[index], starredList[targetIndex]) = (starredList[targetIndex], starredList[index]);
-				selectedStarredIndex = targetIndex;
-			}
-		}
+		static string GetStarButtonName(bool isStarred) => isStarred ? "UN-STAR" : "STAR";
 
 		// ---- Pin names and notes ----
 
@@ -732,6 +910,7 @@ namespace DLS.Graphics
 		{
 			project.RenamePinOfSavedChip(displayedChip, GetSelectedPin().ID, name, chipSizeBeforeRenamingPin);
 			chipWithUnsavedChanges = displayedChip;
+			issuesNeedRefresh = true;
 
 			diagram = new PinoutDiagram(displayedChip);
 			pinTable[Array.FindIndex(pinTable, p => p.PinIndex == selectedPinIndex)].Name = name;
@@ -818,7 +997,7 @@ namespace DLS.Graphics
 		// Select folder (or a chip inside of it), and make sure that it's visible
 		static void ShowInFolders(ChipCollection folder, int chipIndex)
 		{
-			showStarred = false;
+			tab = Tab.Folders;
 			Select(folder, chipIndex);
 			if (chipIndex != -1) folder.IsToggledOpen = true;
 			CollectionHelper.Reveal(folders, folder);
@@ -827,44 +1006,122 @@ namespace DLS.Graphics
 
 		static void ClampStarredSelection() => selectedStarredIndex = Mathf.Min(selectedStarredIndex, starredList.Count - 1);
 
+		static void SetStarred(string name, bool star, bool isFolder)
+		{
+			project.SetStarred(name, star, isFolder);
+			ClampStarredSelection();
+		}
+
+		// ---- Pins that should get a better name ----
+
+		// Find all pins that can't be told apart by their names (but leave the list as it is while typing)
+		static void RefreshIssues()
+		{
+			if (!issuesNeedRefresh || IsTyping) return;
+
+			issuesNeedRefresh = false;
+			issueRows.Clear();
+			List<LabelChecker.Issue> issues = LabelChecker.FindIssues(project.chipLibrary, project.description.AllCustomChipNames);
+
+			foreach (LabelChecker.Issue issue in issues)
+			{
+				if (issueRows.Count == 0 || issueRows[^1].ChipName != issue.ChipName) issueRows.Add(new IssueRow(issue.ChipName));
+				issueRows.Add(new IssueRow(issue));
+			}
+
+			tabNames[(int)Tab.Check] = issues.Count == 0 ? "CHECK" : $"CHECK ({issues.Count})";
+		}
+
+		static void ShowIssue(IssueRow row)
+		{
+			if (!project.chipLibrary.TryGetChipDescription(row.ChipName, out ChipDescription chip)) return;
+
+			StopTyping();
+			chipToCheck = row.ChipName;
+			SetDisplayedChip(chip);
+			selectedPinIndex = -1;
+			inputsNeedRefresh = true;
+
+			if (!row.IsChip) SelectPin(Enumerable.Range(0, diagram.Pins.Length).First(i => PinLayoutHelper.GetPin(chip, i).ID == row.PinID));
+		}
+
+		static void ShowNextIssue()
+		{
+			int pinID = GetSelectedPin().ID;
+			int index = issueRows.FindIndex(r => r.ChipName == chipToCheck && !r.IsChip && r.PinID == pinID);
+			if (index == -1) return;
+
+			index = issueRows.FindIndex(index + 1, r => !r.IsChip);
+			if (index != -1) ShowIssue(issueRows[index]);
+		}
+
 		// ---- Moving and deleting ----
 
-		static bool CanMoveSelectionTo(ChipCollection folder)
+		static void MoveChip(ChipCollection folder, int index, ChipCollection newFolder, int newIndex)
 		{
-			if (selectedChipIndex != -1) return folder != selectedFolder;
-			return !CollectionHelper.IsSameOrInside(folders, folder, selectedFolder) && folder != CollectionHelper.GetParent(folders, selectedFolder);
+			string chipName = folder.Chips[index];
+			folder.Chips.RemoveAt(index);
+			if (newFolder == folder && newIndex > index) newIndex--;
+
+			newFolder.Chips.Insert(newIndex, chipName);
+			Select(newFolder, newIndex);
 		}
 
-		// Move selected chip or folder into the given folder (or to the top level if null)
-		static void MoveSelectionTo(ChipCollection folder)
+		// Move folder into a different one (or to the top level if null), in front of the given one (or to the end if null)
+		static void MoveFolder(ChipCollection folder, ChipCollection newParent, ChipCollection nextFolder)
 		{
-			mode = Mode.Browse;
+			if (nextFolder == folder) return; // already there
 
-			if (selectedChipIndex == -1)
-			{
-				selectedFolder.Parent = folder?.Name;
-				ShowInFolders(selectedFolder, -1);
-			}
-			else
-			{
-				folder.Chips.Add(SelectedChipName);
-				selectedFolder.Chips.RemoveAt(selectedChipIndex);
-				ShowInFolders(folder, folder.Chips.Count - 1);
-			}
+			folder.Parent = newParent?.Name;
+			folders.Remove(folder);
+			folders.Insert(nextFolder == null ? folders.Count : folders.IndexOf(nextFolder), folder);
+			Select(folder, -1);
 		}
 
-		static void StartConfirmingDelete(string message, Color messageCol)
+		static void MoveStarred(int index, int newIndex)
+		{
+			StarredItem item = starredList[index];
+			starredList.RemoveAt(index);
+			if (newIndex > index) newIndex--;
+
+			starredList.Insert(newIndex, item);
+			selectedStarredIndex = newIndex;
+		}
+
+		static void ShowBar(int index)
+		{
+			StarredBars.Show(ref project.description, index);
+			OnBarChanged();
+		}
+
+		static void DeleteBar()
+		{
+			StarredBars.DeleteActive(ref project.description);
+			OnBarChanged();
+		}
+
+		static void OnBarChanged()
+		{
+			selectedStarredIndex = -1;
+			barShownByWheel = -1;
+			UI.GetScrollbarState(ID_StarredScrollbar).scrollY = 0;
+			project.SaveCurrentProjectDescription();
+		}
+
+		static void StartConfirmingDelete(string message, Color messageCol, Mode confirmMode)
 		{
 			const int maxCharsPerLine = 57;
 			confirmMessage = UI.LineBreakByCharCount(message, maxCharsPerLine).TrimEnd();
 			confirmMessageCol = messageCol;
-			mode = Mode.ConfirmDelete;
+			mode = confirmMode;
 		}
 
 		static void DeleteSelectedChip()
 		{
 			project.DeleteChip(SelectedChipName);
 			displayedChip = null;
+			chipToCheck = null;
+			issuesNeedRefresh = true;
 
 			if (selectedFolder != null) selectedChipIndex = Mathf.Min(selectedChipIndex, selectedFolder.Chips.Count - 1);
 			ClampStarredSelection();
@@ -873,32 +1130,48 @@ namespace DLS.Graphics
 		static void DeleteSelectedFolder()
 		{
 			ChipCollection parent = CollectionHelper.GetParent(folders, selectedFolder);
-			(parent ?? GetDefaultFolder()).Chips.AddRange(selectedFolder.Chips);
+			if (selectedFolder.Chips.Count > 0) (parent ?? GetOrCreateDefaultFolder()).Chips.AddRange(selectedFolder.Chips);
 
 			foreach (ChipCollection subfolder in CollectionHelper.GetChildren(folders, selectedFolder))
 			{
 				subfolder.Parent = parent?.Name;
 			}
 
-			project.SetStarred(selectedFolder.Name, false, true, false);
+			project.RemoveStars(selectedFolder.Name, true);
 			ClampStarredSelection();
 
 			int index = folders.IndexOf(selectedFolder);
 			folders.RemoveAt(index);
-			Select(parent ?? folders[Mathf.Max(0, index - 1)], -1);
+			Select(parent ?? folders.ElementAtOrDefault(Mathf.Max(0, index - 1)), -1);
 
 			project.SaveCurrentProjectDescription();
 		}
 
-		static void StartNamingFolder(Mode namingMode)
+		static void StartNaming(Mode namingMode, string currentName)
 		{
 			mode = namingMode;
-			UI.GetInputFieldState(ID_NameInput).SetText(namingMode == Mode.RenameFolder ? selectedFolder.Name : string.Empty);
+			UI.GetInputFieldState(ID_NameInput).SetText(currentName);
 		}
 
 		static bool IsDefaultFolder(ChipCollection folder) => ChipDescription.NameMatch(folder.Name, DefaultFolderName);
 
-		static ChipCollection GetDefaultFolder() => CollectionHelper.Find(folders, DefaultFolderName);
+		static ChipCollection GetOrCreateDefaultFolder()
+		{
+			ChipCollection folder = CollectionHelper.Find(folders, DefaultFolderName);
+			if (folder == null) folders.Add(folder = new ChipCollection(DefaultFolderName));
+			return folder;
+		}
+
+		static void RemoveDefaultFolderIfEmpty()
+		{
+			ChipCollection folder = CollectionHelper.Find(folders, DefaultFolderName);
+			if (folder == null || folder.Chips.Count > 0 || CollectionHelper.GetChildren(folders, folder).Count > 0) return;
+
+			folders.Remove(folder);
+			project.RemoveStars(folder.Name, true);
+			ClampStarredSelection();
+			if (selectedFolder == folder) Select(null, -1);
+		}
 
 		// ---- Opening and closing ----
 
@@ -909,15 +1182,26 @@ namespace DLS.Graphics
 			UIDrawer.SetActiveMenu(UIDrawer.MenuType.ChipLibrary);
 		}
 
+		// Open the library at the bar with starred items
+		public static void OpenAtStarred()
+		{
+			tab = Tab.Starred;
+			selectedStarredIndex = -1;
+			UIDrawer.SetActiveMenu(UIDrawer.MenuType.ChipLibrary);
+		}
+
 		public static void OnMenuOpened()
 		{
 			wasOpenedThisFrame = true;
 			mode = Mode.Browse;
+			issuesNeedRefresh = true;
+			dragger.Cancel();
 			displayedChip = null; // may have been modified since last time the menu was open, so needs to be refreshed
 			EnsureAllChipsAreInFolders();
 
 			// Make sure selection is still valid
 			ClampStarredSelection();
+			if (chipToCheck != null && !project.chipLibrary.HasChip(chipToCheck)) chipToCheck = null;
 			if (!folders.Contains(selectedFolder)) Select(null, -1);
 			else selectedChipIndex = Mathf.Min(selectedChipIndex, selectedFolder.Chips.Count - 1);
 
@@ -938,24 +1222,25 @@ namespace DLS.Graphics
 
 		public static void EnsureAllChipsAreInFolders()
 		{
-			// Ensure the mandatory "OTHER" folder exists
-			if (GetDefaultFolder() == null) folders.Add(new ChipCollection(DefaultFolderName));
+			RemoveDefaultFolderIfEmpty();
 
-			// Automatically add any chips not in a folder to the "OTHER" folder
+			// Put chips that aren't in any folder in the default one
 			HashSet<string> chipsInFolders = new(folders.SelectMany(c => c.Chips), ChipDescription.NameComparer);
 
 			foreach (ChipDescription chip in project.chipLibrary.allChips)
 			{
-				if (!chipsInFolders.Contains(chip.Name)) GetDefaultFolder().Chips.Add(chip.Name);
+				if (!chipsInFolders.Contains(chip.Name)) GetOrCreateDefaultFolder().Chips.Add(chip.Name);
 			}
 		}
 
 		public static void Reset()
 		{
 			mode = Mode.Browse;
-			showStarred = false;
+			tab = Tab.Folders;
 			Select(null, -1);
 			selectedStarredIndex = -1;
+			barShownByWheel = -1;
+			chipToCheck = null;
 			chipToShowOnOpen = null;
 			displayedChip = null;
 			chipWithUnsavedChanges = null;
@@ -965,6 +1250,7 @@ namespace DLS.Graphics
 		{
 			StopTyping();
 			SaveModifiedChip();
+			RemoveDefaultFolderIfEmpty();
 			project.UpdateAndSaveProjectDescription();
 			UIDrawer.SetActiveMenu(UIDrawer.MenuType.None);
 		}
@@ -1016,14 +1302,23 @@ namespace DLS.Graphics
 
 		// ---- Types ----
 
+		enum Tab
+		{
+			Folders,
+			Starred,
+			Check
+		}
+
 		enum Mode
 		{
 			Browse,
 			CreateFolder,
 			CreateSubfolder,
 			RenameFolder,
-			Move,
-			ConfirmDelete
+			CreateBar,
+			RenameBar,
+			ConfirmDelete,
+			ConfirmDeleteBar
 		}
 
 		public readonly struct Row
@@ -1042,6 +1337,30 @@ namespace DLS.Graphics
 				Folder = folder;
 				ChipIndex = chipIndex;
 				Depth = depth;
+			}
+		}
+
+		readonly struct IssueRow
+		{
+			public readonly string ChipName;
+			public readonly int PinID;
+			public readonly bool IsChip; // is this the row with the name of the chip, above those of its pins?
+			public readonly string Label;
+
+			public IssueRow(string chipName)
+			{
+				ChipName = chipName;
+				PinID = -1;
+				IsChip = true;
+				Label = chipName;
+			}
+
+			public IssueRow(LabelChecker.Issue issue)
+			{
+				ChipName = issue.ChipName;
+				PinID = issue.PinID;
+				IsChip = false;
+				Label = $"Pin {issue.PinNumber}: {issue.Text}";
 			}
 		}
 

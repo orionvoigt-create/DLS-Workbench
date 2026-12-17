@@ -1,5 +1,6 @@
 {
   "DLSVersion": "2.1.6",
+  "ModVersion": "1.6.0",
   "Name": "8-Bit Register",
   "NameLocation": 0,
   "PinLabels": 1,
@@ -9,9 +10,9 @@
     "y": 2.5
   },
   "Colour": {
-    "r": 0.02958703,
-    "g": 0.29086524,
-    "b": 0.07829476,
+    "r": 0.25,
+    "g": 0.35,
+    "b": 0.5,
     "a": 1
   },
   "InputPins":[
@@ -254,22 +255,22 @@
   ],
   "SubChips":[
     {
-      "Name":"4-BIT REGISTER",
+      "Name":"4-Bit Register",
       "ID":1817203220,
       "Label":"",
       "Position":{
-        "x":-0.34832,
+        "x":-0.84832,
         "y":1.66293
       },
       "OutputPinColourInfo":[{"PinColour":0,"PinID":1380767138},{"PinColour":0,"PinID":1821666219},{"PinColour":0,"PinID":1996741750},{"PinColour":0,"PinID":270618812}],
       "InternalData":null
     },
     {
-      "Name":"4-BIT REGISTER",
+      "Name":"4-Bit Register",
       "ID":1043264417,
       "Label":"",
       "Position":{
-        "x":-0.31113,
+        "x":-0.81113,
         "y":-0.60582
       },
       "OutputPinColourInfo":[{"PinColour":0,"PinID":1380767138},{"PinColour":0,"PinID":1821666219},{"PinColour":0,"PinID":1996741750},{"PinColour":0,"PinID":270618812}],
@@ -289,7 +290,7 @@
       "ConnectionType":0,
       "ConnectedWireIndex":-1,
       "ConnectedWireSegmentIndex":-1,
-      "Points":[{"x":0.0,"y":0.0},{"x":0.0,"y":0.0}]
+      "Points":[{"x":0.0,"y":0.0},{"x":4.0,"y":2.03793},{"x":4.0,"y":2.34859},{"x":0.0,"y":0.0}]
     },
     {
       "SourcePinAddress":{
@@ -303,7 +304,7 @@
       "ConnectionType":0,
       "ConnectedWireIndex":-1,
       "ConnectedWireSegmentIndex":-1,
-      "Points":[{"x":0.0,"y":0.0},{"x":0.0,"y":0.0}]
+      "Points":[{"x":0.0,"y":0.0},{"x":4.125,"y":1.78793},{"x":4.125,"y":1.83359},{"x":0.0,"y":0.0}]
     },
     {
       "SourcePinAddress":{
@@ -317,7 +318,7 @@
       "ConnectionType":0,
       "ConnectedWireIndex":-1,
       "ConnectedWireSegmentIndex":-1,
-      "Points":[{"x":0.0,"y":0.0},{"x":7.45602,"y":1.45459},{"x":7.45602,"y":1.28984},{"x":0.0,"y":0.0}]
+      "Points":[{"x":0.0,"y":0.0},{"x":4.125,"y":1.53793},{"x":4.125,"y":1.31859},{"x":0.0,"y":0.0}]
     },
     {
       "SourcePinAddress":{
@@ -331,7 +332,7 @@
       "ConnectionType":0,
       "ConnectedWireIndex":-1,
       "ConnectedWireSegmentIndex":-1,
-      "Points":[{"x":0.0,"y":0.0},{"x":7.69802,"y":1.03793},{"x":7.69802,"y":0.80584},{"x":0.0,"y":0.0}]
+      "Points":[{"x":0.0,"y":0.0},{"x":4.0,"y":1.28793},{"x":4.0,"y":0.80359},{"x":0.0,"y":0.0}]
     },
     {
       "SourcePinAddress":{
@@ -345,7 +346,7 @@
       "ConnectionType":0,
       "ConnectedWireIndex":-1,
       "ConnectedWireSegmentIndex":-1,
-      "Points":[{"x":0.0,"y":0.0},{"x":7.39552,"y":0.01918},{"x":7.39552,"y":0.33193},{"x":0.0,"y":0.0}]
+      "Points":[{"x":0.0,"y":0.0},{"x":4.125,"y":-0.23082},{"x":4.125,"y":0.28859},{"x":0.0,"y":0.0}]
     },
     {
       "SourcePinAddress":{
@@ -359,7 +360,7 @@
       "ConnectionType":0,
       "ConnectedWireIndex":-1,
       "ConnectedWireSegmentIndex":-1,
-      "Points":[{"x":0.0,"y":0.0},{"x":7.57702,"y":-0.39749},{"x":7.57702,"y":-0.20249},{"x":0.0,"y":0.0}]
+      "Points":[{"x":0.0,"y":0.0},{"x":4.375,"y":-0.48082},{"x":4.375,"y":-0.22641},{"x":0.0,"y":0.0}]
     },
     {
       "SourcePinAddress":{
@@ -373,7 +374,7 @@
       "ConnectionType":0,
       "ConnectedWireIndex":-1,
       "ConnectedWireSegmentIndex":-1,
-      "Points":[{"x":0.0,"y":0.0},{"x":7.54677,"y":-0.81416},{"x":7.54677,"y":-0.68649},{"x":0.0,"y":0.0}]
+      "Points":[{"x":0.0,"y":0.0},{"x":0.31387,"y":-0.74141},{"x":0.0,"y":0.0}]
     },
     {
       "SourcePinAddress":{
@@ -387,7 +388,7 @@
       "ConnectionType":0,
       "ConnectedWireIndex":-1,
       "ConnectedWireSegmentIndex":-1,
-      "Points":[{"x":0.0,"y":0.0},{"x":7.58711,"y":-1.23082},{"x":0.0,"y":0.0}]
+      "Points":[{"x":0.0,"y":0.0},{"x":4.25,"y":-0.98082},{"x":4.25,"y":-1.25641},{"x":0.0,"y":0.0}]
     },
     {
       "SourcePinAddress":{
@@ -558,5 +559,6 @@
       "Points":[{"x":-2.23689,"y":-1.23099},{"x":-2.23689,"y":1.01759},{"x":0.0,"y":0.0}]
     }
   ],
-  "Displays":[]
+  "Displays":[],
+  "Notes": "Stores an 8-bit number when CLK turns on, but only while WE is on."
 }

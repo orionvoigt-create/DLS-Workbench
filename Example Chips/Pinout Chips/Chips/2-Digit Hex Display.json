@@ -1,6 +1,6 @@
 {
   "DLSVersion": "2.1.6",
-  "ModVersion": "1.5.0",
+  "ModVersion": "1.6.0",
   "Name": "2-Digit Hex Display",
   "NameLocation": 2,
   "PinLabels": 3,
@@ -67,28 +67,6 @@
       "InternalData":null
     },
     {
-      "Name":"7-SEGMENT",
-      "ID":528292510,
-      "Label":"",
-      "Position":{
-        "x":3.5,
-        "y":1.75
-      },
-      "OutputPinColourInfo":[],
-      "InternalData":null
-    },
-    {
-      "Name":"7-SEGMENT",
-      "ID":170143536,
-      "Label":"",
-      "Position":{
-        "x":3.5,
-        "y":-1.75
-      },
-      "OutputPinColourInfo":[],
-      "InternalData":null
-    },
-    {
       "Name":"ALWAYS 0",
       "ID":2016170828,
       "Label":"",
@@ -108,6 +86,28 @@
         "y":-3.125
       },
       "OutputPinColourInfo":[{"PinColour":0,"PinID":0}],
+      "InternalData":null
+    },
+    {
+      "Name":"7-SEGMENT",
+      "ID":528292510,
+      "Label":"",
+      "Position":{
+        "x":3.5,
+        "y":1.75
+      },
+      "OutputPinColourInfo":[],
+      "InternalData":null
+    },
+    {
+      "Name":"7-SEGMENT",
+      "ID":170143536,
+      "Label":"",
+      "Position":{
+        "x":3.5,
+        "y":-1.75
+      },
+      "OutputPinColourInfo":[],
       "InternalData":null
     }
   ],

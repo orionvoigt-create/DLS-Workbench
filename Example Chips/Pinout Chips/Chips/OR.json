@@ -1,17 +1,19 @@
 {
   "DLSVersion": "2.1.6",
+  "ModVersion": "1.6.0",
   "Name": "OR",
   "NameLocation": 0,
   "PinLabels": 1,
   "ChipType": 0,
+  "Shape": 3,
   "Size": {
     "x": 0.98,
     "y": 0.5
   },
   "Colour": {
-    "r": 0.16674219,
-    "g": 0.10331231,
-    "b": 0.35701054,
+    "r": 0.73,
+    "g": 0.26,
+    "b": 0.26,
     "a": 1
   },
   "InputPins":[
@@ -63,7 +65,7 @@
       "ID":1443335583,
       "Label":"",
       "Position":{
-        "x":-5.94444,
+        "x":-6.19444,
         "y":1.73148
       },
       "OutputPinColourInfo":[{"PinColour":0,"PinID":1365753871}],
@@ -74,7 +76,7 @@
       "ID":658664947,
       "Label":"",
       "Position":{
-        "x":-5.94444,
+        "x":-6.19444,
         "y":1.18519
       },
       "OutputPinColourInfo":[{"PinColour":0,"PinID":1365753871}],
@@ -133,7 +135,7 @@
       "ConnectionType":0,
       "ConnectedWireIndex":-1,
       "ConnectedWireSegmentIndex":-1,
-      "Points":[{"x":0.0,"y":0.0},{"x":0.0,"y":0.0}]
+      "Points":[{"x":0.0,"y":0.0},{"x":-4.875,"y":1.73148},{"x":-4.875,"y":1.50463},{"x":0.0,"y":0.0}]
     },
     {
       "SourcePinAddress":{
@@ -147,7 +149,7 @@
       "ConnectionType":0,
       "ConnectedWireIndex":-1,
       "ConnectedWireSegmentIndex":-1,
-      "Points":[{"x":0.0,"y":0.0},{"x":0.0,"y":0.0}]
+      "Points":[{"x":0.0,"y":0.0},{"x":-5.125,"y":1.18519},{"x":-5.125,"y":1.25463},{"x":0.0,"y":0.0}]
     },
     {
       "SourcePinAddress":{
@@ -164,5 +166,6 @@
       "Points":[{"x":0.0,"y":0.0},{"x":-1.23732,"y":1.25926},{"x":0.0,"y":0.0}]
     }
   ],
-  "Displays":[]
+  "Displays":[],
+  "Notes": "On when at least one input is on."
 }

@@ -27,7 +27,22 @@ namespace DLS.Graphics
 			"Pins: Popup"
 		};
 
+		// Note: order corresponds to ChipShape enum
+		static readonly string[] shapeOptions =
+		{
+			"Shape: Box",
+			"Shape: AND",
+			"Shape: NAND",
+			"Shape: OR",
+			"Shape: NOR",
+			"Shape: XOR",
+			"Shape: XNOR",
+			"Shape: NOT",
+			"Shape: Buffer"
+		};
+
 		// ---- State ----
+		static Vector2 sizeOfBox; // size that the chip had before a symbol was chosen
 		static SubChipInstance[] subChipsWithDisplays;
 		static string displayLabelString;
 		static string colHexCodeString;
@@ -36,6 +51,7 @@ namespace DLS.Graphics
 		static readonly UIHandle ID_ColourPicker = new("CustomizeMenu_ChipCol");
 		static readonly UIHandle ID_ColourHexInput = new("CustomizeMenu_ChipColHexInput");
 		static readonly UIHandle ID_NameDisplayOptions = new("CustomizeMenu_NameDisplayOptions");
+		static readonly UIHandle ID_ShapeOptions = new("CustomizeMenu_ShapeOptions");
 		static readonly UIHandle ID_PinLabelOptions = new("CustomizeMenu_PinLabelOptions");
 		static readonly UIHandle ID_PinNameInput = new("CustomizeMenu_PinNameInput");
 		static PinInstance pinBeingRenamed;
@@ -97,8 +113,13 @@ namespace DLS.Graphics
 			// ---- Cancel/confirm buttons ----
 			int cancelConfirmButtonIndex = MenuHelper.DrawButtonPair("CANCEL", "CONFIRM", UI.TopLeft + Vector2.down * pad, pw, false);
 
+			// ---- Shape UI ----
+			ChipShape shape = (ChipShape)UI.WheelSelector(ID_ShapeOptions, shapeOptions, NextPos(), new Vector2(pw, DrawSettings.ButtonHeight), theme.OptionsWheel, Anchor.TopLeft);
+			if (shape != ChipSaveMenu.ActiveCustomizeDescription.Shape) SetShape(ChipSaveMenu.ActiveCustomizeChip, shape);
+			bool isBox = shape == ChipShape.Box; // (symbols don't have any text on them)
+
 			// ---- Chip name UI ----
-			int nameDisplayMode = UI.WheelSelector(ID_NameDisplayOptions, nameDisplayOptions, NextPos(), new Vector2(pw, DrawSettings.ButtonHeight), theme.OptionsWheel, Anchor.TopLeft);
+			int nameDisplayMode = UI.WheelSelector(ID_NameDisplayOptions, nameDisplayOptions, NextPos(), new Vector2(pw, DrawSettings.ButtonHeight), theme.OptionsWheel, Anchor.TopLeft, enabled: isBox);
 			if (nameDisplayMode != (int)ChipSaveMenu.ActiveCustomizeDescription.NameLocation)
 			{
 				ChipSaveMenu.ActiveCustomizeDescription.NameLocation = (NameDisplayLocation)nameDisplayMode;
@@ -130,7 +151,7 @@ namespace DLS.Graphics
 			Vector2 labelPos = NextPos(1);
 			UI.TextWithBackground(labelPos, new Vector2(pw, DrawSettings.ButtonHeight), Anchor.TopLeft, displayLabelString, theme.FontBold, theme.FontSizeRegular, Color.white, labelCol);
 
-			const float scrollViewHeight = 7;
+			const float scrollViewHeight = 6.4f;
 			float scrollViewSpacing = UILayoutHelper.DefaultSpacing;
 			UI.DrawScrollView(ID_DisplaysScrollView, NextPos(), new Vector2(pw, scrollViewHeight), scrollViewSpacing, Anchor.TopLeft, theme.ScrollTheme, drawDisplayScrollEntry, subChipsWithDisplays.Length);
 
@@ -140,7 +161,7 @@ namespace DLS.Graphics
 
 				UI.TextWithBackground(NextPos(1), new Vector2(pw, DrawSettings.ButtonHeight), Anchor.TopLeft, "PINS:", theme.FontBold, theme.FontSizeRegular, Color.white, labelCol);
 
-				PinLabelMode pinLabelMode = (PinLabelMode)(1 + UI.WheelSelector(ID_PinLabelOptions, pinLabelOptions, NextPos(), new Vector2(pw, DrawSettings.ButtonHeight), theme.OptionsWheel, Anchor.TopLeft));
+				PinLabelMode pinLabelMode = (PinLabelMode)(1 + UI.WheelSelector(ID_PinLabelOptions, pinLabelOptions, NextPos(), new Vector2(pw, DrawSettings.ButtonHeight), theme.OptionsWheel, Anchor.TopLeft, enabled: isBox));
 				if (pinLabelMode != chip.Description.PinLabels)
 				{
 					chip.Description.PinLabels = pinLabelMode;
@@ -245,6 +266,16 @@ namespace DLS.Graphics
 			chip.UpdatePinLayout();
 		}
 
+		static void SetShape(SubChipInstance chip, ChipShape shape)
+		{
+			ChipDescription desc = chip.Description;
+			if (desc.Shape == ChipShape.Box) sizeOfBox = desc.Size;
+
+			desc.Shape = shape;
+			desc.Size = shape == ChipShape.Box ? Vector2.Max(sizeOfBox, chip.MinSize) : chip.MinSize;
+			chip.UpdatePinLayout();
+		}
+
 		static void RevertChanges()
 		{
 			ChipSaveMenu.RevertCustomizationStateToBeforeEnteringCustomizeMenu();
@@ -261,6 +292,9 @@ namespace DLS.Graphics
 			// Init name display mode
 			WheelSelectorState nameDisplayWheelState = UI.GetWheelSelectorState(ID_NameDisplayOptions);
 			nameDisplayWheelState.index = (int)ChipSaveMenu.ActiveCustomizeDescription.NameLocation;
+
+			UI.GetWheelSelectorState(ID_ShapeOptions).index = (int)ChipSaveMenu.ActiveCustomizeDescription.Shape;
+			sizeOfBox = Vector2.zero;
 
 			// Init pin settings
 			UI.GetWheelSelectorState(ID_PinLabelOptions).index = (int)ChipSaveMenu.ActiveCustomizeDescription.PinLabels - 1;

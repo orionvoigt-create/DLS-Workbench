@@ -1,16 +1,19 @@
 {
   "DLSVersion": "2.1.6",
+  "ModVersion": "1.6.0",
   "Name": "NOT",
   "NameLocation": 0,
+  "PinLabels": 1,
   "ChipType": 0,
+  "Shape": 7,
   "Size": {
-    "x": 0.83426,
+    "x": 0.73,
     "y": 0.375
   },
   "Colour": {
-    "r": 0.184233949,
-    "g": 0.3114473,
-    "b": 0.403362155,
+    "r": 0.73,
+    "g": 0.26,
+    "b": 0.26,
     "a": 1
   },
   "InputPins":[
@@ -23,7 +26,9 @@
       },
       "BitCount":1,
       "Colour":0,
-      "ValueDisplayMode":0
+      "ValueDisplayMode":0,
+      "Side":0,
+      "SideSlot":0
     }
   ],
   "OutputPins":[
@@ -36,7 +41,9 @@
       },
       "BitCount":1,
       "Colour":0,
-      "ValueDisplayMode":0
+      "ValueDisplayMode":0,
+      "Side":0,
+      "SideSlot":0
     }
   ],
   "SubChips":[
@@ -107,8 +114,9 @@
       "ConnectionType":1,
       "ConnectedWireIndex":0,
       "ConnectedWireSegmentIndex":0,
-      "Points":[{"x":-6.26732,"y":0.67586},{"x":-5.86111,"y":1.67593},{"x":0.0,"y":0.0}]
+      "Points":[{"x":-6.26732,"y":0.67585},{"x":-5.86111,"y":1.67593},{"x":0.0,"y":0.0}]
     }
   ],
-  "Displays":[]
+  "Displays":[],
+  "Notes": "On when its input is off, and off when its input is on."
 }

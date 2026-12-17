@@ -2,6 +2,30 @@
 
 Everything that's different from the original [Digital Logic Sim](https://github.com/SebLague/Digital-Logic-Sim) 2.1.6, newest first.
 
+## 1.6.0 (17 December 2026)
+
+Everything here is explained in [The library and how chips look](docs/library.md).
+
+### Library
+- **Drag chips and folders** to move them. The MOVE buttons are gone.
+- **Several bars at the bottom** with starred chips. Press B for the next one, or click the name of the bar.
+- **Label checker:** a list of all pins without a name, or with the same name as another pin. Click on one to name it.
+
+### How chips look
+- **Gates as logic symbols:** choose a shape under CUSTOMIZE. The built-in NAND has one too.
+- RAM has the same colour as ROM.
+
+### Example chips
+- **Nine new ones:** an 8-Bit Shifter, a 1-Bit Selector, and the gates that were missing (OR, NAND, NOR, XOR and XNOR with 3 or 4 inputs).
+- **Sorted into nine folders** by what they do, with four bars at the bottom.
+- **One style for all names.** The "2X Shift" chips are now called Selector, because they choose between A and B, and the "2 Output Shift" chips are called Distributor.
+- **The same word for the same pin** on every chip, such as CLK and WE. Data is at the top left, CLK is last, and outputs are on the right.
+- **One colour for each kind of chip**, and a description for every chip.
+- The MPU and its board use wide pins, so they have less than half as many wires. They run their programs exactly as before.
+
+### Other changes
+- The help has a page about the library.
+
 ## 1.5.1 (17 December 2026)
 
 - The help and the guide were wrong about one thing: if two outputs on one wire disagree, the signal doesn't become unknown. It's up to chance which of them wins, as in older versions.

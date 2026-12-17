@@ -1,5 +1,6 @@
 {
   "DLSVersion": "2.1.6",
+  "ModVersion": "1.6.0",
   "Name": "4-Bit Adder",
   "NameLocation": 0,
   "PinLabels": 1,
@@ -9,9 +10,9 @@
     "y": 2.25
   },
   "Colour": {
-    "r": 0.25512674,
-    "g": 0.26025215,
-    "b": 0.20032817,
+    "r": 0.7,
+    "g": 0.42,
+    "b": 0.1,
     "a": 1
   },
   "InputPins":[
@@ -120,7 +121,7 @@
       "SideSlot":0
     },
     {
-      "Name":"CIN",
+      "Name":"C",
       "ID":181565239,
       "Position":{
         "x":-9.95999,
@@ -187,7 +188,7 @@
       "SideSlot":0
     },
     {
-      "Name":"COUT",
+      "Name":"C",
       "ID":1433789714,
       "Position":{
         "x":8.54333,
@@ -202,7 +203,7 @@
   ],
   "SubChips":[
     {
-      "Name":"ADDER",
+      "Name":"1-Bit Adder",
       "ID":782087747,
       "Label":"",
       "Position":{
@@ -213,7 +214,7 @@
       "InternalData":null
     },
     {
-      "Name":"ADDER",
+      "Name":"1-Bit Adder",
       "ID":418860182,
       "Label":"",
       "Position":{
@@ -224,7 +225,7 @@
       "InternalData":null
     },
     {
-      "Name":"ADDER",
+      "Name":"1-Bit Adder",
       "ID":376060852,
       "Label":"",
       "Position":{
@@ -235,7 +236,7 @@
       "InternalData":null
     },
     {
-      "Name":"ADDER",
+      "Name":"1-Bit Adder",
       "ID":1432707393,
       "Label":"",
       "Position":{
@@ -486,5 +487,6 @@
       "Points":[{"x":0.0,"y":0.0},{"x":0.0,"y":0.0}]
     }
   ],
-  "Displays":[]
+  "Displays":[],
+  "Notes": "Adds A and B, which can be 0 to 15. COUT is on if the answer is 16 or more. CIN adds 1 more."
 }

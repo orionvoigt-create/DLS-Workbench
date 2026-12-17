@@ -1,16 +1,19 @@
 {
   "DLSVersion": "2.1.6",
+  "ModVersion": "1.6.0",
   "Name": "NOR",
   "NameLocation": 0,
+  "PinLabels": 1,
   "ChipType": 0,
+  "Shape": 4,
   "Size": {
-    "x": 0.575,
+    "x": 0.98,
     "y": 0.5
   },
   "Colour": {
-    "r": 0.4281906,
-    "g": 0.0937891155,
-    "b": 0.9456672,
+    "r": 0.73,
+    "g": 0.26,
+    "b": 0.26,
     "a": 1
   },
   "InputPins":[
@@ -23,7 +26,9 @@
       },
       "BitCount":1,
       "Colour":0,
-      "ValueDisplayMode":0
+      "ValueDisplayMode":0,
+      "Side":0,
+      "SideSlot":0
     },
     {
       "Name":"B",
@@ -34,7 +39,9 @@
       },
       "BitCount":1,
       "Colour":0,
-      "ValueDisplayMode":0
+      "ValueDisplayMode":0,
+      "Side":0,
+      "SideSlot":0
     }
   ],
   "OutputPins":[
@@ -47,7 +54,9 @@
       },
       "BitCount":1,
       "Colour":0,
-      "ValueDisplayMode":0
+      "ValueDisplayMode":0,
+      "Side":0,
+      "SideSlot":0
     }
   ],
   "SubChips":[
@@ -67,7 +76,7 @@
       "ID":963983906,
       "Label":"",
       "Position":{
-        "x":2.58333,
+        "x":2.33333,
         "y":0.62037
       },
       "OutputPinColourInfo":[{"PinColour":0,"PinID":1365753871}],
@@ -129,8 +138,9 @@
       "ConnectionType":0,
       "ConnectedWireIndex":-1,
       "ConnectedWireSegmentIndex":-1,
-      "Points":[{"x":0.0,"y":0.0},{"x":0.0,"y":0.0}]
+      "Points":[{"x":0.0,"y":0.0},{"x":4.75,"y":0.62037},{"x":4.75,"y":0.50926},{"x":0.0,"y":0.0}]
     }
   ],
-  "Displays":[]
+  "Displays":[],
+  "Notes": "On only when both inputs are off."
 }

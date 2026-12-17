@@ -40,6 +40,7 @@ namespace DLS.Game
 		public static bool RotateShortcutTriggered => CommandKeys.IsTriggered(Command.Rotate);
 		public static bool MirrorShortcutTriggered => CommandKeys.IsTriggered(Command.Mirror);
 		public static bool TogglePinNamesShortcutTriggered => IsTriggered(Command.TogglePinNames);
+		public static bool NextBarShortcutTriggered => IsTriggered(Command.NextBar);
 		public static bool RecentPartsShortcutTriggered => CommandKeys.IsTriggered(Command.RecentParts);
 		public static bool RecentPartsKeyHeld => CommandKeys.IsHeld(Command.RecentParts);
 		public static bool ToggleMinimapShortcutTriggered => IsTriggered(Command.ToggleMinimap);

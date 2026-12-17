@@ -85,7 +85,6 @@ namespace DLS.Game
 		{
 			string[] customChipNames = project.AllCustomChipNames ?? Array.Empty<string>();
 			bool isInFolder = project.ChipCollections.Any(c => c.Chips.Any(IsPin));
-			bool isStarred = project.StarredList.Any(s => !s.IsCollection && IsPin(s.Name));
 
 			foreach (ChipCollection folder in project.ChipCollections)
 			{
@@ -97,10 +96,15 @@ namespace DLS.Game
 				folder.Chips.RemoveAll(IsOldPin);
 			}
 
-			int starIndex = project.StarredList.FindIndex(IsOldStar);
-			if (starIndex == -1) return;
-			if (!isStarred) project.StarredList.Insert(starIndex, new StarredItem(pinName, false));
-			project.StarredList.RemoveAll(IsOldStar);
+			foreach (List<StarredItem> starredList in StarredBars.GetAllLists(project))
+			{
+				int starIndex = starredList.FindIndex(IsOldStar);
+				if (starIndex == -1) continue;
+
+				bool isStarred = starredList.Any(s => !s.IsCollection && IsPin(s.Name));
+				if (!isStarred) starredList.Insert(starIndex, new StarredItem(pinName, false));
+				starredList.RemoveAll(IsOldStar);
+			}
 
 			bool IsPin(string name) => ChipDescription.NameMatch(name, pinName);
 			bool IsOldStar(StarredItem item) => !item.IsCollection && IsOldPin(item.Name);

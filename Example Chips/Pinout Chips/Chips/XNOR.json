@@ -1,17 +1,19 @@
 {
   "DLSVersion": "2.1.6",
+  "ModVersion": "1.6.0",
   "Name": "XNOR",
   "NameLocation": 0,
   "PinLabels": 1,
   "ChipType": 0,
+  "Shape": 6,
   "Size": {
-    "x": 1.73,
+    "x": 0.98,
     "y": 0.5
   },
   "Colour": {
-    "r": 0.466311038,
-    "g": 0.117088564,
-    "b": 0.0159760825,
+    "r": 0.73,
+    "g": 0.26,
+    "b": 0.26,
     "a": 1
   },
   "InputPins":[
@@ -62,25 +64,25 @@
   ],
   "SubChips":[
     {
-      "Name":"NOT",
-      "ID":1058560086,
-      "Label":"",
-      "Position":{
-        "x":1.61451,
-        "y":-0.0966
-      },
-      "OutputPinColourInfo":[{"PinColour":0,"PinID":1365753871}],
-      "InternalData":null
-    },
-    {
       "Name":"XOR",
       "ID":641100549,
       "Label":"",
       "Position":{
-        "x":-0.97195,
+        "x":-0.84695,
         "y":-0.01796
       },
       "OutputPinColourInfo":[{"PinColour":0,"PinID":1319303573}],
+      "InternalData":null
+    },
+    {
+      "Name":"NOT",
+      "ID":1058560086,
+      "Label":"",
+      "Position":{
+        "x":1.36451,
+        "y":-0.0966
+      },
+      "OutputPinColourInfo":[{"PinColour":0,"PinID":1365753871}],
       "InternalData":null
     }
   ],
@@ -97,7 +99,7 @@
       "ConnectionType":0,
       "ConnectedWireIndex":-1,
       "ConnectedWireSegmentIndex":-1,
-      "Points":[{"x":0.0,"y":0.0},{"x":0.0,"y":0.0}]
+      "Points":[{"x":0.0,"y":0.0},{"x":1.73951,"y":-0.3466},{"x":2.43639,"y":-0.3466},{"x":2.43639,"y":-0.12282},{"x":0.0,"y":0.0}]
     },
     {
       "SourcePinAddress":{
@@ -111,7 +113,7 @@
       "ConnectionType":0,
       "ConnectedWireIndex":-1,
       "ConnectedWireSegmentIndex":-1,
-      "Points":[{"x":0.0,"y":0.0},{"x":0.0,"y":0.0}]
+      "Points":[{"x":0.0,"y":0.0},{"x":0.375,"y":-0.01796},{"x":0.375,"y":-0.0966},{"x":0.0,"y":0.0}]
     },
     {
       "SourcePinAddress":{
@@ -125,7 +127,7 @@
       "ConnectionType":0,
       "ConnectedWireIndex":-1,
       "ConnectedWireSegmentIndex":-1,
-      "Points":[{"x":0.0,"y":0.0},{"x":-2.92928,"y":0.23204},{"x":0.0,"y":0.0}]
+      "Points":[{"x":0.0,"y":0.0},{"x":-2.125,"y":0.45826},{"x":-2.125,"y":0.10704},{"x":0.0,"y":0.0}]
     },
     {
       "SourcePinAddress":{
@@ -139,8 +141,9 @@
       "ConnectionType":0,
       "ConnectedWireIndex":-1,
       "ConnectedWireSegmentIndex":-1,
-      "Points":[{"x":0.0,"y":0.0},{"x":0.0,"y":0.0}]
+      "Points":[{"x":0.0,"y":0.0},{"x":-2.25,"y":-0.05674},{"x":-2.25,"y":-0.14296},{"x":0.0,"y":0.0}]
     }
   ],
-  "Displays": null
+  "Displays": null,
+  "Notes": "On when both inputs are the same."
 }

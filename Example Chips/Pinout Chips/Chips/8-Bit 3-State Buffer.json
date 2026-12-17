@@ -1,5 +1,6 @@
 {
   "DLSVersion": "2.1.6",
+  "ModVersion": "1.6.0",
   "Name": "8-Bit 3-State Buffer",
   "NameLocation": 0,
   "PinLabels": 1,
@@ -9,9 +10,9 @@
     "y": 2.25
   },
   "Colour": {
-    "r": 0.16,
-    "g": 0.42,
-    "b": 0.52,
+    "r": 0.1,
+    "g": 0.1,
+    "b": 0.1,
     "a": 1
   },
   "InputPins":[

@@ -1,0 +1,200 @@
+{
+  "DLSVersion": "2.1.6",
+  "ModVersion": "1.6.0",
+  "Name": "4-Input NOR",
+  "NameLocation": 0,
+  "PinLabels": 1,
+  "ChipType": 0,
+  "Shape": 4,
+  "Size": {
+    "x": 1.48,
+    "y": 1.0
+  },
+  "Colour": {
+    "r": 0.73,
+    "g": 0.26,
+    "b": 0.26,
+    "a": 1
+  },
+  "InputPins":[
+    {
+      "Name":"A",
+      "ID":34155,
+      "Position":{
+        "x":-4.0,
+        "y":0.75
+      },
+      "BitCount":1,
+      "Colour":0,
+      "ValueDisplayMode":0,
+      "Side":0,
+      "SideSlot":0
+    },
+    {
+      "Name":"B",
+      "ID":34156,
+      "Position":{
+        "x":-4.0,
+        "y":0.25
+      },
+      "BitCount":1,
+      "Colour":0,
+      "ValueDisplayMode":0,
+      "Side":0,
+      "SideSlot":0
+    },
+    {
+      "Name":"C",
+      "ID":34157,
+      "Position":{
+        "x":-4.0,
+        "y":-0.25
+      },
+      "BitCount":1,
+      "Colour":0,
+      "ValueDisplayMode":0,
+      "Side":0,
+      "SideSlot":0
+    },
+    {
+      "Name":"D",
+      "ID":34158,
+      "Position":{
+        "x":-4.0,
+        "y":-0.75
+      },
+      "BitCount":1,
+      "Colour":0,
+      "ValueDisplayMode":0,
+      "Side":0,
+      "SideSlot":0
+    }
+  ],
+  "OutputPins":[
+    {
+      "Name":"Y",
+      "ID":34159,
+      "Position":{
+        "x":4.0,
+        "y":0.0
+      },
+      "BitCount":1,
+      "Colour":0,
+      "ValueDisplayMode":0,
+      "Side":0,
+      "SideSlot":0
+    }
+  ],
+  "SubChips":[
+    {
+      "Name":"4-Input OR",
+      "ID":34153,
+      "Label":"",
+      "Position":{
+        "x":-1.0,
+        "y":0.0
+      },
+      "OutputPinColourInfo":[{"PinColour":0,"PinID":31274}],
+      "InternalData":null
+    },
+    {
+      "Name":"NOT",
+      "ID":34154,
+      "Label":"",
+      "Position":{
+        "x":1.5,
+        "y":0.0
+      },
+      "OutputPinColourInfo":[{"PinColour":0,"PinID":1365753871}],
+      "InternalData":null
+    }
+  ],
+  "Wires":[
+    {
+      "SourcePinAddress":{
+        "PinID":0,
+        "PinOwnerID":34155
+      },
+      "TargetPinAddress":{
+        "PinID":31270,
+        "PinOwnerID":34153
+      },
+      "ConnectionType":0,
+      "ConnectedWireIndex":-1,
+      "ConnectedWireSegmentIndex":-1,
+      "Points":[{"x":0.0,"y":0.0},{"x":-2.5,"y":0.75},{"x":-2.5,"y":0.375},{"x":0.0,"y":0.0}]
+    },
+    {
+      "SourcePinAddress":{
+        "PinID":0,
+        "PinOwnerID":34156
+      },
+      "TargetPinAddress":{
+        "PinID":31271,
+        "PinOwnerID":34153
+      },
+      "ConnectionType":0,
+      "ConnectedWireIndex":-1,
+      "ConnectedWireSegmentIndex":-1,
+      "Points":[{"x":0.0,"y":0.0},{"x":-2.625,"y":0.25},{"x":-2.625,"y":0.125},{"x":0.0,"y":0.0}]
+    },
+    {
+      "SourcePinAddress":{
+        "PinID":0,
+        "PinOwnerID":34157
+      },
+      "TargetPinAddress":{
+        "PinID":31272,
+        "PinOwnerID":34153
+      },
+      "ConnectionType":0,
+      "ConnectedWireIndex":-1,
+      "ConnectedWireSegmentIndex":-1,
+      "Points":[{"x":0.0,"y":0.0},{"x":-2.625,"y":-0.25},{"x":-2.625,"y":-0.125},{"x":0.0,"y":0.0}]
+    },
+    {
+      "SourcePinAddress":{
+        "PinID":0,
+        "PinOwnerID":34158
+      },
+      "TargetPinAddress":{
+        "PinID":31273,
+        "PinOwnerID":34153
+      },
+      "ConnectionType":0,
+      "ConnectedWireIndex":-1,
+      "ConnectedWireSegmentIndex":-1,
+      "Points":[{"x":0.0,"y":0.0},{"x":-2.5,"y":-0.75},{"x":-2.5,"y":-0.375},{"x":0.0,"y":0.0}]
+    },
+    {
+      "SourcePinAddress":{
+        "PinID":31274,
+        "PinOwnerID":34153
+      },
+      "TargetPinAddress":{
+        "PinID":1945745373,
+        "PinOwnerID":34154
+      },
+      "ConnectionType":0,
+      "ConnectedWireIndex":-1,
+      "ConnectedWireSegmentIndex":-1,
+      "Points":[{"x":0.0,"y":0.0},{"x":0.0,"y":0.0}]
+    },
+    {
+      "SourcePinAddress":{
+        "PinID":1365753871,
+        "PinOwnerID":34154
+      },
+      "TargetPinAddress":{
+        "PinID":0,
+        "PinOwnerID":34159
+      },
+      "ConnectionType":0,
+      "ConnectedWireIndex":-1,
+      "ConnectedWireSegmentIndex":-1,
+      "Points":[{"x":0.0,"y":0.0},{"x":0.0,"y":0.0}]
+    }
+  ],
+  "Displays": null,
+  "Notes": "On only when all four inputs are off."
+}
