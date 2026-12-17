@@ -9,7 +9,7 @@ A modified version of [Sebastian Lague's Digital Logic Sim](https://github.com/S
 Get the latest version from the [Releases page](../../releases/latest):
 
 - **Digital-Logic-Sim-Pinout-Windows.zip**: the game. Extract it and run `Digital-Logic-Sim-Pinout.exe`.
-- **Pinout-Chips.zip**: a project with ready-made chips (gates, adders, ALUs, flip-flops, registers, RAM, counters, decoders, and a small [8-bit processor](docs/8-bit-mpu.md)).
+- **Pinout-Chips.zip**: a project with ready-made chips (gates, adders, ALUs, flip-flops, registers, counters, decoders, and a small [8-bit processor](docs/8-bit-mpu.md)).
 
 Windows may warn that the game is from an unknown publisher, because it isn't signed. Choose **More info**, then **Run anyway**.
 
@@ -59,6 +59,12 @@ From version 1.2.0, the main menu tells you when there's a new version and can i
 - **Scroll to change the spacing** between several chips while you're placing them.
 
 ![Choosing a chip to replace a 3-input AND with](docs/images/replace-chip.png)
+
+### Simulation
+- **Runs as one fast program** instead of chip by chip, so that a whole processor runs at full speed.
+- **Unknown signals**: inputs without a wire show up in their own colour, instead of quietly counting as 0.
+- **RAM** from 2 to 64K rows, and a **hex display** with two digits.
+- **A speed for each clock**, and a switch for getting the same result every run. [How circuits run](docs/simulation.md)
 
 ### Safety net
 - **Older saves**: the last 20 saves of every chip are kept.

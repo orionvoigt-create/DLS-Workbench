@@ -2,7 +2,7 @@ using System;
 
 namespace DLS.Description
 {
-	// Input/output pins, buses, splitters and mergers exist with any number of bits. There are far too many of those to list them all in the library,
+	// Input/output pins, buses, splitters, mergers and RAMs exist with any number of bits. There are far too many of those to list them all in the library,
 	// so instead they're identified by their name (such as "8-1BIT") and created when needed.
 	public readonly struct VariablePart
 	{
@@ -17,17 +17,19 @@ namespace DLS.Description
 
 		public readonly ChipType Type;
 		public readonly int BitCount;
+		public readonly int AddressBitCount; // (only for a RAM)
 		public readonly int BitsPerLeg; // the legs of a splitter or merger are the pins on the side that has several of them
 		public readonly bool IsInput; // (a two-way pin is both an input and an output)
 		public readonly bool IsOutput;
 
-		VariablePart(ChipType type, int bitCount, int bitsPerLeg = 0, bool isInput = false, bool isOutput = false)
+		VariablePart(ChipType type, int bitCount, int bitsPerLeg = 0, bool isInput = false, bool isOutput = false, int addressBitCount = 0)
 		{
 			Type = type;
 			BitCount = bitCount;
 			BitsPerLeg = bitsPerLeg;
 			IsInput = isInput;
 			IsOutput = isOutput;
+			AddressBitCount = addressBitCount;
 		}
 
 		public static VariablePart Split(int bitCount, int bitsPerLeg) => new(ChipType.Split, bitCount, bitsPerLeg);
@@ -36,10 +38,14 @@ namespace DLS.Description
 		public static VariablePart BusTerminus(int bitCount) => new(ChipType.BusTerminus, bitCount);
 		public static VariablePart Pin(int bitCount, bool isInput, bool isOutput) => new(ChipType.Pin, bitCount, 0, isInput, isOutput);
 
-		public VariablePart WithSize(int bitCount, int bitsPerLeg) => new(Type, bitCount, bitsPerLeg, IsInput, IsOutput);
+		public static VariablePart Ram(int addressBitCount, int bitCount) => new(ChipType.Ram, bitCount, addressBitCount: addressBitCount);
+
+		public VariablePart WithSize(int bitCount, int bitsPerLeg) => new(Type, bitCount, bitsPerLeg, IsInput, IsOutput, AddressBitCount);
 
 		public bool IsConversion => Type is ChipType.Split or ChipType.Merge;
-		public bool IsValid => IsValidBitCount(BitCount) && (!IsConversion || (BitsPerLeg >= 1 && BitsPerLeg < BitCount));
+		public bool IsRam => Type == ChipType.Ram;
+		public bool IsValid => IsValidBitCount(BitCount) && (!IsConversion || (BitsPerLeg >= 1 && BitsPerLeg < BitCount)) && (!IsRam || RamSize.IsValid);
+		public RamSize RamSize => new(AddressBitCount, BitCount);
 
 		public string Name => Type switch
 		{
@@ -48,6 +54,7 @@ namespace DLS.Description
 			ChipType.Bus => BusPrefix + BitCount,
 			ChipType.BusTerminus => BusTerminusPrefix + BitCount,
 			ChipType.Pin => (IsInput && IsOutput ? TwoWayPrefix : IsInput ? InputPrefix : OutputPrefix) + BitCount,
+			ChipType.Ram => RamSize.Name,
 			_ => throw new Exception("Not a part with a variable number of bits: " + Type)
 		};
 
@@ -70,6 +77,7 @@ namespace DLS.Description
 			else if (TryParseNumber(InputPrefix, out bitCount)) part = Pin(bitCount, true, false);
 			else if (TryParseNumber(OutputPrefix, out bitCount)) part = Pin(bitCount, false, true);
 			else if (TryParseNumber(TwoWayPrefix, out bitCount)) part = Pin(bitCount, true, true);
+			else if (RamSize.TryParse(name, out RamSize size)) part = Ram(size.AddressBitCount, size.BitCount);
 			else if (name.EndsWith(ConversionSuffix, ChipDescription.NameComparison))
 			{
 				string[] numbers = name.Substring(0, name.Length - ConversionSuffix.Length).Split('-');

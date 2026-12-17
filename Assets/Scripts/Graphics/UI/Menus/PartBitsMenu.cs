@@ -10,11 +10,12 @@ using UnityEngine;
 
 namespace DLS.Graphics
 {
-	// Menu for changing the number of bits of a pin, bus, splitter or merger (as well as the direction of a pin)
+	// Menu for changing the number of bits of a pin, bus, splitter, merger or RAM (as well as the direction of a pin, and the number of rows of a RAM)
 	public static class PartBitsMenu
 	{
 		const float Width = 40;
 		const float Spacing = 0.8f;
+		const int RowOptionsPerLine = 8;
 
 		public static readonly UIHandle ID_BitCount = new("PartBitsMenu_BitCount");
 		public static readonly UIHandle ID_BitsPerLeg = new("PartBitsMenu_BitsPerLeg");
@@ -29,9 +30,10 @@ namespace DLS.Graphics
 		static SubChipInstance part; // null if this is about a pin
 		static VariablePart current;
 		static int directionIndex;
+		static int addressBitCount; // (only for a RAM)
 
 		// How many wires would be removed by what's currently entered?
-		static (int bitCount, int bitsPerLeg, int directionIndex) lastChecked;
+		static (int bitCount, int bitsPerLeg, int directionIndex, int addressBitCount) lastChecked;
 		static int lostWireCount;
 
 		public static void Open(IMoveable element)
@@ -53,6 +55,7 @@ namespace DLS.Graphics
 				directionIndex = pin.IsTwoWay ? 2 : pin.IsInputPin ? 0 : 1;
 			}
 			else VariablePart.TryParse(part.Description.Name, out current);
+			addressBitCount = current.AddressBitCount;
 
 			InputFieldState bitsField = UI.GetInputFieldState(ID_BitCount);
 			bitsField.SetText(current.BitCount.ToString());
@@ -78,13 +81,29 @@ namespace DLS.Graphics
 				// Direction
 				if (pin != null)
 				{
-					int pressed = DrawOptions(DirectionNames, directionIndex, topLeft);
+					int pressed = MenuHelper.DrawOptions(DirectionNames, directionIndex, topLeft, Width);
 					if (pressed != -1) directionIndex = pressed;
 					topLeft = NextPos();
 				}
 
+				// Number of rows
+				if (current.IsRam)
+				{
+					MenuHelper.DrawLabelSectionOfLabelInputPair(topLeft, rowSize, "Rows", Color.white, true);
+					UI.OverridePreviousBounds(Bounds2D.CreateFromTopLeftAndSize(topLeft, rowSize));
+					topLeft = NextPos();
+
+					for (int first = RamSize.MinAddressBitCount; first <= RamSize.MaxAddressBitCount; first += RowOptionsPerLine)
+					{
+						string[] names = Enumerable.Range(first, RowOptionsPerLine).Select(RamSize.FormatRowCount).ToArray();
+						int pressed = MenuHelper.DrawOptions(names, addressBitCount - first, topLeft, Width);
+						if (pressed != -1) addressBitCount = first + pressed;
+						topLeft = NextPos();
+					}
+				}
+
 				// Number of bits
-				string label = current.IsConversion ? $"Bits in total (2-{VariablePart.MaxBitCount})" : $"Bits (1-{VariablePart.MaxBitCount})";
+				string label = current.IsConversion ? $"Bits in total (2-{VariablePart.MaxBitCount})" : current.IsRam ? $"Bits in each row (1-{VariablePart.MaxBitCount})" : $"Bits (1-{VariablePart.MaxBitCount})";
 				InputFieldState bitsField = MenuHelper.LabeledInputField(label, Color.white, topLeft, rowSize, ID_BitCount, numberValidator, 6, true);
 				topLeft = NextPos();
 				DrawNumbers(current.IsConversion ? CommonBitCounts.Skip(1).ToArray() : CommonBitCounts, bitsField);
@@ -100,7 +119,7 @@ namespace DLS.Graphics
 				}
 
 				// Let player know what this will do
-				VariablePart newVersion = pin != null ? VariablePart.Pin(bitCount, directionIndex != 1, directionIndex != 0) : current.WithSize(bitCount, bitsPerLeg);
+				VariablePart newVersion = pin != null ? VariablePart.Pin(bitCount, directionIndex != 1, directionIndex != 0) : current.IsRam ? VariablePart.Ram(addressBitCount, bitCount) : current.WithSize(bitCount, bitsPerLeg);
 				bool isValid = newVersion.IsValid;
 				if (isValid) UpdateLostWireCount(newVersion);
 
@@ -117,7 +136,7 @@ namespace DLS.Graphics
 
 				void DrawNumbers(int[] numbers, InputFieldState field)
 				{
-					int pressed = DrawOptions(numbers.Select(n => n.ToString()).ToArray(), Array.FindIndex(numbers, n => n.ToString() == field.text), topLeft);
+					int pressed = MenuHelper.DrawOptions(numbers.Select(n => n.ToString()).ToArray(), Array.FindIndex(numbers, n => n.ToString() == field.text), topLeft, Width);
 					if (pressed != -1) field.SetText(numbers[pressed].ToString());
 					topLeft = NextPos();
 				}
@@ -130,25 +149,7 @@ namespace DLS.Graphics
 		{
 			ChipInteractionController controller = Project.ActiveProject.controller;
 			if (pin != null) controller.ChangePin(pin, newVersion.IsInput, newVersion.IsInput && newVersion.IsOutput, newVersion.BitCount);
-			else controller.ChangeBits(part, newVersion.BitCount, newVersion.BitsPerLeg);
-		}
-
-		// Draw a row of buttons, with the active one highlighted (returns the index of the one that has been pressed, or -1)
-		static int DrawOptions(string[] names, int activeIndex, Vector2 topLeft)
-		{
-			const float gap = 0.4f;
-			DrawSettings.UIThemeDLS theme = DrawSettings.ActiveUITheme;
-			Vector2 size = new((Width - gap * (names.Length - 1)) / names.Length, DrawSettings.ButtonHeight);
-			int pressed = -1;
-
-			for (int i = 0; i < names.Length; i++)
-			{
-				ButtonTheme buttonTheme = i == activeIndex ? theme.ChipLibraryChipToggleOn : theme.ButtonTheme;
-				if (UI.Button(names[i], buttonTheme, topLeft + Vector2.right * (i * (size.x + gap)), size, true, false, false, Anchor.TopLeft)) pressed = i;
-			}
-
-			UI.OverridePreviousBounds(Bounds2D.CreateFromTopLeftAndSize(topLeft, new Vector2(Width, size.y)));
-			return pressed;
+			else controller.ChangeBits(part, newVersion);
 		}
 
 		static void UpdateInputFocus()
@@ -174,7 +175,7 @@ namespace DLS.Graphics
 
 		static void UpdateLostWireCount(VariablePart newVersion)
 		{
-			(int, int, int) values = (newVersion.BitCount, newVersion.BitsPerLeg, directionIndex);
+			(int, int, int, int) values = (newVersion.BitCount, newVersion.BitsPerLeg, directionIndex, newVersion.AddressBitCount);
 			if (values == lastChecked) return;
 			lastChecked = values;
 

@@ -16,15 +16,24 @@ namespace DLS.Simulation
 		public readonly uint[] InternalState = Array.Empty<uint>();
 		public readonly bool IsBuiltin;
 		public SimPin[] InputPins = Array.Empty<SimPin>();
-		public int numConnectedInputs;
-
-		public int numInputsReady;
 		public SimPin[] OutputPins = Array.Empty<SimPin>();
 		public SimChip[] SubChips = Array.Empty<SimChip>();
 
 		// Pins that have been folded into a wide one (null if there aren't any, which is the case for most chips)
 		public SimFold[] InputFolds;
 		public SimFold[] OutputFolds;
+
+		public bool IsSorted; // whether its parts are in the right order already (see SimCompiler)
+		public bool HasMemory;
+		public bool HasToGoFirst; // without having received everything, because it's part of a loop
+		public int Index; // place among the parts of the chip that contains it (see SimCompiler)
+		public int ProgramID; // the version of the simulation that its pins belong to (see SimProgram)
+		public bool IsNew = true; // hasn't been running yet
+
+		// Memory whose contents aren't known, because it was told to store such a signal (null if there isn't any)
+		public uint[] UnknownMemory;
+		public readonly RamSize RamSize;
+		public int NumFoldedInputs => InputFolds?.Length ?? 0;
 
 		public SimChip()
 		{
@@ -78,14 +87,19 @@ namespace DLS.Simulation
 			else if (ChipType is ChipType.dev_Ram_8Bit)
 			{
 				InternalState = new uint[addressSize_8Bit + 1]; // +1 for clock state (to allow edge-trigger behaviour)
-
-				// Initialize memory contents to random state
-				Span<byte> randomBytes = stackalloc byte[4];
-				for (int i = 0; i < InternalState.Length - 1; i++)
-				{
-					Simulator.rng.NextBytes(randomBytes);
-					InternalState[i] = BitConverter.ToUInt32(randomBytes);
-				}
+				FillWithRandomData(InternalState, 8);
+			}
+			else if (ChipType is ChipType.Ram)
+			{
+				RamSize = RamSize.FromName(desc.Name);
+				InternalState = new uint[RamSize.NumRows];
+				FillWithRandomData(InternalState, RamSize.BitCount);
+			}
+			else if (ChipType is ChipType.Clock)
+			{
+				// Its own speed (see ClockSpeed), and how far along it is
+				InternalState = new uint[2];
+				if (internalState is { Length: > 0 }) InternalState[0] = internalState[0];
 			}
 			// Load in serialized persistent state (rom data, etc.)
 			else if (internalState is { Length: > 0 })
@@ -93,6 +107,14 @@ namespace DLS.Simulation
 				InternalState = new uint[internalState.Length];
 				UpdateInternalState(internalState);
 			}
+		}
+
+		// When a real memory chip is switched on, there's no telling what's in it
+		static void FillWithRandomData(uint[] memory, int numBits)
+		{
+			if (Simulator.Settings.SameEveryRun) return;
+			SimpleRandom random = new(Simulator.CreateRandomSeed());
+			for (int i = 0; i < memory.Length; i++) memory[i] = random.Next() & PinState.GetBitMask(numBits);
 		}
 
 		// Add a wide pin for each of the given groups of pins (see PinFolding). Anything inside of the chip continues to use the regular pins.
@@ -117,46 +139,11 @@ namespace DLS.Simulation
 			if (outputFolds.Count > 0) OutputFolds = outputFolds.ToArray();
 		}
 
-		public void SpreadFoldedInputs()
-		{
-			foreach (SimFold fold in InputFolds) fold.Spread();
-		}
-
-		public void CollectFoldedOutputs()
-		{
-			foreach (SimFold fold in OutputFolds) fold.Collect();
-		}
-
 		public void UpdateInternalState(uint[] source) => Array.Copy(source, InternalState, InternalState.Length);
-
-
-		public void Sim_PropagateInputs()
-		{
-			int length = InputPins.Length;
-
-			for (int i = 0; i < length; i++)
-			{
-				InputPins[i].PropagateSignal();
-			}
-		}
-
-		public void Sim_PropagateOutputs()
-		{
-			int length = OutputPins.Length;
-
-			for (int i = 0; i < length; i++)
-			{
-				OutputPins[i].PropagateSignal();
-			}
-
-			numInputsReady = 0; // Reset for next frame
-		}
 
 		// Is this the chip that has been opened? (as opposed to one that's inside of another chip)
 		bool IsRoot => ID == -1;
 
-		public bool Sim_IsReady() => numInputsReady == numConnectedInputs;
-		
 		public (bool success, SimChip chip) TryGetSubChipFromID(int id)
 		{
 			// Todo: address possible errors if accessing from main thread while being modified on sim thread?
@@ -177,37 +164,6 @@ namespace DLS.Simulation
 			if (success) return chip;
 
 			throw new Exception("Failed to find subchip with id " + id);
-		}
-
-		public (SimPin pin, SimChip chip) GetSimPinFromAddressWithChip(PinAddress address)
-		{
-			foreach (SimChip s in SubChips)
-			{
-				if (s.ID == address.PinOwnerID)
-				{
-					foreach (SimPin pin in s.InputPins)
-					{
-						if (pin.ID == address.PinID) return (pin, s);
-					}
-
-					foreach (SimPin pin in s.OutputPins)
-					{
-						if (pin.ID == address.PinID) return (pin, s);
-					}
-				}
-			}
-
-			foreach (SimPin pin in InputPins)
-			{
-				if (pin.ID == address.PinOwnerID) return (pin, null);
-			}
-
-			foreach (SimPin pin in OutputPins)
-			{
-				if (pin.ID == address.PinOwnerID) return (pin, null);
-			}
-
-			throw new Exception("Failed to find pin with address: " + address.PinID + ", " + address.PinOwnerID);
 		}
 
 		public SimPin GetSimPinFromAddress(PinAddress address)
@@ -249,7 +205,14 @@ namespace DLS.Simulation
 			// (data of some chips can be edited by the player, in which case it has been set already)
 			bool hasEditableData = ChipTypeHelper.IsRomType(ChipType) || ChipType is ChipType.Key;
 			if (source.ChipType != ChipType) return;
-			if (!hasEditableData && source.InternalState.Length == InternalState.Length) UpdateInternalState(source.InternalState);
+			IsNew = source.IsNew;
+			if (ChipType == ChipType.Clock) InternalState[1] = source.InternalState[1];
+			else if (ChipType == ChipType.Ram) CopyMemoryFrom(source);
+			else if (!hasEditableData && source.InternalState.Length == InternalState.Length)
+			{
+				UpdateInternalState(source.InternalState);
+				UnknownMemory = (uint[])source.UnknownMemory?.Clone();
+			}
 
 			CopyPins(source.InputPins, InputPins);
 			CopyPins(source.OutputPins, OutputPins);
@@ -274,6 +237,18 @@ namespace DLS.Simulation
 			}
 		}
 
+		// The other RAM may have a different size, so keep whatever fits
+		void CopyMemoryFrom(SimChip source)
+		{
+			uint rowMask = PinState.GetBitMask(RamSize.BitCount);
+			int numRows = Math.Min(InternalState.Length, source.InternalState.Length);
+			for (int i = 0; i < numRows; i++) InternalState[i] = source.InternalState[i] & rowMask;
+
+			if (source.UnknownMemory == null) return;
+			UnknownMemory = new uint[InternalState.Length];
+			for (int i = 0; i < numRows; i++) UnknownMemory[i] = source.UnknownMemory[i] & rowMask;
+		}
+
 		// Set the state of each pin to the one that it must have had, according to the sub-chips that it's connected to
 		public void UpdatePinsFromSubChips()
 		{
@@ -294,6 +269,7 @@ namespace DLS.Simulation
 		public void RemoveSubChip(int id)
 		{
 			SubChips = SubChips.Where(s => s.ID != id).ToArray();
+			IsSorted = false;
 		}
 
 
@@ -338,6 +314,7 @@ namespace DLS.Simulation
 		{
 			Array.Resize(ref SubChips, SubChips.Length + 1);
 			SubChips[^1] = subChip;
+			IsSorted = false;
 		}
 
 		// Create all the connections inside of this chip
@@ -357,6 +334,8 @@ namespace DLS.Simulation
 		// All pins that are connected together with such a wire share a single signal (this goes for wires on two-way pins as well). Anything else is connected in the regular way.
 		public void SetConnectionsWithJoinedPins((PinAddress a, PinAddress b)[] wires)
 		{
+			IsSorted = false;
+
 			// ---- Clear existing connections ----
 			foreach (SimPin pin in InputPins) ClearSource(pin);
 			foreach (SimPin pin in OutputPins) ClearTarget(pin);
@@ -364,7 +343,6 @@ namespace DLS.Simulation
 			{
 				foreach (SimPin pin in subChip.OutputPins) ClearSource(pin);
 				foreach (SimPin pin in subChip.InputPins) ClearTarget(pin);
-				subChip.numConnectedInputs = 0;
 			}
 
 			// ---- Divide pins into groups that are connected together ----
@@ -426,16 +404,8 @@ namespace DLS.Simulation
 
 				foreach (SimPin pin in joinPin.JoinedTargetPins)
 				{
-					pin.numInputConnections = 1;
-
-					if (hasTwoWayPin)
-					{
-						// Has to wait for each source separately (except that the two halves of a pin obviously don't wait for one another)
-						pin.numInputConnections = (ushort)(joinPin.numInputConnections - (IsTwoWay(pin) ? 1 : 0));
-						if (pin.numInputConnections == 0) continue;
-					}
-
-					if (pin.parentChip != this) pin.parentChip.numConnectedInputs++;
+					// (the two halves of a pin obviously don't count as a connection)
+					pin.numInputConnections = hasTwoWayPin ? (ushort)(joinPin.numInputConnections - (IsTwoWay(pin) ? 1 : 0)) : (ushort)1;
 				}
 			}
 
@@ -446,7 +416,6 @@ namespace DLS.Simulation
 				foreach (SimPin pin in subChip.InputPins) ResetIfUnconnected(pin);
 			}
 
-			SimNet.NotifyConnectionsChanged();
 			return;
 
 			void MergeGroups(List<SimPin> groupA, List<SimPin> groupB)
@@ -540,12 +509,11 @@ namespace DLS.Simulation
 
 		static bool IsBusTerminus(SimPin pin) => ChipTypeHelper.IsBusTerminusType(pin.parentChip.ChipType);
 
-		void Connect(SimPin sourcePin, SimPin targetPin)
+		static void Connect(SimPin sourcePin, SimPin targetPin)
 		{
 			Array.Resize(ref sourcePin.ConnectedTargetPins, sourcePin.ConnectedTargetPins.Length + 1);
 			sourcePin.ConnectedTargetPins[^1] = targetPin;
 			targetPin.numInputConnections++;
-			if (targetPin.numInputConnections == 1 && targetPin.parentChip != this) targetPin.parentChip.numConnectedInputs++;
 		}
 
 		// Connect a source pin to a target pin.
@@ -555,7 +523,7 @@ namespace DLS.Simulation
 			try
 			{
 				SimPin sourcePin = GetSimPinFromAddress(sourcePinAddress);
-				(SimPin targetPin, SimChip targetChip) = GetSimPinFromAddressWithChip(targetPinAddress);
+				SimPin targetPin = GetSimPinFromAddress(targetPinAddress);
 
 				// Pin may have become wider (or narrower) since the wire was placed. In that case the wire isn't there anymore when the chip is opened, so it doesn't do anything here either.
 				if (sourcePin.BitCount != targetPin.BitCount) return true;
@@ -563,10 +531,8 @@ namespace DLS.Simulation
 				if (IsTwoWay(sourcePin) || IsTwoWay(targetPin) || IsSource(sourcePin) == IsSource(targetPin)) return false;
 				if (targetPin.numInputConnections > 0 && IsBusTerminus(targetPin)) return false;
 
-				Array.Resize(ref sourcePin.ConnectedTargetPins, sourcePin.ConnectedTargetPins.Length + 1);
-				sourcePin.ConnectedTargetPins[^1] = targetPin;
-				targetPin.numInputConnections++;
-				if (targetPin.numInputConnections == 1 && targetChip != null) targetChip.numConnectedInputs++;
+				Connect(sourcePin, targetPin);
+				IsSorted = false;
 			}
 			catch (Exception)
 			{
@@ -579,8 +545,9 @@ namespace DLS.Simulation
 
 		public void RemoveConnection(PinAddress sourcePinAddress, PinAddress targetPinAddress)
 		{
+			IsSorted = false;
 			SimPin sourcePin = GetSimPinFromAddress(sourcePinAddress);
-			(SimPin removeTargetPin, SimChip targetChip) = GetSimPinFromAddressWithChip(targetPinAddress);
+			SimPin removeTargetPin = GetSimPinFromAddress(targetPinAddress);
 
 			// Remove first matching connection
 			for (int i = 0; i < sourcePin.ConnectedTargetPins.Length; i++)
@@ -598,7 +565,6 @@ namespace DLS.Simulation
 						PinState.SetAllDisconnected(ref removeTargetPin.State);
 						removeTargetPin.latestSourceID = -1;
 						removeTargetPin.latestSourceParentChipID = -1;
-						if (targetChip != null) removeTargetPin.parentChip.numConnectedInputs--;
 					}
 
 					break;

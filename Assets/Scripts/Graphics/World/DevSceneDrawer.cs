@@ -601,7 +601,12 @@ namespace DLS.Graphics
 
 			int charCount;
 
-			if (pin.pinValueDisplayMode != PinValueDisplayMode.HEX)
+			if (!pin.IsValueKnown)
+			{
+				pin.decimalDisplayCharBuffer[0] = '?';
+				charCount = 1;
+			}
+			else if (pin.pinValueDisplayMode != PinValueDisplayMode.HEX)
 			{
 				charCount = StringHelper.CreateIntegerStringNonAlloc(pin.decimalDisplayCharBuffer, pin.GetStateDecimalDisplayValue());
 			}
@@ -849,7 +854,12 @@ namespace DLS.Graphics
 				return bounds;
 			}
 
-			float height = display.DisplayType is ChipType.SevenSegmentDisplay ? SevenSegmentHeightAspect : 1;
+			float height = display.DisplayType switch
+			{
+				ChipType.SevenSegmentDisplay => SevenSegmentHeightAspect,
+				ChipType.HexDisplay => HexDisplayHeightAspect,
+				_ => 1
+			};
 			return Bounds2D.CreateFromCentreAndSize(pos, new Vector2(scale, scale * height));
 		}
 
@@ -892,9 +902,12 @@ namespace DLS.Graphics
 			Vector2 posWorld = posParent + posLocal * parentScale;
 			float scaleWorld = display.Desc.Scale * parentScale;
 
+			// Right after a chip has been replaced, the simulation might still have the old one for a moment
+			if (display.DisplayType is not ChipType.Custom && sim?.ChipType != display.DisplayType) sim = null;
+
 			if (display.DisplayType is ChipType.Custom)
 			{
-				sim = sim?.GetSubChipFromID(display.Desc.SubChipID);
+				sim = sim?.TryGetSubChipFromID(display.Desc.SubChipID).chip;
 
 				foreach (DisplayInstance child in display.ChildDisplays)
 				{
@@ -918,6 +931,10 @@ namespace DLS.Graphics
 				int F = (simActive && sim.InputPins[5].FirstBitHigh ? DisplayOnState : hoverActive && pin == rootChip.AllPins[5] ? DisplayHighlightState : DisplayOffState) + colOffset;
 				int G = (simActive && sim.InputPins[6].FirstBitHigh ? DisplayOnState : hoverActive && pin == rootChip.AllPins[6] ? DisplayHighlightState : DisplayOffState) + colOffset;
 				bounds = DrawDisplay_SevenSegment(posWorld, scaleWorld, A, B, C, D, E, F, G);
+			}
+			else if (display.DisplayType == ChipType.HexDisplay)
+			{
+				bounds = DrawDisplay_Hex(posWorld, scaleWorld, sim);
 			}
 			else if (display.DisplayType == ChipType.DisplayRGB)
 			{
@@ -1071,6 +1088,35 @@ namespace DLS.Graphics
 			DrawDisplayDiamond(centre + offsetX - offsetY, segmentSizeVertical, cols[C]); // right bottom
 
 			return CreateDisplayBounds(centre, boundsSize);
+		}
+
+		// Which segments are used for each digit (starting with segment A, which is the lowest bit)
+		static readonly byte[] hexDigitSegments = { 0x3F, 0x06, 0x5B, 0x4F, 0x66, 0x6D, 0x7D, 0x07, 0x7F, 0x6F, 0x77, 0x7C, 0x39, 0x5E, 0x79, 0x71 };
+		const byte UnknownDigitSegments = 0x40;
+
+		// Two digits next to each other. They stay dark if nothing is sent to them, and show a line if it's not clear what they should be
+		public static Bounds2D DrawDisplay_Hex(Vector2 centre, float scale, SimChip simSource)
+		{
+			Vector2 size = new(scale, scale * HexDisplayHeightAspect);
+			DrawDigit(4, -1);
+			DrawDigit(0, 1);
+			return CreateDisplayBounds(centre, size);
+
+			void DrawDigit(int lowestBit, int direction)
+			{
+				int segments = simSource == null ? 0 : GetSegments(simSource.InputPins[0].State >> lowestBit);
+				DrawDisplay_SevenSegment(centre + Vector2.right * (direction * scale / 4), scale / 2, Col(0), Col(1), Col(2), Col(3), Col(4), Col(5), Col(6));
+
+				int Col(int index) => ((segments >> index) & 1) == 1 ? DisplayOnState : DisplayOffState;
+			}
+
+			static int GetSegments(ulong state)
+			{
+				const int numBits = 4;
+				if (PinState.GetDisconnectedBits(state, numBits) == PinState.GetBitMask(numBits)) return 0;
+				if (PinState.GetUndefinedBits(state, numBits) != 0) return UnknownDigitSegments;
+				return hexDigitSegments[PinState.GetBitStates(state) & PinState.GetBitMask(numBits)];
+			}
 		}
 
 		public static Bounds2D DrawDisplay_LED(Vector2 centre, float scale, Color col)

@@ -1,3 +1,4 @@
+using DLS.Simulation;
 using System.Linq;
 using Seb.Vis;
 using Seb.Vis.UI;
@@ -31,6 +32,7 @@ namespace DLS.Graphics
 		public const float SubChipPinInset = 0.015f;
 		public const float SelectionBoundsPadding = 0.08f;
 		public const float ChipOutlineWidth = 0.05f;
+		public const float HexDisplayHeightAspect = 0.875f; // height divided by width
 		public const float WireThickness = 0.025f;
 		public const float WireHighlightedThickness = WireThickness + 0.012f;
 		public const float GridThickness = 0.0035f;
@@ -60,6 +62,17 @@ namespace DLS.Graphics
 		public static readonly UIThemeDLS ActiveUITheme = CreateUITheme();
 
 		// ---- Helper functions ----
+		// Colour of a signal (see PinState.GetBitTristatedValue)
+		public static Color GetSignalColour(uint tristatedValue, uint index, bool hover = false)
+		{
+			return tristatedValue switch
+			{
+				PinState.LogicDisconnected => ActiveTheme.StateDisconnectedCol,
+				PinState.LogicUnknown => ActiveTheme.StateUnknownCol,
+				_ => GetStateColour(tristatedValue == PinState.LogicHigh, index, hover)
+			};
+		}
+
 		public static Color GetStateColour(bool isHigh, uint index, bool hover = false)
 		{
 			index = (uint)Mathf.Min(index, ActiveTheme.StateHighCol.Length - 1); // clamp just to be safe...
@@ -107,6 +120,7 @@ namespace DLS.Graphics
 				StateHighCol = stateHigh,
 				StateHoverCol = stateHover,
 				StateDisconnectedCol = Color.black,
+				StateUnknownCol = new Color(0.1f, 0.78f, 0.75f),
 				DevPinHandle = MakeCol(0.31f),
 				DevPinHandleHighlighted = MakeCol(0.7f),
 				TallDevPinCol = MakeCol(0.1f),
@@ -248,6 +262,7 @@ namespace DLS.Graphics
 			public Color SelectionBoxOtherIsInvaldCol;
 			public Color[] SevenSegCols; // Off, On, Highlight
 			public Color StateDisconnectedCol;
+			public Color StateUnknownCol;
 			public Color[] StateHighCol;
 			public Color[] StateHoverCol;
 			public Color[] StateLowCol;

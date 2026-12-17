@@ -13,9 +13,11 @@ namespace DLS.Description
 		// ---- Memory ----
 		dev_Ram_8Bit,
 		Rom_256x16,
+		Ram, // (with any number of rows and bits, see RamSize)
 
 		// ---- Displays ----
 		SevenSegmentDisplay,
+		HexDisplay,
 		DisplayRGB,
 		DisplayDot,
 		DisplayLED,

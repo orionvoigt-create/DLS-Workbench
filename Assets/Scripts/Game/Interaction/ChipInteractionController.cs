@@ -1221,12 +1221,9 @@ namespace DLS.Game
 		public static string GetBitCountText(int bitCount) => bitCount == 1 ? "1 bit" : bitCount + " bits";
 
 		// Change the number of bits of a splitter, merger or bus
-		public void ChangeBits(SubChipInstance part, int bitCount, int bitsPerLeg)
+		public void ChangeBits(SubChipInstance part, VariablePart newVersion)
 		{
-			if (!HasControl || !VariablePart.TryParse(part.Description.Name, out VariablePart current)) return;
-
-			VariablePart newVersion = current.WithSize(bitCount, bitsPerLeg);
-			if (!newVersion.IsValid || newVersion.Name == current.Name) return;
+			if (!HasControl || !newVersion.IsValid || part.Description.NameMatch(newVersion.Name)) return;
 
 			PartChange change = PartChange.ForBits(ActiveDevChip, part, newVersion);
 			if (change == null) Toast.Show($"You already have a chip that's called {newVersion.Name}");
@@ -1487,7 +1484,7 @@ namespace DLS.Game
 
 			else // SubChip
 			{
-				SubChipDescription subChipDesc = DescriptionCreator.CreateBuiltinSubChipDescriptionForPlacement(chipDescription.ChipType, chipDescription.Name, instanceID, Vector2.zero);
+				SubChipDescription subChipDesc = DescriptionCreator.CreateSubChipDescriptionForPlacement(chipDescription, instanceID, Vector2.zero);
 				elementToPlace = new SubChipInstance(chipDescription, subChipDesc);
 			}
 

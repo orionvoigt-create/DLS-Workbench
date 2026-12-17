@@ -55,6 +55,8 @@ Use these for a piece of code that you need in more than one place. The MPU reme
 
 So `4005` stores R1 inside the chip, and `4010` sends it out. It works the same way when the address comes from R2.
 
+If nothing answers at an address, the number that's loaded is [unknown](simulation.md), and turns turquoise. That also happens if you open the MPU on its own and run a program that needs something outside. Run those on the [MPU Board](#mpu-board), or use only addresses `00` to `0F`.
+
 ## Pins
 | Pin | Direction | What it does |
 |---|---|---|
@@ -88,7 +90,7 @@ A ready-made circuit around the MPU: 16 more bytes of RAM, an output display, an
 
 The program that's in the ROM adds INPUT to a total, over and over, and shows the total on the display. Change INPUT while it runs to count in other steps. To go through it by hand, leave RUN off and turn STEP on and off.
 
-A circuit this big runs slowly. To speed it up, set **Steps per half clock tick** to 100 in the preferences.
+To make it faster, drag the speed at the top to the right. The MPU needs about 100 steps for half a clock tick, so you can also lower **Steps per half clock tick** to that in the preferences.
 
 | Address | What's there |
 |---|---|

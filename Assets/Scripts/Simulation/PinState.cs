@@ -5,10 +5,11 @@ namespace DLS.Simulation
 	// Tristate flags (most significant 32 bits) | Bit states (least significant 32 bits)
 	public static class PinState
 	{
-		// Each bit has three possible states (tri-state logic):
-		public const ushort LogicLow = 0;
-		public const ushort LogicHigh = 1;
-		public const ushort LogicDisconnected = 2;
+		// Each bit has four possible states. A wire is disconnected if nothing is sending a signal to it. A gate that needs to know such a signal can't tell what its result is, which makes that one unknown.
+		public const byte LogicLow = 0;
+		public const byte LogicHigh = 1;
+		public const byte LogicDisconnected = 2;
+		public const byte LogicUnknown = 3;
 
 		public const int MaxBitCount = 32;
 		const int FlagShift = 32;
@@ -30,10 +31,16 @@ namespace DLS.Simulation
 		{
 			uint bitState = (GetBitStates(state) >> bitIndex) & 1;
 			uint tri = (GetTristateFlags(state) >> bitIndex) & 1;
-			return (ushort)(bitState | (tri << 1)); // Combine to form tri-stated value: 0 = LOW, 1 = HIGH, 2 = DISCONNECTED
+			return (ushort)(bitState | (tri << 1)); // Combine to form tri-stated value: 0 = LOW, 1 = HIGH, 2 = DISCONNECTED, 3 = UNKNOWN
 		}
 
-		public static bool FirstBitHigh(ulong state) => (state & 1) == LogicHigh;
+		public static ulong FromTristatedValue(int value) => (ulong)(value & 1) | ((ulong)(value >> 1) << FlagShift);
+
+		// Get all bits whose state isn't known, either because they're disconnected or because they depend on something that is
+		public static uint GetUndefinedBits(ulong state, int numBits) => GetTristateFlags(state) & GetBitMask(numBits);
+		public static uint GetDisconnectedBits(ulong state, int numBits) => GetTristateFlags(state) & ~GetBitStates(state) & GetBitMask(numBits);
+
+		public static bool FirstBitHigh(ulong state) => (state & SingleBitMask) == LogicHigh;
 
 		// Mask for the given number of bits (without the corresponding tristate flags)
 		public static uint GetBitMask(int numBits) => (uint)((1ul << numBits) - 1);
@@ -53,20 +60,6 @@ namespace DLS.Simulation
 		{
 			// Clear tristate flags (can't be disconnected if toggling as only input dev pins are allowed)
 			Set(ref state, GetBitStates(state) ^ (1u << bitIndex), 0);
-		}
-
-		// Combine two signals on the same wire. Where they're in conflict, the given flag decides which way it goes (high if true, otherwise low)
-		public static ulong Combine(ulong a, ulong b, bool resolveConflictsHigh)
-		{
-			ulong or = a | b;
-			ulong and = a & b;
-			uint disconnectedInEither = GetTristateFlags(or);
-			uint bits = (uint)(resolveConflictsHigh ? or : and);
-			bits = (bits & ~disconnectedInEither) | (GetBitStates(or) & disconnectedInEither); // (disconnected bits are always zero, so this takes the other value)
-
-			ulong state = 0;
-			Set(ref state, bits, GetTristateFlags(and));
-			return state;
 		}
 
 		public static void SetAllDisconnected(ref ulong state) => Set(ref state, 0, uint.MaxValue);

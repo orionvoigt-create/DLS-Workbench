@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using DLS.Description;
+using Seb.Vis.Text.Rendering;
 using UnityEngine;
 using static DLS.Graphics.DrawSettings;
 
@@ -34,6 +35,7 @@ namespace DLS.Game
 				// ---- Memory ----
 				dev_CreateRAM_8(),
 				CreateROM_8(),
+				CreateVariablePart(VariablePart.Ram(8, 8)),
 				// ---- Merge / Split ----
 				CreateVariablePart(VariablePart.Split(4, 1)),
 				CreateVariablePart(VariablePart.Split(8, 4)),
@@ -43,6 +45,7 @@ namespace DLS.Game
 				CreateVariablePart(VariablePart.Merge(4, 8)),
 				// ---- Displays ----
 				CreateDisplay7Seg(),
+				CreateHexDisplay(),
 				CreateDisplayRGB(),
 				CreateDisplayDot(),
 				CreateDisplayLED(),
@@ -63,6 +66,7 @@ namespace DLS.Game
 				ChipType.Pin => CreatePin(part),
 				ChipType.Bus => CreateBus(part),
 				ChipType.BusTerminus => CreateBusTerminus(part),
+				ChipType.Ram => CreateRam(part.RamSize),
 				_ => CreateBitConversionChip(part)
 			};
 		}
@@ -110,6 +114,33 @@ namespace DLS.Game
 			Vector2 size = new(GridSize * 10, SubChipInstance.MinChipHeightForPins(inputPins, outputPins));
 
 			return CreateBuiltinChipDescription(ChipType.dev_Ram_8Bit, size, col, inputPins, outputPins, pinLabels: PinLabelMode.OnChip);
+		}
+
+		// Every bit has a pin of its own, and keeps it if the size is changed. They are folded into wide pins by default (see PinFolding).
+		static ChipDescription CreateRam(RamSize size)
+		{
+			Color col = new(0.5f, 0.27f, 0.2f);
+			PinDescription[] inputPins = CreateNumberedPins("D", FirstDataPinID, size.BitCount).Concat(CreateNumberedPins("A", FirstAddressPinID, size.AddressBitCount, true)).Concat(new[]
+			{
+				CreatePinDescription("WE", 0),
+				CreatePinDescription("CLK", 1)
+			}).ToArray();
+
+			PinDescription[] outputPins = CreateNumberedPins("Q", FirstOutputPinID, size.BitCount);
+			int sizeTextLength = size.Name.Length - size.Name.IndexOf(' ') - 1;
+			Vector2 chipSize = new(GridSize * Mathf.Max(12, sizeTextLength * 2 + 2), SubChipInstance.MinChipHeightForPins(inputPins, outputPins));
+			return CreateBuiltinChipDescription(ChipType.Ram, chipSize, col, inputPins, outputPins, pinLabels: PinLabelMode.OnChip, name: size.Name);
+		}
+
+		const int FirstDataPinID = 100;
+		const int FirstAddressPinID = 200;
+		const int FirstOutputPinID = 300;
+
+		// Create pins such as D7 to D0 (a single pin is just called D, unless it must be numbered as well)
+		static PinDescription[] CreateNumberedPins(string name, int firstID, int count, bool alwaysNumbered = false)
+		{
+			if (count == 1 && !alwaysNumbered) return new[] { CreatePinDescription(name, firstID) };
+			return Enumerable.Range(0, count).Reverse().Select(i => CreatePinDescription(name + StyledChar.Create(i.ToString(), CharStyle.Subscript), firstID + i)).ToArray();
 		}
 
 		static ChipDescription CreateROM_8()
@@ -232,6 +263,28 @@ namespace DLS.Game
 				}
 			};
 			return CreateBuiltinChipDescription(ChipType.SevenSegmentDisplay, size, col, inputPins, null, displays, NameDisplayLocation.Hidden, PinLabelMode.OnChip, false);
+		}
+
+		static ChipDescription CreateHexDisplay()
+		{
+			PinDescription[] inputPins = { CreatePinDescription("IN", 0, PinBitCount.Bit8) };
+
+			Color col = new(0.1f, 0.1f, 0.1f);
+			const float displayWidth = GridSize * 12;
+			float height = displayWidth * HexDisplayHeightAspect + GridSize;
+			Vector2 size = SizeWithPinNames(displayWidth, Mathf.CeilToInt(height / GridSize) * GridSize, inputPins, null);
+
+			DisplayDescription[] displays =
+			{
+				new()
+				{
+					Position = Vector2.zero,
+					Scale = displayWidth,
+					SubChipID = -1
+				}
+			};
+
+			return CreateBuiltinChipDescription(ChipType.HexDisplay, size, col, inputPins, null, displays, NameDisplayLocation.Hidden, PinLabelMode.OnChip, false);
 		}
 
 		static ChipDescription CreateDisplayRGB()

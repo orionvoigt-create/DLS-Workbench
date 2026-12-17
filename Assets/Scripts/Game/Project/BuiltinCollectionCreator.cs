@@ -7,6 +7,8 @@ namespace DLS.Game
 {
 	public static class BuiltinCollectionCreator
 	{
+		static readonly string DefaultRamName = VariablePart.Ram(8, 8).Name;
+
 		public static StarredItem[] GetDefaultStarredList()
 		{
 			return new StarredItem[]
@@ -48,25 +50,26 @@ namespace DLS.Game
 				),
 				CreateChipCollection("DISPLAY",
 					ChipType.SevenSegmentDisplay,
+					ChipType.HexDisplay,
 					ChipType.DisplayDot,
 					ChipType.DisplayRGB,
 					ChipType.DisplayLED
 				),
-				CreateChipCollection("MEMORY",
-					ChipType.Rom_256x16
-				)
+				new ChipCollection("MEMORY", ChipTypeHelper.GetName(ChipType.Rom_256x16), DefaultRamName)
 			};
 		}
 
 		// Some parts didn't exist yet when older projects were created, so add them to the folder where the parts that are most similar to them are
 		public static void AddMissingParts(List<ChipCollection> collections, string pinName)
 		{
-			AddMissing(pinName, ChipType.Button);
-			AddMissing(ChipTypeHelper.GetName(ChipType.Nand), ChipType.Constant_1, ChipType.Constant_0);
+			AddMissing(pinName, ChipTypeHelper.GetName(ChipType.Button));
+			AddMissing(ChipTypeHelper.GetName(ChipType.Nand), ChipTypeHelper.GetName(ChipType.Constant_1), ChipTypeHelper.GetName(ChipType.Constant_0));
+			AddMissing(ChipTypeHelper.GetName(ChipType.Rom_256x16), DefaultRamName);
+			AddMissing(ChipTypeHelper.GetName(ChipType.SevenSegmentDisplay), ChipTypeHelper.GetName(ChipType.HexDisplay));
 
-			void AddMissing(string similarPart, params ChipType[] newParts)
+			void AddMissing(string similarPart, params string[] newParts)
 			{
-				foreach (string partName in newParts.Select(ChipTypeHelper.GetName))
+				foreach (string partName in newParts)
 				{
 					if (collections.Any(c => Contains(c, partName))) continue;
 					ChipCollection folder = collections.Find(c => Contains(c, similarPart));

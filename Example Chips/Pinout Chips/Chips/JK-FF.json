@@ -1,5 +1,6 @@
 {
   "DLSVersion": "2.1.6",
+  "ModVersion": "1.5.0",
   "Name": "JK-FF",
   "NameLocation": 0,
   "PinLabels": 1,
@@ -83,14 +84,14 @@
       "InternalData":null
     },
     {
-      "Name":"NOT",
+      "Name":"ALWAYS 1",
       "ID":2113408925,
       "Label":"",
       "Position":{
-        "x":-3.37963,
+        "x":-2.95213,
         "y":1.61111
       },
-      "OutputPinColourInfo":[{"PinColour":0,"PinID":1365753871}],
+      "OutputPinColourInfo":[{"PinColour":0,"PinID":0}],
       "InternalData":null
     },
     {
@@ -163,7 +164,7 @@
   "Wires":[
     {
       "SourcePinAddress":{
-        "PinID":1365753871,
+        "PinID":0,
         "PinOwnerID":2113408925
       },
       "TargetPinAddress":{
@@ -177,7 +178,7 @@
     },
     {
       "SourcePinAddress":{
-        "PinID":1365753871,
+        "PinID":0,
         "PinOwnerID":2113408925
       },
       "TargetPinAddress":{

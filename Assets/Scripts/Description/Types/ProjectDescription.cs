@@ -23,6 +23,12 @@ namespace DLS.Description
 		public int Prefs_SimTargetStepsPerSecond;
 		public int Prefs_SimStepsPerClockTick;
 
+		[JsonProperty(DefaultValueHandling = DefaultValueHandling.Ignore)]
+		public bool Prefs_SimUnwiredIsZero; // otherwise, an input that isn't connected to anything is unknown
+
+		[JsonProperty(DefaultValueHandling = DefaultValueHandling.Ignore)]
+		public bool Prefs_SimSameEveryRun;
+
 		// (these are stored such that the default value is to show them)
 		public bool Prefs_HideWireValues;
 		public bool Prefs_HideWireInfo;

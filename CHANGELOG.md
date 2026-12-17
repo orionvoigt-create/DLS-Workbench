@@ -2,6 +2,27 @@
 
 Everything that's different from the original [Digital Logic Sim](https://github.com/SebLague/Digital-Logic-Sim) 2.1.6, newest first.
 
+## 1.5.0 (17 December 2026)
+
+Everything here is explained in [How circuits run](docs/simulation.md). **Before you continue with your own chips:** inputs without a wire are now "unknown" instead of off. If a chip relied on that, connect ALWAYS 0 to those inputs, or choose **Count as 0** in the preferences.
+
+### Simulation
+- **Much faster:** the game turns the whole circuit into one fast program before it runs. In a test on the same computer, the MPU Board went from 1.2 to about 2,800 clocks per second.
+- **Unknown signals:** an input without a wire is neither 0 nor 1, and neither is a wire with two outputs that disagree. They have their own colour, so that you can follow them back to the cause.
+- **Same result every run**, if you want it: no more random start values and no random order of gates. It's in the preferences.
+
+### New parts
+- **RAM** with 2 to 64K rows of 1 to 32 bits. Right-click it and choose **Size**.
+- **HEX DISPLAY:** one 8-bit input, two digits.
+- **A speed for each CLOCK:** right-click it, choose **Speed**, and type 1 Hz or 50 Hz.
+
+### Example chips
+- The 15 RAM chips made of gates are gone. The 8-bit MPU, its board and the 8-Bit Stack use the new RAM instead.
+- Inputs that had no wire are now connected to ALWAYS 0 or ALWAYS 1. The MPU runs its programs exactly as before.
+
+### Other changes
+- The preferences have two columns, and the help has a page about signals.
+
 ## 1.4.0 (17 December 2026)
 
 The new parts and folding are explained in [Wide pins and wires](docs/wide-pins.md). Your projects open as before, with the same names and connections. Once a chip uses any of the new things, older versions can't open it properly.

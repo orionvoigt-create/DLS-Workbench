@@ -72,6 +72,23 @@ namespace DLS.Graphics
 			return state;
 		}
 
+		// Draw a row of buttons, with the active one highlighted (returns the index of the one that has been pressed, or -1)
+		public static int DrawOptions(string[] names, int activeIndex, Vector2 topLeft, float width)
+		{
+			const float gap = 0.4f;
+			Vector2 size = new((width - gap * (names.Length - 1)) / names.Length, ButtonHeight);
+			int pressed = -1;
+
+			for (int i = 0; i < names.Length; i++)
+			{
+				ButtonTheme buttonTheme = i == activeIndex ? Theme.ChipLibraryChipToggleOn : Theme.ButtonTheme;
+				if (UI.Button(names[i], buttonTheme, topLeft + Vector2.right * (i * (size.x + gap)), size, true, false, false, Anchor.TopLeft)) pressed = i;
+			}
+
+			UI.OverridePreviousBounds(Bounds2D.CreateFromTopLeftAndSize(topLeft, new Vector2(width, size.y)));
+			return pressed;
+		}
+
 		public static void DrawText(string text, Vector2 pos, Anchor anchor, Color col, bool bold = false)
 		{
 			FontType font = bold ? Theme.FontBold : Theme.FontRegular;

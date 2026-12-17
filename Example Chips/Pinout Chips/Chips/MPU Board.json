@@ -1,5 +1,6 @@
 {
   "DLSVersion": "2.1.6",
+  "ModVersion": "1.5.0",
   "Name": "MPU Board",
   "NameLocation": 0,
   "PinLabels": 1,
@@ -65,7 +66,8 @@
       "Colour":0,
       "ValueDisplayMode":3,
       "Side":0,
-      "SideSlot":0
+      "SideSlot":0,
+      "IsTall":true
     }
   ],
   "OutputPins":[],
@@ -79,17 +81,6 @@
         "y":0.0
       },
       "OutputPinColourInfo":[{"PinColour":0,"PinID":1646849592},{"PinColour":0,"PinID":29465499},{"PinColour":0,"PinID":960389235},{"PinColour":0,"PinID":1651567799},{"PinColour":0,"PinID":315334509},{"PinColour":0,"PinID":1087008776},{"PinColour":0,"PinID":1499045681},{"PinColour":0,"PinID":413759290},{"PinColour":0,"PinID":220416567},{"PinColour":0,"PinID":1098252093},{"PinColour":0,"PinID":775484487},{"PinColour":0,"PinID":1620557299},{"PinColour":0,"PinID":546162894},{"PinColour":0,"PinID":611185727},{"PinColour":0,"PinID":124765523},{"PinColour":0,"PinID":518182008},{"PinColour":0,"PinID":537338165},{"PinColour":0,"PinID":1281919598}],
-      "InternalData":null
-    },
-    {
-      "Name":"8X16 RAM",
-      "ID":1546344397,
-      "Label":"RAM 10-1F",
-      "Position":{
-        "x":13.2,
-        "y":-3.5
-      },
-      "OutputPinColourInfo":[{"PinColour":0,"PinID":828264457},{"PinColour":0,"PinID":1078808378},{"PinColour":0,"PinID":286695849},{"PinColour":0,"PinID":1181143127},{"PinColour":0,"PinID":129144903},{"PinColour":0,"PinID":1898858473},{"PinColour":0,"PinID":1714624440},{"PinColour":0,"PinID":722202569}],
       "InternalData":null
     },
     {
@@ -255,7 +246,7 @@
         "y":5.6
       },
       "OutputPinColourInfo":[{"PinColour":0,"PinID":0}],
-      "InternalData":null
+      "InternalData":[0]
     },
     {
       "Name":"AND",
@@ -277,6 +268,17 @@
         "y":2.25
       },
       "OutputPinColourInfo":[{"PinColour":0,"PinID":938386907}],
+      "InternalData":null
+    },
+    {
+      "Name":"RAM 16×8",
+      "ID":1546344397,
+      "Label":"RAM 10-1F",
+      "Position":{
+        "x":13.2,
+        "y":-3.5
+      },
+      "OutputPinColourInfo":[{"PinColour":0,"PinID":307},{"PinColour":0,"PinID":306},{"PinColour":0,"PinID":305},{"PinColour":0,"PinID":304},{"PinColour":0,"PinID":303},{"PinColour":0,"PinID":302},{"PinColour":0,"PinID":301},{"PinColour":0,"PinID":300}],
       "InternalData":null
     }
   ],
@@ -385,7 +387,7 @@
         "PinOwnerID":1949745060
       },
       "TargetPinAddress":{
-        "PinID":524761977,
+        "PinID":1,
         "PinOwnerID":1546344397
       },
       "ConnectionType":1,
@@ -413,7 +415,7 @@
         "PinOwnerID":892963008
       },
       "TargetPinAddress":{
-        "PinID":661163441,
+        "PinID":107,
         "PinOwnerID":1546344397
       },
       "ConnectionType":1,
@@ -465,7 +467,7 @@
     },
     {
       "SourcePinAddress":{
-        "PinID":828264457,
+        "PinID":307,
         "PinOwnerID":1546344397
       },
       "TargetPinAddress":{
@@ -525,7 +527,7 @@
         "PinOwnerID":892963008
       },
       "TargetPinAddress":{
-        "PinID":2049554251,
+        "PinID":106,
         "PinOwnerID":1546344397
       },
       "ConnectionType":1,
@@ -577,7 +579,7 @@
     },
     {
       "SourcePinAddress":{
-        "PinID":1078808378,
+        "PinID":306,
         "PinOwnerID":1546344397
       },
       "TargetPinAddress":{
@@ -637,7 +639,7 @@
         "PinOwnerID":892963008
       },
       "TargetPinAddress":{
-        "PinID":806699933,
+        "PinID":105,
         "PinOwnerID":1546344397
       },
       "ConnectionType":1,
@@ -689,7 +691,7 @@
     },
     {
       "SourcePinAddress":{
-        "PinID":286695849,
+        "PinID":305,
         "PinOwnerID":1546344397
       },
       "TargetPinAddress":{
@@ -749,7 +751,7 @@
         "PinOwnerID":892963008
       },
       "TargetPinAddress":{
-        "PinID":1263233697,
+        "PinID":104,
         "PinOwnerID":1546344397
       },
       "ConnectionType":1,
@@ -801,7 +803,7 @@
     },
     {
       "SourcePinAddress":{
-        "PinID":1181143127,
+        "PinID":304,
         "PinOwnerID":1546344397
       },
       "TargetPinAddress":{
@@ -861,7 +863,7 @@
         "PinOwnerID":892963008
       },
       "TargetPinAddress":{
-        "PinID":1731680223,
+        "PinID":103,
         "PinOwnerID":1546344397
       },
       "ConnectionType":1,
@@ -913,7 +915,7 @@
     },
     {
       "SourcePinAddress":{
-        "PinID":129144903,
+        "PinID":303,
         "PinOwnerID":1546344397
       },
       "TargetPinAddress":{
@@ -973,7 +975,7 @@
         "PinOwnerID":892963008
       },
       "TargetPinAddress":{
-        "PinID":2118216004,
+        "PinID":102,
         "PinOwnerID":1546344397
       },
       "ConnectionType":1,
@@ -1025,7 +1027,7 @@
     },
     {
       "SourcePinAddress":{
-        "PinID":1898858473,
+        "PinID":302,
         "PinOwnerID":1546344397
       },
       "TargetPinAddress":{
@@ -1085,7 +1087,7 @@
         "PinOwnerID":892963008
       },
       "TargetPinAddress":{
-        "PinID":1967379336,
+        "PinID":101,
         "PinOwnerID":1546344397
       },
       "ConnectionType":1,
@@ -1137,7 +1139,7 @@
     },
     {
       "SourcePinAddress":{
-        "PinID":1714624440,
+        "PinID":301,
         "PinOwnerID":1546344397
       },
       "TargetPinAddress":{
@@ -1197,7 +1199,7 @@
         "PinOwnerID":892963008
       },
       "TargetPinAddress":{
-        "PinID":1518029530,
+        "PinID":100,
         "PinOwnerID":1546344397
       },
       "ConnectionType":1,
@@ -1249,7 +1251,7 @@
     },
     {
       "SourcePinAddress":{
-        "PinID":722202569,
+        "PinID":300,
         "PinOwnerID":1546344397
       },
       "TargetPinAddress":{
@@ -1337,7 +1339,7 @@
         "PinOwnerID":1399897536
       },
       "TargetPinAddress":{
-        "PinID":851309065,
+        "PinID":200,
         "PinOwnerID":1546344397
       },
       "ConnectionType":0,
@@ -1351,7 +1353,7 @@
         "PinOwnerID":1399897536
       },
       "TargetPinAddress":{
-        "PinID":2025564222,
+        "PinID":201,
         "PinOwnerID":1546344397
       },
       "ConnectionType":0,
@@ -1365,7 +1367,7 @@
         "PinOwnerID":1399897536
       },
       "TargetPinAddress":{
-        "PinID":417255297,
+        "PinID":202,
         "PinOwnerID":1546344397
       },
       "ConnectionType":0,
@@ -1379,7 +1381,7 @@
         "PinOwnerID":1399897536
       },
       "TargetPinAddress":{
-        "PinID":566761353,
+        "PinID":203,
         "PinOwnerID":1546344397
       },
       "ConnectionType":0,
@@ -1533,7 +1535,7 @@
         "PinOwnerID":863052406
       },
       "TargetPinAddress":{
-        "PinID":1825418981,
+        "PinID":0,
         "PinOwnerID":1546344397
       },
       "ConnectionType":0,

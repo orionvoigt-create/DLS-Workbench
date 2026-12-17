@@ -11,8 +11,10 @@ namespace DLS.Graphics
 	public static class PreferencesMenu
 	{
 		const float entrySpacing = 0.3f;
-		const float menuWidth = 55;
-		const float verticalOffset = 27;
+		const float columnWidth = 44;
+		const float columnSpacing = 2;
+		const float menuWidth = columnWidth * 2 + columnSpacing;
+		const float verticalOffset = 15;
 
 		public const int DisplayMode_Always = 0;
 		public const int DisplayMode_OnHover = 1;
@@ -81,8 +83,20 @@ namespace DLS.Graphics
 			"Plain"
 		};
 
-		static readonly Vector2 entrySize = new(menuWidth, DrawSettings.SelectorWheelHeight);
-		public static readonly Vector2 settingFieldSize = new(entrySize.x / 3, entrySize.y);
+		static readonly string[] UnwiredInputOptions =
+		{
+			"Unknown",
+			"Count as 0"
+		};
+
+		static readonly string[] SameEveryRunOptions =
+		{
+			"Off",
+			"On"
+		};
+
+		static readonly Vector2 entrySize = new(columnWidth, DrawSettings.SelectorWheelHeight);
+		public static readonly Vector2 settingFieldSize = new(17.5f, entrySize.y);
 
 		// ---- State ----
 		static readonly UIHandle ID_MainPinNames = new("PREFS_MainPinNames");
@@ -96,6 +110,8 @@ namespace DLS.Graphics
 		static readonly UIHandle ID_StraightWires = new("PREFS_StraightWires");
 		static readonly UIHandle ID_SimStatus = new("PREFS_SimStatus");
 		static readonly UIHandle ID_SpeedBar = new("PREFS_SpeedBar");
+		static readonly UIHandle ID_UnwiredInputs = new("PREFS_UnwiredInputs");
+		static readonly UIHandle ID_SameEveryRun = new("PREFS_SameEveryRun");
 		static readonly UIHandle ID_ClockSpeedInput = new("PREFS_ClockSpeed");
 
 		static string showGridLabel;
@@ -130,6 +146,10 @@ namespace DLS.Graphics
 				bool hideWireInfo = DrawNextWheel("Wire info", WireInfoOptions, ID_WireInfo) == 1;
 				bool plainWireCrossings = DrawNextWheel("Wire crossings", WireCrossingOptions, ID_WireCrossings) == 1;
 				bool hideMinimap = DrawNextWheel(minimapLabel, MinimapOptions, ID_Minimap) == 1;
+				float leftColumnBottom = UI.PrevBounds.Bottom;
+
+				// (second column)
+				labelPosCurr = topLeft + Vector2.right * (columnWidth + columnSpacing);
 				DrawHeader("EDITING:");
 				int snappingMode = DrawNextWheel("Snap to grid", SnappingOptions, ID_Snapping);
 				int straightWireMode = DrawNextWheel("Straight wires", StraightWireOptions, ID_StraightWires);
@@ -138,14 +158,16 @@ namespace DLS.Graphics
 				bool pauseSim = MenuHelper.LabeledOptionsWheel(simStatusLabel, labelCol, labelPosCurr, entrySize, ID_SimStatus, SimulationStatusOptions, settingFieldSize.x, true) == 1;
 				AddSpacing();
 				bool hideSpeedBar = DrawNextWheel("Speed bar", SpeedBarOptions, ID_SpeedBar) == 1;
+				bool unwiredIsZero = DrawNextWheel("Unwired inputs", UnwiredInputOptions, ID_UnwiredInputs) == 1;
+				bool sameEveryRun = DrawNextWheel("Same result every run", SameEveryRunOptions, ID_SameEveryRun) == 1;
 				InputFieldState clockSpeedInputFieldState = MenuHelper.LabeledInputField("Steps per half clock tick", labelCol, labelPosCurr, entrySize, ID_ClockSpeedInput, integerInputValidator, settingFieldSize.x, true);
 
 				// Keys belong to the game instead of the project, so these have a separate menu
-				Vector2 shortcutsButtonTopLeft = new(labelPosCurr.x, UI.PrevBounds.Bottom - entrySpacing * 2);
+				Vector2 shortcutsButtonTopLeft = new(topLeft.x, Mathf.Min(leftColumnBottom, UI.PrevBounds.Bottom) - entrySpacing * 4);
 				bool openShortcuts = UI.Button("KEYBOARD SHORTCUTS", theme.ButtonTheme, shortcutsButtonTopLeft, new Vector2(menuWidth, DrawSettings.ButtonHeight), true, false, false, Anchor.TopLeft);
 
 				// Draw cancel/confirm buttons
-				Vector2 buttonTopLeft = new(labelPosCurr.x, UI.PrevBounds.Bottom + DrawSettings.DefaultButtonSpacing * 2);
+				Vector2 buttonTopLeft = new(topLeft.x, UI.PrevBounds.Bottom + DrawSettings.DefaultButtonSpacing * 2);
 				MenuHelper.CancelConfirmResult result = MenuHelper.DrawCancelConfirmButtons(buttonTopLeft, menuWidth, true);
 
 				// Draw menu background
@@ -166,6 +188,8 @@ namespace DLS.Graphics
 				project.description.Prefs_Snapping = snappingMode;
 				project.description.Prefs_StraightWires = straightWireMode;
 				project.description.Prefs_HideSpeedBar = hideSpeedBar;
+				project.description.Prefs_SimUnwiredIsZero = unwiredIsZero;
+				project.description.Prefs_SimSameEveryRun = sameEveryRun;
 				project.description.Prefs_SimStepsPerClockTick = clockSpeed;
 				project.description.Prefs_SimPaused = pauseSim;
 
@@ -243,6 +267,8 @@ namespace DLS.Graphics
 			UI.GetWheelSelectorState(ID_StraightWires).index = projDesc.Prefs_StraightWires;
 			UI.GetWheelSelectorState(ID_SimStatus).index = projDesc.Prefs_SimPaused ? 1 : 0;
 			UI.GetWheelSelectorState(ID_SpeedBar).index = projDesc.Prefs_HideSpeedBar ? 1 : 0;
+			UI.GetWheelSelectorState(ID_UnwiredInputs).index = projDesc.Prefs_SimUnwiredIsZero ? 1 : 0;
+			UI.GetWheelSelectorState(ID_SameEveryRun).index = projDesc.Prefs_SimSameEveryRun ? 1 : 0;
 			// -- Input fields
 			UI.GetInputFieldState(ID_ClockSpeedInput).SetText(projDesc.Prefs_SimStepsPerClockTick + "", false);
 		}

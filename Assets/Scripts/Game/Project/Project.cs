@@ -87,6 +87,7 @@ namespace DLS.Game
 		int pendingClockTicks;
 		public int simPausedSingleStepCounter;
 		int mainThreadFrameCount;
+		Thread simThread;
 		DevPinInstance[] inputPins = Array.Empty<DevPinInstance>();
 		public int targetTicksPerSecond => Mathf.Max(1, description.Prefs_SimTargetStepsPerSecond);
 		public int stepsPerClockTransition => description.Prefs_SimStepsPerClockTick;
@@ -192,7 +193,7 @@ namespace DLS.Game
 			}
 
 			simThreadActive = true;
-			Thread simThread = new(SimThread)
+			simThread = new Thread(SimThread)
 			{
 				Priority = System.Threading.ThreadPriority.Highest,
 				Name = "DLS_SimThread",
@@ -250,14 +251,15 @@ namespace DLS.Game
 		// Do something that the simulation thread mustn't interfere with
 		void WhileSimulationWaits(Action action)
 		{
-			const int maxWaitMs = 2000; // (just in case that something has gone wrong)
+			const int maxWaitMs = 60000; // (just in case that something has gone wrong)
 			Stopwatch timer = Stopwatch.StartNew();
 			simThreadShouldWait = true;
-			while (simThreadActive && !simThreadIsWaiting && timer.ElapsedMilliseconds < maxWaitMs) Thread.Yield();
+			while (simThreadActive && simThread.IsAlive && !simThreadIsWaiting && timer.ElapsedMilliseconds < maxWaitMs) Thread.Yield();
 
 			try
 			{
 				Simulator.ApplyModifications();
+				Simulator.UpdatePinStates();
 				action();
 			}
 			finally
@@ -265,7 +267,7 @@ namespace DLS.Game
 				inputPins = RootChip.GetInputPins();
 				simThreadShouldWait = false;
 				timer.Restart();
-				while (simThreadActive && simThreadIsWaiting && timer.ElapsedMilliseconds < maxWaitMs) Thread.Yield();
+				while (simThreadActive && simThread.IsAlive && simThreadIsWaiting && timer.ElapsedMilliseconds < maxWaitMs) Thread.Yield();
 			}
 		}
 
@@ -841,7 +843,16 @@ namespace DLS.Game
 		{
 			SimChip simChip = ViewedSimChip.GetSubChipFromID(chip.ID);
 			simChip.InternalState[0] = widthNew;
+			Simulator.NotifyDataChanged();
 			chip.InternalData[0] = widthNew;
+		}
+
+		// Clock has been given a speed of its own (or none if it's zero, see ClockSpeed)
+		public void NotifyClockSpeedChanged(SubChipInstance chip, uint speedNew)
+		{
+			SimChip simChip = ViewedSimChip.GetSubChipFromID(chip.ID);
+			simChip.InternalState[0] = speedNew;
+			chip.InternalData[0] = speedNew;
 		}
 
 		// Rom has been edited, so simulation must be updated
@@ -849,6 +860,7 @@ namespace DLS.Game
 		{
 			SimChip simChip = ViewedSimChip.GetSubChipFromID(romChip.ID);
 			simChip.UpdateInternalState(romChip.InternalData);
+			Simulator.NotifyDataChanged();
 		}
 
 		public void NotifyLEDColourChanged(SubChipInstance ledChip, uint colIndex)
@@ -1125,7 +1137,7 @@ namespace DLS.Game
 				if (!stopwatchTotal.IsRunning) stopwatchTotal.Start();
 
 				// ---- Run sim ----
-				Simulator.stepsPerClockTransition = stepsPerClockTransition;
+				ApplySimulationSettings();
 				SimChip simChip = rootSimChip;
 				if (simChip == null) continue; // Could potentially be null for a frame when switching between chips
 				Simulator.RunSimulationStep(simChip, inputPins, audioState.simAudio);
@@ -1172,9 +1184,20 @@ namespace DLS.Game
 			}
 		}
 
-		void Debug_RunMainThreadSimStep()
+		void ApplySimulationSettings()
 		{
 			Simulator.stepsPerClockTransition = stepsPerClockTransition;
+			Simulator.Settings = new SimSettings(!description.Prefs_SimUnwiredIsZero, description.Prefs_SimSameEveryRun);
+
+			// Clocks with their own speed are supposed to be right even if the simulation can't keep up.
+			// (But the measured speed is never quite the same, so it can't be used if every run should be)
+			bool useMeasuredSpeed = IsTooSlowForTargetSpeed && !Simulator.Settings.SameEveryRun;
+			Simulator.StepsPerSecond = useMeasuredSpeed ? simAvgTicksPerSec : targetTicksPerSecond;
+		}
+
+		void Debug_RunMainThreadSimStep()
+		{
+			ApplySimulationSettings();
 			Simulator.ApplyModifications();
 			Simulator.RunSimulationStep(rootSimChip, inputPins, audioState.simAudio);
 			ViewedChip.UpdateStateFromSim(ViewedSimChip, IsLookingInside);

@@ -62,40 +62,48 @@ namespace DLS.Game
 			}
 		}
 
+		// (in the order of PinState.GetBitTristatedValue)
+		const char DisconnectedSymbol = '-';
+		const char UnknownSymbol = '?';
+		static readonly string[] ValueNames = { "OFF", "ON", "NOT DRIVEN", "UNKNOWN" };
+		static readonly char[] BitSymbols = { '0', '1', DisconnectedSymbol, UnknownSymbol };
+
 		static string CreateValueString(ulong state, PinBitCount bitCount)
 		{
 			int numBits = (int)bitCount;
-			if (bitCount == PinBitCount.Bit1) return PinState.GetBitTristatedValue(state, 0) == PinState.LogicDisconnected ? "NOT DRIVEN" : PinState.FirstBitHigh(state) ? "ON" : "OFF";
+			if (bitCount == PinBitCount.Bit1) return ValueNames[PinState.GetBitTristatedValue(state, 0)];
 
 			string binary = string.Empty;
 
 			for (int i = numBits - 1; i >= 0; i--)
 			{
-				uint bit = PinState.GetBitTristatedValue(state, i);
-				binary += bit == PinState.LogicDisconnected ? "-" : bit == PinState.LogicHigh ? "1" : "0";
+				binary += BitSymbols[PinState.GetBitTristatedValue(state, i)];
 				if (i % 4 == 0 && i > 0) binary += " ";
 			}
 
-			if (binary.All(c => c is '-' or ' ')) return "NOT DRIVEN";
-			if (binary.Contains('-')) return "BIN " + binary;
+			if (binary.All(c => c is DisconnectedSymbol or ' ')) return ValueNames[PinState.LogicDisconnected];
+			if (binary.All(c => c is UnknownSymbol or ' ')) return ValueNames[PinState.LogicUnknown];
+			if (PinState.GetUndefinedBits(state, numBits) != 0) return "BIN " + binary;
 			return $"HEX {GetHexString(state, bitCount)}   DEC {PinState.GetBitStates(state)}   BIN {binary}";
 		}
 
 		// Number of digits that are needed for displaying the value of a signal
 		public static int GetHexLength(PinBitCount bitCount) => ((int)bitCount + 3) / 4;
 
-		// Short text for displaying the value of a signal ('-' means that nothing is driving it)
+		// Short text for displaying the value of a signal ('-' means that nothing is driving it, and '?' that it's unknown)
 		public static string GetHexString(ulong state, PinBitCount bitCount)
 		{
-			uint mask = PinState.GetBitMask((int)bitCount);
-			uint disconnected = PinState.GetTristateFlags(state) & mask;
-			uint value = PinState.GetBitStates(state) & mask;
+			uint disconnected = PinState.GetDisconnectedBits(state, (int)bitCount);
+			uint undefined = PinState.GetUndefinedBits(state, (int)bitCount);
+			uint value = PinState.GetBitStates(state) & PinState.GetBitMask((int)bitCount);
 			Span<char> digits = stackalloc char[GetHexLength(bitCount)];
 
 			for (int i = digits.Length - 1; i >= 0; i--)
 			{
-				digits[i] = (disconnected & 0xF) != 0 ? '-' : "0123456789ABCDEF"[(int)(value & 0xF)];
+				bool isUnknown = ((undefined ^ disconnected) & 0xF) != 0;
+				digits[i] = isUnknown ? UnknownSymbol : (disconnected & 0xF) != 0 ? DisconnectedSymbol : "0123456789ABCDEF"[(int)(value & 0xF)];
 				disconnected >>= 4;
+				undefined >>= 4;
 				value >>= 4;
 			}
 

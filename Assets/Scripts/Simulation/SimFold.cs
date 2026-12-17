@@ -1,3 +1,5 @@
+using System;
+
 namespace DLS.Simulation
 {
 	// Connects several pins of a chip (which are used by everything inside of it) with the single wide pin that they've been folded into (which is used on the outside).
@@ -21,11 +23,8 @@ namespace DLS.Simulation
 			foreach (SimPin pin in pins) pin.SetFold(this);
 		}
 
-		// Pass on the state of the wide pin to the others
-		public void Spread()
-		{
-			for (int i = 0; i < Pins.Length; i++) Pins[i].State = PinState.GetBits(WidePin.State, LowestBits[i], Pins[i].BitCount);
-		}
+		// Find the pin that a bit of the wide pin belongs to
+		public int GetPinIndex(int bit) => Array.FindIndex(LowestBits, lowestBit => bit >= lowestBit);
 
 		// Combine the states of the pins into that of the wide one
 		public void Collect()

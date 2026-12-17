@@ -92,10 +92,7 @@ namespace DLS.Game
 		{
 			ulong pinState = (IsSourcePin && canUsePlayerState && IsPlayerSending) ? PlayerInputState : State; // dev input pin uses player state (so it updates even when sim is paused)
 			uint state = PinState.GetBitTristatedValue(pinState, bitIndex);
-
-			if (state == PinState.LogicDisconnected) return DrawSettings.ActiveTheme.StateDisconnectedCol;
-			return DrawSettings.GetStateColour(state == PinState.LogicHigh, (uint)(ReceivedColour ?? Colour), hover);
-			
+			return DrawSettings.GetSignalColour(state, (uint)(ReceivedColour ?? Colour), hover);
 		}
 	}
 }

@@ -450,7 +450,8 @@ namespace DLS.Game
 
 				if (element != null) RemovePartOnly(element);
 				SubChipInstance newSubChip = new(chipDesc, desc);
-				AddNewSubChip(newSubChip, !hasSimChip, isSameChip);
+				bool isOtherRamSize = subChip?.ChipType == ChipType.Ram && newSubChip.ChipType == ChipType.Ram;
+				AddNewSubChip(newSubChip, !hasSimChip, isSameChip || isOtherRamSize);
 				changedElements.Add(newSubChip);
 			}
 
@@ -770,6 +771,8 @@ namespace DLS.Game
 		{
 			try
 			{
+				Simulator.UpdateVisiblePinStates(simChip);
+
 				foreach (IMoveable element in Elements)
 				{
 					if (element is DevPinInstance devPin)

@@ -1,5 +1,6 @@
 {
   "DLSVersion": "2.1.6",
+  "ModVersion": "1.5.0",
   "Name": "11-Bit Program Counter",
   "NameLocation": 0,
   "PinLabels": 1,
@@ -362,7 +363,7 @@
       "ID":1571147970,
       "Label":"",
       "Position":{
-        "x":-0.0,
+        "x":0.0,
         "y":4.0
       },
       "OutputPinColourInfo":[{"PinColour":0,"PinID":1824670724},{"PinColour":0,"PinID":737528474},{"PinColour":0,"PinID":747528321},{"PinColour":0,"PinID":2051891523},{"PinColour":0,"PinID":1057625678}],
@@ -373,7 +374,7 @@
       "ID":2089946186,
       "Label":"",
       "Position":{
-        "x":-0.0,
+        "x":0.0,
         "y":-0.0
       },
       "OutputPinColourInfo":[{"PinColour":0,"PinID":1824670724},{"PinColour":0,"PinID":737528474},{"PinColour":0,"PinID":747528321},{"PinColour":0,"PinID":2051891523},{"PinColour":0,"PinID":1057625678}],
@@ -384,10 +385,21 @@
       "ID":1197404769,
       "Label":"",
       "Position":{
-        "x":-0.0,
+        "x":0.0,
         "y":-4.0
       },
       "OutputPinColourInfo":[{"PinColour":0,"PinID":1824670724},{"PinColour":0,"PinID":737528474},{"PinColour":0,"PinID":747528321},{"PinColour":0,"PinID":2051891523},{"PinColour":0,"PinID":1057625678}],
+      "InternalData":null
+    },
+    {
+      "Name":"ALWAYS 0",
+      "ID":1859601619,
+      "Label":"",
+      "Position":{
+        "x":-2.7975,
+        "y":3.75
+      },
+      "OutputPinColourInfo":[{"PinColour":0,"PinID":0}],
       "InternalData":null
     }
   ],
@@ -909,6 +921,20 @@
       "ConnectedWireIndex":-1,
       "ConnectedWireSegmentIndex":-1,
       "Points":[{"x":0.0,"y":0.0},{"x":2.75,"y":-1.0},{"x":2.75,"y":2.0},{"x":-2.6,"y":2.0},{"x":-2.6,"y":3.0},{"x":0.0,"y":0.0}]
+    },
+    {
+      "SourcePinAddress":{
+        "PinID":0,
+        "PinOwnerID":1859601619
+      },
+      "TargetPinAddress":{
+        "PinID":277666323,
+        "PinOwnerID":1571147970
+      },
+      "ConnectionType":0,
+      "ConnectedWireIndex":-1,
+      "ConnectedWireSegmentIndex":-1,
+      "Points":[{"x":0.0,"y":0.0},{"x":0.0,"y":0.0}]
     }
   ],
   "Displays": null,

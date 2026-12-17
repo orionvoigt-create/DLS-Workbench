@@ -66,6 +66,10 @@ namespace DLS.Graphics
 
 		static readonly MenuEntry[] entries_builtinConverter = new[] { changeBitsEntry }.Concat(entries_builtinSubchip).ToArray();
 
+		static readonly MenuEntry[] entries_builtinRam = new[] { new MenuEntry(Format("SIZE"), () => PartBitsMenu.Open((IMoveable)interactionContext), CanEditCurrentChip) }.Concat(entries_builtinSubchip).ToArray();
+
+		static readonly MenuEntry[] entries_builtinClock = new[] { new MenuEntry(Format("SPEED"), () => UIDrawer.SetActiveMenu(UIDrawer.MenuType.ClockSpeed), CanEditCurrentChip) }.Concat(entries_builtinSubchip).ToArray();
+
 		static readonly MenuEntry[] entries_builtinLED = entries_builtinSubchip.Concat(new[] { dividerMenuEntry }).Concat(pinColEntries).ToArray();
 
 		static readonly MenuEntry[] entries_builtinBus =
@@ -248,6 +252,8 @@ namespace DLS.Graphics
 							if (subChip.ChipType is ChipType.Key) activeContextMenuEntries = entries_builtinKeySubchip;
 							else if (ChipTypeHelper.IsRomType(subChip.ChipType)) activeContextMenuEntries = entries_builtinRomSubchip;
 							else if (subChip.ChipType is ChipType.Pulse) activeContextMenuEntries = entries_builtinPulseChip;
+							else if (subChip.ChipType is ChipType.Clock) activeContextMenuEntries = entries_builtinClock;
+							else if (subChip.ChipType is ChipType.Ram) activeContextMenuEntries = entries_builtinRam;
 							else if (ChipTypeHelper.IsBusType(subChip.ChipType)) activeContextMenuEntries = entries_builtinBus;
 							else if (ChipTypeHelper.IsConversionType(subChip.ChipType)) activeContextMenuEntries = entries_builtinConverter;
 							else if (subChip.ChipType == ChipType.DisplayLED) activeContextMenuEntries = entries_builtinLED;

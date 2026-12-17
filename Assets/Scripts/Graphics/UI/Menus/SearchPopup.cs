@@ -175,7 +175,7 @@ namespace DLS.Graphics
 			List<string> all = new();
 
 			// Parts with any number of bits, even if they aren't listed in the library
-			foreach (string possibleName in new[] { searchString, searchString + "BIT", searchString.Replace(' ', '-') })
+			foreach (string possibleName in new[] { searchString, searchString + "BIT", searchString.Replace(' ', '-'), RamSize.WithMultiplicationSign(searchString) })
 			{
 				if (!VariablePart.TryParse(possibleName, out VariablePart part) || part.Type == ChipType.BusTerminus || startsWith.Contains(part.Name)) continue;
 				all.Add(part.Name);

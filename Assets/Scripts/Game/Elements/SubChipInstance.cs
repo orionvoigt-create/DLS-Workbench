@@ -355,6 +355,7 @@ namespace DLS.Game
 			Array.Copy(desc.InternalData, InternalData, InternalData.Length);
 			if (ChipType == ChipType.Key) Project.ActiveProject.NotifyKeyChipBindingChanged(this, (char)InternalData[0]);
 			else if (ChipType == ChipType.Pulse) Project.ActiveProject.NotifyPulseWidthChanged(this, InternalData[0]);
+			else if (ChipType == ChipType.Clock) Project.ActiveProject.NotifyClockSpeedChanged(this, InternalData[0]);
 			else if (ChipType == ChipType.DisplayLED) Project.ActiveProject.NotifyLEDColourChanged(this, InternalData[0]);
 			else if (ChipType == ChipType.Rom_256x16) Project.ActiveProject.NotifyRomContentsEdited(this);
 		}

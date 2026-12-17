@@ -25,7 +25,7 @@ namespace DLS.Game
 
 		// ---- Types of changes ----
 
-		// Change the number of bits of a splitter, merger or bus. Returns null if there's another chip in the library that has the name of the new part
+		// Change the number of bits of a splitter, merger, bus or RAM. Returns null if there's another chip in the library that has the name of the new part
 		public static PartChange ForBits(DevChipInstance chip, SubChipInstance part, VariablePart newVersion)
 		{
 			List<IMoveable> newParts = new();
@@ -48,14 +48,16 @@ namespace DLS.Game
 
 				// A leg of a splitter only stays the same if it still carries the same bits
 				Dictionary<int, int> newPinIDs = new();
+				int[][] newFolds = oldPart.ChipType == ChipType.Ram ? GetNewFolds(oldPart, newChip) : null;
 
 				foreach (PinInstance oldPin in oldPart.AllPins)
 				{
-					if (TryFindNewPin(oldPart, oldPin, newChip, out int id)) newPinIDs.Add(oldPin.Address.PinID, id);
+					if (TryFindNewPin(oldPart, oldPin, newChip, newFolds, out int id)) newPinIDs.Add(oldPin.Address.PinID, id);
 				}
 
 				SubChipDescription desc = DescriptionCreator.CreateSubChipDescription(oldPart);
 				desc.Name = newChip.Name;
+				desc.FoldedPins = newFolds;
 				desc.UnusedPins = desc.UnusedPins?.Where(newPinIDs.ContainsKey).Select(id => newPinIDs[id]).ToArray();
 				desc.OutputPinColourInfo = desc.OutputPinColourInfo?.Where(c => newPinIDs.ContainsKey(c.PinID)).Select(c => new OutputPinColourInfo(c.PinColour, newPinIDs[c.PinID])).ToArray();
 				SubChipInstance newPart = new(newChip, desc);
@@ -86,8 +88,32 @@ namespace DLS.Game
 			return new PartChange(chip, new IMoveable[] { newPin }, new Dictionary<PinAddress, PinInstance> { { pin.Pin.Address, newPin.Pin } });
 		}
 
-		static bool TryFindNewPin(SubChipInstance oldPart, PinInstance oldPin, ChipDescription newChip, out int newPinID)
+		// Pins that have been folded stay that way, along with any new ones (such as A8 if there had only been A7 to A0 so far)
+		static int[][] GetNewFolds(SubChipInstance oldPart, ChipDescription newChip)
 		{
+			int[][] oldGroups = PinFolding.FindGroups(oldPart.OriginalDescription);
+			return PinFolding.GetValidFolds(newChip, PinFolding.FindGroups(newChip).Where(g => !IsUnfolded(g)).ToArray());
+
+			bool IsUnfolded(int[] newGroup)
+			{
+				// (the last pin of a group is the one with the lowest number, which always exists)
+				int[] oldGroup = oldGroups.FirstOrDefault(g => g[^1] == newGroup[^1]);
+				return oldGroup != null && PinFolding.GetFold(oldPart.FoldedPins, PinFolding.GetWidePinID(oldGroup)) == null;
+			}
+		}
+
+		static bool TryFindNewPin(SubChipInstance oldPart, PinInstance oldPin, ChipDescription newChip, int[][] newFolds, out int newPinID)
+		{
+			if (oldPart.ChipType == ChipType.Ram)
+			{
+				// Each bit always has the same pin
+				int[] oldPins = PinFolding.GetFold(oldPart.FoldedPins, oldPin.Address.PinID) ?? new[] { oldPin.Address.PinID };
+				int lowestPin = oldPins[^1];
+				int[] newFold = newFolds?.FirstOrDefault(f => Array.IndexOf(f, lowestPin) != -1);
+				newPinID = newFold == null ? lowestPin : PinFolding.GetWidePinID(newFold);
+				return newFold == null ? newChip.InputPins.Concat(newChip.OutputPins).Any(p => p.ID == lowestPin) : newFold[^1] == lowestPin;
+			}
+
 			PinDescription[] newPins = oldPin.IsSourcePin ? newChip.OutputPins : newChip.InputPins;
 			newPinID = newPins[0].ID;
 			if (!ChipTypeHelper.IsConversionType(oldPart.ChipType)) return true;

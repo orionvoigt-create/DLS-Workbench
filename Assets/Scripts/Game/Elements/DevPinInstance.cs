@@ -244,6 +244,8 @@ namespace DLS.Game
 			return Maths.BoxesOverlap(selectionCentre, selectionSize, selfBounds.Centre, selfBounds.Size);
 		}
 
+		public bool IsValueKnown => PinState.GetUndefinedBits(Pin.State, (int)BitCount) == 0;
+
 		public long GetStateDecimalDisplayValue()
 		{
 			uint rawValue = PinState.GetBitStates(Pin.State);

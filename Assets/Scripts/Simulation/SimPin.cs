@@ -3,7 +3,7 @@ using DLS.Description;
 
 namespace DLS.Simulation
 {
-	// Note: there can be a huge number of these, so their size has a noticeable effect on the speed of the simulation
+	// Note: the state is only up to date after Simulator.UpdatePinStates, since the signals are kept in a separate place while the simulation is running (see SimProgram)
 	public class SimPin
 	{
 		public readonly int ID;
@@ -14,20 +14,21 @@ namespace DLS.Simulation
 
 		public SimPin[] ConnectedTargetPins = Array.Empty<SimPin>();
 
-		// Simulation frame index on which pin last received an input
-		public int lastUpdatedFrameIndex;
+		// Used by the simulation to find the pin's current signal (see SimCompiler)
+		public const int NodeUnresolved = -1;
+		public const int NodeBeingResolved = -2;
+		public int Node = NodeUnresolved;
+		public int Index;
 
 		// Address of pin from where this pin last received its input
 		public int latestSourceID;
 		public int latestSourceParentChipID;
 
 		// Number of wires that input their signal to this pin.
-		// (In the case of conflicting signals, the pin chooses randomly)
 		public ushort numInputConnections;
-		public ushort numInputsReceivedThisFrame;
 
 		// Extra information about joined and two-way pins (null for all other pins).
-		// This is kept separate since most pins don't need it, and the simulation runs noticeably faster if pins take up less memory.
+		// This is kept separate since most pins don't need it, and there can be millions of them.
 		SimPinJoins joins;
 
 		// If this pin has been joined to other pins of the same type (input to input, or output to output), then all pins that are connected together share a single signal.
@@ -65,8 +66,7 @@ namespace DLS.Simulation
 		{
 			get
 			{
-				uint bitMask = PinState.GetBitMask(BitCount);
-				return (PinState.GetTristateFlags(State) & bitMask) != bitMask;
+				return PinState.GetDisconnectedBits(State, BitCount) != PinState.GetBitMask(BitCount);
 			}
 		}
 
@@ -84,7 +84,6 @@ namespace DLS.Simulation
 			return new SimPin(-1, false, chip, bitCount) { joins = new SimPinJoins { TargetPins = targetPins, SourcePins = sourcePinsIfTwoWay } };
 		}
 
-		public void SetNet(SimNet net) => joins.Net = net;
 		public void SetFold(SimFold fold) => joins.Fold = fold;
 
 		// Get the hidden pin as seen from the given chip, which is either the chip that this pin belongs to, or the one that contains it
@@ -101,103 +100,6 @@ namespace DLS.Simulation
 			if (parentChip == viewedFrom) joins.JoinPin_Inside = joinPin;
 			else joins.JoinPin_Outside = joinPin;
 		}
-
-		public void PropagateSignal()
-		{
-			int length = ConnectedTargetPins.Length;
-			for (int i = 0; i < length; i++)
-			{
-				ConnectedTargetPins[i].ReceiveInput(this);
-			}
-		}
-
-		// Called on sub-chip input pins, or chip dev-pins
-		void ReceiveInput(SimPin source)
-		{
-			if (joins != null && joins.SourcePins != null)
-			{
-				ReceiveInput_TwoWay(source);
-				return;
-			}
-
-			// If this is the first input of the frame, reset the received inputs counter to zero
-			if (lastUpdatedFrameIndex != Simulator.simulationFrame)
-			{
-				lastUpdatedFrameIndex = Simulator.simulationFrame;
-				numInputsReceivedThisFrame = 0;
-			}
-
-			bool set;
-
-			if (numInputsReceivedThisFrame > 0)
-			{
-				// Has already received input this frame, so choose at random whether to accept conflicting input.
-				// Note: for multi-bit pins, this choice is made identically for all bits, rather than individually.
-				// Todo: maybe consider changing to per-bit in the future...)
-
-				// Randomly accept or reject conflicting state (can always accept input for tristated bits)
-				ulong stateNew = PinState.Combine(source.State, State, Simulator.RandomBool());
-				set = stateNew != State;
-				State = stateNew;
-			}
-			else
-			{
-				// First input source this frame, so accept it.
-				State = source.State;
-				set = true;
-			}
-
-			if (set)
-			{
-				latestSourceID = source.ID;
-				latestSourceParentChipID = source.parentChip.ID;
-			}
-
-			numInputsReceivedThisFrame++;
-
-			// If this is a sub-chip input pin, and has received all of its connections, notify the sub-chip that the input is ready
-			if (isInput && numInputsReceivedThisFrame == numInputConnections)
-			{
-				parentChip.numInputsReady++;
-			}
-
-			if (joins != null && joins.TargetPins != null) UpdateJoinedTargetPins();
-		}
-
-		void ReceiveInput_TwoWay(SimPin source)
-		{
-			if (joins.Net == null || joins.Net.IsOutdated) _ = new SimNet(this);
-			joins.Net.ReceiveInput(source);
-
-			// Keep track of which chips have received everything that the other pins on the wire had to send
-			SimPin otherHalf = source.OtherHalf;
-			foreach (SimPin target in joins.TargetPins)
-			{
-				if (target == otherHalf) continue;
-
-				if (target.lastUpdatedFrameIndex != Simulator.simulationFrame)
-				{
-					target.lastUpdatedFrameIndex = Simulator.simulationFrame;
-					target.numInputsReceivedThisFrame = 0;
-				}
-
-				target.numInputsReceivedThisFrame++;
-				if (target.isInput && target.numInputsReceivedThisFrame == target.numInputConnections) target.parentChip.numInputsReady++;
-			}
-		}
-
-		void UpdateJoinedTargetPins()
-		{
-			bool hasReceivedAllInputs = numInputsReceivedThisFrame == numInputConnections;
-
-			foreach (SimPin target in joins.TargetPins)
-			{
-				target.State = State;
-				target.latestSourceID = latestSourceID;
-				target.latestSourceParentChipID = latestSourceParentChipID;
-				if (hasReceivedAllInputs && target.isInput) target.parentChip.numInputsReady++;
-			}
-		}
 	}
 
 	public class SimPinJoins
@@ -210,6 +112,5 @@ namespace DLS.Simulation
 		// For the hidden pin:
 		public SimPin[] TargetPins;
 		public SimPin[] SourcePins;
-		public SimNet Net;
 	}
 }

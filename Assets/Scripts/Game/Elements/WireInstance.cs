@@ -423,9 +423,7 @@ namespace DLS.Game
 		{
 			if (!HasJoinedSignal) return SourcePin.GetStateCol(bitIndex, false, false);
 
-			uint state = PinState.GetBitTristatedValue(JoinedState, bitIndex);
-			if (state == PinState.LogicDisconnected) return DrawSettings.ActiveTheme.StateDisconnectedCol;
-			return DrawSettings.GetStateColour(state == PinState.LogicHigh, (uint)JoinedColour);
+			return DrawSettings.GetSignalColour(PinState.GetBitTristatedValue(JoinedState, bitIndex), (uint)JoinedColour);
 		}
 
 		public static Vector2 ClosestPointOnLineSegment(Vector2 p, Vector2 a1, Vector2 a2)

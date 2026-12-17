@@ -31,7 +31,8 @@ namespace DLS.Graphics
 			MakeChip,
 			Update,
 			Shortcuts,
-			PartBits
+			PartBits,
+			ClockSpeed
 		}
 
 		static MenuType activeMenuOld;
@@ -89,6 +90,7 @@ namespace DLS.Graphics
 			else if (menuToDraw == MenuType.MakeChip) MakeChipMenu.DrawMenu();
 			else if (menuToDraw == MenuType.Shortcuts) ShortcutsMenu.DrawMenu();
 			else if (menuToDraw == MenuType.PartBits) PartBitsMenu.DrawMenu();
+			else if (menuToDraw == MenuType.ClockSpeed) ClockSpeedMenu.DrawMenu();
 			else if (menuToDraw == MenuType.Update)
 			{
 				if (UpdatePopup.Draw()) SetActiveMenu(MenuType.None);
@@ -155,6 +157,7 @@ namespace DLS.Graphics
 				else if (ActiveMenu == MenuType.MakeChip) MakeChipMenu.OnMenuOpened();
 				else if (ActiveMenu == MenuType.Shortcuts) ShortcutsMenu.OnMenuOpened();
 				else if (ActiveMenu == MenuType.PartBits) PartBitsMenu.OnMenuOpened();
+				else if (ActiveMenu == MenuType.ClockSpeed) ClockSpeedMenu.OnMenuOpened();
 
 				if (InInputBlockingMenu() && Project.ActiveProject != null && Project.ActiveProject.controller != null)
 				{

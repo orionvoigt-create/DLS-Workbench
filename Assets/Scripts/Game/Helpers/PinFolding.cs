@@ -56,6 +56,9 @@ namespace DLS.Game
 			}
 		}
 
+		// Parts that can have a very large number of pins start out with all of them folded (null if this isn't one of those)
+		public static int[][] GetDefaultFolds(ChipDescription chip) => chip.ChipType == ChipType.Ram ? GetValidFolds(chip, FindGroups(chip)) : null;
+
 		// Get all groups of pins that can still be folded
 		public static int[][] FindGroups(SubChipInstance chip)
 		{
@@ -159,7 +162,11 @@ namespace DLS.Game
 		// Get version of the chip in which each of the given folds is a single pin
 		public static ChipDescription CreateFoldedVersion(ChipDescription chip, int[][] validFolds)
 		{
-			return validFolds == null ? chip : chip.WithPins(Fold(chip.InputPins), Fold(chip.OutputPins));
+			if (validFolds == null) return chip;
+
+			ChipDescription foldedVersion = chip.WithPins(Fold(chip.InputPins), Fold(chip.OutputPins));
+			if (IsSizedByPins(chip)) foldedVersion.Size.y = SubChipInstance.MinChipHeightForPins(foldedVersion.InputPins, foldedVersion.OutputPins);
+			return foldedVersion;
 
 			PinDescription[] Fold(PinDescription[] pins)
 			{
@@ -193,6 +200,9 @@ namespace DLS.Game
 
 		// ---- Layout ----
 
+		// Most chips stay the way they are when their pins are folded. But since a RAM can have more than 80 pins, it's only as large as it has to be.
+		static bool IsSizedByPins(ChipDescription chip) => chip.ChipType == ChipType.Ram;
+
 		public readonly struct PlacedPin
 		{
 			public readonly PinLayoutHelper.PinPlacement Placement;
@@ -212,6 +222,12 @@ namespace DLS.Game
 			int[] oldNumbers = PinLayoutHelper.CalculatePinNumbers(oldPlacements);
 
 			PinDescription[] pins = foldedVersion.InputPins.Concat(foldedVersion.OutputPins).ToArray();
+
+			if (IsSizedByPins(chip))
+			{
+				return PinLayoutHelper.CalculateLayout(foldedVersion).Select((p, i) => new PlacedPin(p, GetNumberLabel(pins[i].ID))).ToArray();
+			}
+
 			PlacedPin[] result = new PlacedPin[pins.Length];
 			List<(PinSide side, float offset, float size)> occupied = new();
 
@@ -219,7 +235,7 @@ namespace DLS.Game
 			{
 				if (GetFold(validFolds, pins[i].ID) != null) continue;
 				int oldIndex = PinLayoutHelper.IndexOfPin(chip, pins[i].ID);
-				result[i] = new PlacedPin(oldPlacements[oldIndex], oldNumbers[oldIndex].ToString());
+				result[i] = new PlacedPin(oldPlacements[oldIndex], GetNumberLabel(pins[i].ID));
 				occupied.Add((oldPlacements[oldIndex].Side, oldPlacements[oldIndex].EdgeOffset, GetLength(pins[i])));
 			}
 
@@ -237,6 +253,8 @@ namespace DLS.Game
 			}
 
 			return result;
+
+			string GetNumberLabel(int pinID) => GetFold(validFolds, pinID) != null ? null : oldNumbers[PinLayoutHelper.IndexOfPin(chip, pinID)].ToString();
 
 			static float GetLength(PinDescription pin) => PinLayoutHelper.PinCellCount(pin.BitCount) * DrawSettings.GridSize;
 
