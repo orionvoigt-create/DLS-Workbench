@@ -14,8 +14,8 @@ namespace DLS.Graphics
 	public static class TabBar
 	{
 		public const float Height = 2.8f;
+		public const string NewChipButtonText = "+ New chip";
 		const float closeButtonWidth = 2.4f;
-		const float newTabButtonWidth = 3;
 		const float spacing = 0.2f;
 		const float textPad = 1;
 		const float markRadius = 0.4f;
@@ -34,7 +34,14 @@ namespace DLS.Graphics
 		static Bounds2D[] tabBounds = Array.Empty<Bounds2D>();
 		static DisplayedName[] displayedNames = Array.Empty<DisplayedName>();
 
-		public static bool IsVisible(Project project) => project.Tabs.Count > 1;
+		// Always shown, so that it's clear which chip is being edited
+		public static bool IsVisible(Project project) => true;
+
+		const string NewChipButtonTextShort = "+";
+
+		// The button only says "new chip" if there's room for it without having to shorten any of the names
+		static string newChipButtonText = NewChipButtonText;
+		static float NewTabButtonWidth => newChipButtonText == NewChipButtonText ? UI.CalculateTextSize(NewChipButtonText, ActiveUITheme.FontSizeRegular, ActiveUITheme.FontRegular).x + 2 : 3;
 
 		public static void DrawBar(Project project, float topBarHeight)
 		{
@@ -45,7 +52,10 @@ namespace DLS.Graphics
 			Array.Resize(ref displayedNames, numTabs);
 			for (int i = 0; i < numTabs; i++) displayedNames[i].SetName(GetName(project, project.Tabs[i]));
 
-			float maxTabWidth = CalculateMaxTabWidth(UI.Width - newTabButtonWidth - spacing * (numTabs + 2));
+			newChipButtonText = NewChipButtonText;
+			if (displayedNames.Sum(n => n.TabWidth) + spacing * (numTabs + 2) + NewTabButtonWidth > UI.Width) newChipButtonText = NewChipButtonTextShort;
+
+			float maxTabWidth = CalculateMaxTabWidth(UI.Width - NewTabButtonWidth - spacing * (numTabs + 2));
 			Vector2 topLeft = new(spacing, UI.Height - topBarHeight - spacing);
 			bool ignoreInputs = ContextMenu.HasFocus() || project.controller.IsCreatingSelectionBox || InputHelper.IsMouseHeld(MouseButton.Left);
 			ChipTab tabToOpen = null;
@@ -89,7 +99,7 @@ namespace DLS.Graphics
 				else if (leftMouseDown) tabToOpen = tab;
 			}
 
-			bool newTabButtonPressed = UI.Button("+", ActiveUITheme.ChipButton, topLeft, new Vector2(newTabButtonWidth - spacing, Height - spacing), true, false, false, Anchor.TopLeft, ignoreInputs: ignoreInputs && !InputHelper.IsMouseDownThisFrame(MouseButton.Left));
+			bool newTabButtonPressed = UI.Button(newChipButtonText, ActiveUITheme.ChipButton, topLeft, new Vector2(NewTabButtonWidth - spacing, Height - spacing), true, false, false, Anchor.TopLeft, ignoreInputs: ignoreInputs && !InputHelper.IsMouseDownThisFrame(MouseButton.Left));
 
 			if (newTabButtonPressed) project.OpenBlankChipInTab();
 			else if (tabToOpen != null) project.ActivateTab(tabToOpen);

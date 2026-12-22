@@ -164,6 +164,19 @@ namespace DLS.Game
 
 			if (clearSelection) SelectedElements.Clear();
 			ClearSelectedPins();
+			NotifyIfSavedChipWasEmptied();
+		}
+
+		// Emptying a chip that has been saved doesn't start a new one, which isn't obvious (the library still treats it as the chip being edited)
+		static readonly HashSet<string> chipsToldAboutEmptying = new(StringComparer.OrdinalIgnoreCase);
+
+		void NotifyIfSavedChipWasEmptied()
+		{
+			DevChipInstance chip = ActiveDevChip;
+			if (chip.Elements.Count > 0 || chip.LastSavedDescription == null || string.IsNullOrEmpty(chip.ChipName)) return;
+			if (!chipsToldAboutEmptying.Add(chip.ChipName)) return;
+
+			Toast.Show($"Still editing {chip.ChipName}. {TabBar.NewChipButtonText} starts an empty one.");
 		}
 
 		public void DeleteSelectedElements() => DeleteElements(SelectedElements);
