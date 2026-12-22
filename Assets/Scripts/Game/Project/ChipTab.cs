@@ -25,6 +25,9 @@ namespace DLS.Game
 		// Show the player that there are unsaved changes?
 		public bool HasUnsavedMark;
 
+		// When the simulation of this chip should pause by itself
+		public readonly List<StopCondition> StopConditions = new();
+
 		public ChipTab(Project project, DevChipInstance rootChip)
 		{
 			RootChip = rootChip;

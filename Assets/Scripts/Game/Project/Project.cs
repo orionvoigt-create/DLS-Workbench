@@ -739,6 +739,10 @@ namespace DLS.Game
 				if (tab.NeedsNewSimulation) tab.RebuildSimulation();
 			});
 			UpdateViewedChipsString();
+
+			// What's recorded and when to stop refer to the pins of one chip
+			DLS.Graphics.StopConditions.ShowConditionsOf(tab);
+			SimWatch.Clear();
 		}
 
 		void SwitchToNeighbouringTab(int offset)

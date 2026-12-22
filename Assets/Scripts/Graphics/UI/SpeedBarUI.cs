@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using DLS.Game;
+using DLS.Simulation;
 using Seb.Helpers;
 using Seb.Types;
 using Seb.Vis;
@@ -78,7 +79,7 @@ namespace DLS.Graphics
 				}
 
 				UI.DrawPanel(new Vector2(0, UI.Height - Height), new Vector2(UI.Width, 0.15f), Color.yellow, Anchor.TopLeft);
-				DrawText("PAUSED", statusPos + Vector2.left * 6, Anchor.TextCentreRight, Color.yellow);
+				DrawText(Simulator.StopReason != null ? "STOPPED" : "PAUSED", statusPos + Vector2.left * 6, Anchor.TextCentreRight, Color.yellow);
 				DrawText(displayedStepCountText, statusPos, Anchor.TextCentreRight, Color.white * 0.8f);
 			}
 			else if (project.IsTooSlowForTargetSpeed)

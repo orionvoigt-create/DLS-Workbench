@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using DLS.Description;
 using DLS.Game;
 using DLS.Simulation;
@@ -57,9 +58,9 @@ namespace DLS.Graphics
 		static int lastNameClickRow = -1;
 		static float lastNameClickTime;
 
-		public static bool IsOpen => SimWatch.Rows.Count > 0;
+		public static bool IsOpen => SimWatch.Rows.Count > 0 || Simulator.StopConditions.Count > 0;
 		public static bool IsTyping => renamingRow != -1 && UI.GetInputFieldState(ID_Rename).focused;
-		public static float GetHeight() => IsOpen ? Mathf.Clamp(Height, MinHeight, MaxHeight) : 0;
+		public static float GetHeight() => !IsOpen ? 0 : SimWatch.Rows.Count == 0 ? HeaderHeight + Pad : Mathf.Clamp(Height, MinHeight, MaxHeight); // (just the header if there are only conditions for stopping)
 		public static void GoLive() => StepsAgoAtRight = 0;
 
 		public static void AddRow(Project project, PinInstance pin, string name)
@@ -75,6 +76,8 @@ namespace DLS.Graphics
 
 		public static void Close()
 		{
+			if (Project.ActiveProject?.ActiveTab != null) StopConditions.Clear(Project.ActiveProject);
+			else Simulator.StopConditions.Clear();
 			SimWatch.Clear();
 			CursorStepsAgo = -1;
 			cursorSampleNumber = -1;
@@ -362,9 +365,65 @@ namespace DLS.Graphics
 			return bits == 1 ? value.ToString() : value.ToString("X" + Mathf.CeilToInt(bits / 4f));
 		}
 
-		// (filled in by the Stop when task)
+		// The conditions for stopping, as buttons in the header: a click switches one on or off, a right-click has more
 		static void DrawStopConditions(Project project, Vector2 rightCentre, bool ignoreInputs)
 		{
+			IReadOnlyList<StopCondition> conditions = Simulator.StopConditions.All;
+			if (conditions.Count == 0) return;
+
+			UIThemeDLS theme = ActiveUITheme;
+			Vector2 pos = rightCentre;
+			for (int i = conditions.Count - 1; i >= 0; i--)
+			{
+				StopCondition c = conditions[i];
+				ButtonTheme buttonTheme = c.Enabled ? theme.MenuButtonTheme : theme.ChipButton;
+				if (UI.Button(c.Describe(), buttonTheme, pos, new Vector2(0, HeaderHeight - Pad * 2), true, true, false, Anchor.CentreRight, ignoreInputs: ignoreInputs)) c.Enabled = !c.Enabled;
+				else if (!ignoreInputs && UI.MouseInsideBounds(UI.PrevBounds) && InputHelper.IsMouseDownThisFrame(MouseButton.Right)) ContextMenu.OpenStopConditionMenu(c);
+				pos = UI.PrevBounds.CentreLeft + Vector2.left * Pad;
+			}
+
+			UI.DrawText("STOP WHEN:", theme.FontRegular, theme.FontSizeRegular, pos, Anchor.TextCentreRight, ColHelper.MakeCol(0.6f));
+		}
+
+		// When the simulation has stopped by itself: show where that happened. Running it again forgets about it.
+		static bool hasShownStop;
+
+		public static void UpdateStops(Project project)
+		{
+			if (Simulator.StopReason == null)
+			{
+				hasShownStop = false;
+				return;
+			}
+
+			if (project.simPaused && !hasShownStop)
+			{
+				hasShownStop = true;
+				Toast.Show("Stopped: " + Simulator.StopReason);
+				FlyToStop(project);
+			}
+			else if (!project.simPaused && hasShownStop)
+			{
+				Simulator.ClearStop();
+				hasShownStop = false;
+			}
+		}
+
+		static void FlyToStop(Project project)
+		{
+			SimPinPath path = Simulator.StopPath;
+			if (path == null || !project.ActiveTab.Chips.Skip(1).Select(c => c.PartID).SequenceEqual(path.SubChipIDs)) return; // (only if it's in the chip that's being shown)
+
+			foreach (IMoveable element in project.ViewedChip.Elements)
+			{
+				PinInstance[] pins = element is SubChipInstance s ? s.AllPins : element is DevPinInstance d ? new[] { d.Pin } : Array.Empty<PinInstance>();
+				foreach (PinInstance pin in pins)
+				{
+					if (pin.Address.PinOwnerID != path.Address.PinOwnerID || pin.Address.PinID != path.Address.PinID) continue;
+					CameraController.FlyTo(Bounds2D.CreateFromCentreAndSize(pin.GetWorldPos(), Vector2.one * 2));
+					return;
+				}
+			}
 		}
 
 		public static void RenameRow(int index)

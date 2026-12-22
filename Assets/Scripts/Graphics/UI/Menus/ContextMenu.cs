@@ -118,10 +118,12 @@ namespace DLS.Graphics
 
 
 		static readonly MenuEntry recordEntry = new(Format("RECORD"), Record, () => true);
+		static readonly MenuEntry stopWhenEntry = new(Format("STOP WHEN"), OpenStopWhen, () => true);
 
 		static readonly MenuEntry[] entries_wire =
 		{
 			recordEntry,
+			stopWhenEntry,
 			new(Format("LABEL"), OpenWireLabelPopup, CanEditWire),
 			new(Format("EDIT"), EditWire, CanEditWire),
 			new(Format("TIDY"), () => Controller.TidyWires(new[] { (WireInstance)interactionContext }), CanEditWire),
@@ -323,7 +325,8 @@ namespace DLS.Graphics
 			{
 				new MenuEntry("Label & number", OpenPinEditMenu, CanEditCurrentChip),
 				new MenuEntry("Direction & bits", () => PartBitsMenu.Open(devPin), CanEditCurrentChip),
-				recordEntry
+				recordEntry,
+				stopWhenEntry
 			};
 
 			int bitIndex = devPin.GetBitAt(InputHelper.MousePosWorld);
@@ -353,7 +356,7 @@ namespace DLS.Graphics
 			int[] group = PinFolding.FindGroups(part).FirstOrDefault(g => Array.IndexOf(g, pin.Address.PinID) != -1);
 			bool isFolded = PinFolding.GetFold(part.FoldedPins, pin.Address.PinID) != null;
 
-			List<MenuEntry> entries = new() { recordEntry, new MenuEntry(Format(pin.IsMarkedUnused ? "USED" : "NOT USED"), () => pin.IsMarkedUnused = !pin.IsMarkedUnused, () => !isConnected && CanEditCurrentChip()) };
+			List<MenuEntry> entries = new() { recordEntry, stopWhenEntry, new MenuEntry(Format(pin.IsMarkedUnused ? "USED" : "NOT USED"), () => pin.IsMarkedUnused = !pin.IsMarkedUnused, () => !isConnected && CanEditCurrentChip()) };
 
 			if (group != null)
 			{
@@ -464,6 +467,25 @@ namespace DLS.Graphics
 			Project project = Project.ActiveProject;
 			if (interactionContext is WireInstance wire) RecorderPanel.AddRow(project, wire.SourcePin, wire.Name ?? wire.SourcePin.Name);
 			else if (interactionContext is PinInstance pin) RecorderPanel.AddRow(project, pin, pin.Name);
+		}
+
+		static void OpenStopWhen()
+		{
+			Project project = Project.ActiveProject;
+			if (interactionContext is WireInstance wire) StopWhenMenu.Open(project, wire.SourcePin, wire.Name ?? wire.SourcePin.Name);
+			else if (interactionContext is PinInstance pin) StopWhenMenu.Open(project, pin, pin.Name);
+		}
+
+		// A condition for stopping, in the recorder panel
+		public static void OpenStopConditionMenu(StopCondition condition)
+		{
+			interactionContext = null;
+			SetContextMenuOpen(condition.Describe());
+			activeContextMenuEntries = new[]
+			{
+				new MenuEntry(Format(condition.Enabled ? "SWITCH OFF" : "SWITCH ON"), () => condition.Enabled = !condition.Enabled, () => true),
+				new MenuEntry(Format("REMOVE"), () => StopConditions.Remove(Project.ActiveProject, condition), () => true)
+			};
 		}
 
 		// Row of the signal recorder

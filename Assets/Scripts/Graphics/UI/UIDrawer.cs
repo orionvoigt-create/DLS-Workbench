@@ -32,7 +32,8 @@ namespace DLS.Graphics
 			Update,
 			Shortcuts,
 			PartBits,
-			ClockSpeed
+			ClockSpeed,
+			StopWhen
 		}
 
 		static MenuType activeMenuOld;
@@ -72,6 +73,7 @@ namespace DLS.Graphics
 				bool inOtherMenu = !(menuToDraw is MenuType.None or MenuType.BottomBarMenuPopup);
 				PartsPanel.Draw(project, inOtherMenu);
 				RecorderPanel.Draw(project, EditArea.GetBounds(project), inOtherMenu);
+				RecorderPanel.UpdateStops(project);
 				BottomBarUI.DrawUI(project);
 				UI.StartNewLayer(); // (menus are drawn on top of the panel, including its text)
 			}
@@ -98,6 +100,7 @@ namespace DLS.Graphics
 			else if (menuToDraw == MenuType.Shortcuts) ShortcutsMenu.DrawMenu();
 			else if (menuToDraw == MenuType.PartBits) PartBitsMenu.DrawMenu();
 			else if (menuToDraw == MenuType.ClockSpeed) ClockSpeedMenu.DrawMenu();
+			else if (menuToDraw == MenuType.StopWhen) StopWhenMenu.DrawMenu();
 			else if (menuToDraw == MenuType.Update)
 			{
 				if (UpdatePopup.Draw()) SetActiveMenu(MenuType.None);
@@ -165,6 +168,7 @@ namespace DLS.Graphics
 				else if (ActiveMenu == MenuType.Shortcuts) ShortcutsMenu.OnMenuOpened();
 				else if (ActiveMenu == MenuType.PartBits) PartBitsMenu.OnMenuOpened();
 				else if (ActiveMenu == MenuType.ClockSpeed) ClockSpeedMenu.OnMenuOpened();
+				else if (ActiveMenu == MenuType.StopWhen) StopWhenMenu.OnMenuOpened();
 
 				if (InInputBlockingMenu() && Project.ActiveProject != null && Project.ActiveProject.controller != null)
 				{
