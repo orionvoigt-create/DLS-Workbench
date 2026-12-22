@@ -100,6 +100,7 @@ namespace DLS.Graphics
 
 			UI.DrawText(title, FontType.Born2bSporty, titleFontSize, UI.Centre + Vector2.up * (titleHeight + shaddowOffset), Anchor.CentreTop, shadowCol);
 			UI.DrawText(title, FontType.Born2bSporty, titleFontSize, UI.Centre + Vector2.up * titleHeight, Anchor.CentreTop, Color.white);
+			UI.DrawText("WORKBENCH", FontType.Born2bSporty, titleFontSize * 0.4f, UI.Centre + Vector2.up * (titleHeight - 11.5f), Anchor.CentreTop, shadowCol); // (the name of this mod)
 			DrawVersionInfo();
 
 			switch (activeMenuScreen)
@@ -513,7 +514,7 @@ namespace DLS.Graphics
 			UI.DrawText(versionText, theme.FontRegular, theme.FontSizeRegular, datePos, Anchor.TextCentreRight, col);
 		}
 
-		static string CreateVersionString(string status) => $"{Main.ModName} {Main.ModVersion}{status}, unofficial mod of Digital Logic Sim {Main.DLSVersion}";
+		static string CreateVersionString(string status) => $"{Main.ModName} {Main.ModVersion}{status} (mod of Digital Logic Sim {Main.DLSVersion})";
 
 		static string ResolutionToString(Vector2Int r) => $"{r.x} x {r.y}";
 

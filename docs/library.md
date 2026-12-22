@@ -6,16 +6,31 @@
 
 Open the library with **MENU > LIBRARY** or **Ctrl+L**. **Drag** a chip or a folder to move it: up, down, or into another folder. A line shows where it will go. Folders can have more folders inside them.
 
-## Several bars at the bottom
+## The parts panel
 
-![The four bars of the example chips](images/bars.png)
+![The parts panel, with the Gates tab and a folder open](images/panel.png)
 
-Everything with a **star** is on the bar at the bottom. If that gets too long, make more bars, such as one for gates and one for memory:
+Since version 1.7.0, everything that used to be on the bar at the bottom is in a panel on the left:
+
+- **MENU** at the top: the same menu as before.
+- **Search:** type part of a name to list every chip that has it. **Enter** places the first one.
+- **Tabs:** one for each bar of starred chips, and **All** for the whole library. **B** goes to the next bar.
+- **Folders** open and close right there, with the folders inside them indented.
+- **Click** a chip to place it, or **drag** it to where you want it. Point at a chip to see its pinout next to the panel.
+- **Right-click** a chip for OPEN, PINOUT and STAR.
+- Chips that can't be used right now are greyed out. Point at one to see why, for example because it contains the chip that you're editing.
+- Drag the **edge** of the panel to make it wider. **«** hides it, and **»** brings it back. **≡** is the menu while it's hidden.
+
+![Searching for chips in the parts panel](images/search.png)
+
+### More than one bar
+
+Everything with a **star** is on the bar that's shown. If that gets too long, make more bars, such as one for gates and one for memory:
 
 1. In the library, go to **STARRED** and choose **NEW BAR**.
 2. Go back to **FOLDERS**, and star what you want on it.
 
-Press **B** for the next bar, or click the name of the bar to choose one. Under **STARRED**, you can drag things to change their order.
+Under **STARRED**, you can drag things to change their order.
 
 ## Gates as logic symbols
 
@@ -24,6 +39,16 @@ Press **B** for the next bar, or click the name of the bar to choose one. Under 
 A chip can look like the symbol for AND, NAND, OR, NOR, XOR, XNOR, NOT or a buffer instead of a box. When you save it, choose **CUSTOMIZE**, and then **Shape**. The outputs go at the tip, and the size follows from the number of pins. There's no text on a symbol, but you can still see the names of its pins by moving the mouse over them.
 
 The built-in NAND is always drawn this way.
+
+**The game spots gates by itself:** when you save a new chip that does the same as one of these gates (with one output, up to 10 inputs, and nothing that it remembers), it's drawn as that symbol, and a note says so. **CUSTOMIZE > Shape** changes it back, and a chip that you've set to a box yourself stays a box. To switch this off, choose **Gate symbols: By Hand** in the preferences.
+
+![A chip made of a NAND and a NOT, drawn as an AND by itself](images/auto-symbol.png)
+
+### Gates with many inputs
+
+The example chips have AND, NAND, OR, NOR, XOR and XNOR with 3 to 10 inputs, each in its **Multi-Input** folder. They're built from the gates with two inputs: AND, OR and XOR as a tree, and NAND, NOR and XNOR as one of those with a NOT behind it. The **Gates** bar has the six folders.
+
+![All six gates with ten inputs](images/gates10.png)
 
 ## Label checker
 

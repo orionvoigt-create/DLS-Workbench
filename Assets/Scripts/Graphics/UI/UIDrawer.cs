@@ -71,6 +71,7 @@ namespace DLS.Graphics
 			{
 				PartsPanel.Draw(project, !(menuToDraw is MenuType.None or MenuType.BottomBarMenuPopup));
 				BottomBarUI.DrawUI(project);
+				UI.StartNewLayer(); // (menus are drawn on top of the panel, including its text)
 			}
 
 			if (menuToDraw == MenuType.ChipSave) ChipSaveMenu.DrawMenu();

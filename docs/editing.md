@@ -6,7 +6,7 @@ Everything here can be undone with **Ctrl+Z**. All of the keys can be changed un
 
 ![Three open chips with a tab for each](images/tabs.png)
 
-Every chip that you open from the library gets its own **tab** at the top. A dot means that it has unsaved changes.
+Every chip that you open from the library gets its own **tab** at the top. A dot means that it has unsaved changes. The tab bar is always there, so you can always see which chip you're editing, and **+ New chip** at its end starts an empty one.
 
 - **Ctrl+Tab** goes to the next one, and **Ctrl+Shift+Tab** to the one before.
 - **Ctrl+W**, the cross, or a click with the middle mouse button closes a tab. You're asked first if there's anything to save.
@@ -47,9 +47,22 @@ Select more than one part for these buttons:
 
 **Unpack** (right-click a chip) does the opposite: it replaces the chip with the parts that are inside of it, and moves everything else out of the way. The chip itself stays in your library.
 
-## Change a chip while looking inside
+## Moving around
 
-Right-click a chip and choose **View** to look inside while it's running. **Edit** at the top lets you change it there, with its real inputs still coming from outside. **Save** changes every copy of that chip, and **Back** without saving throws the changes away.
+- **Drag with the right mouse button** to move the view. A right-click without moving still opens the menu.
+- The **middle mouse button**, or **Alt** and the left button, move it too.
+- **Scrolling** zooms. With a touchpad, choose **Scrolling: Moves** in the preferences: then two fingers move the view, and a pinch or **Ctrl**+scroll zooms. Scrolling sideways always moves sideways.
+- When you drag a wire, parts or a selection box to the **edge of the screen**, the view follows.
+
+## Looking inside a chip
+
+![Holding an input of a 1-bit adder while looking inside it](images/view-held.png)
+
+Right-click a chip and choose **View** to look inside while it's running.
+
+- **Click an input's light** to hold it on, then off, and a third time to give it back to the outer chip. Held inputs have an orange ring, and only this one chip on the board gets the held value. With a wide input, a click changes one bit, and a right-click lets go of it. Leaving the chip lets go of everything.
+- **Right-click** works there too, with everything that doesn't change the chip: PINOUT, VIEW (to look deeper), and SHOW CONTENTS for a ROM.
+- **Edit** at the top lets you change the chip there, with its real inputs still coming from outside. **Save** changes every copy of that chip, and **Back** without saving throws the changes away.
 
 ## Notes and areas
 

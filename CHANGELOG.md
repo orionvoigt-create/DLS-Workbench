@@ -2,6 +2,29 @@
 
 Everything that's different from the original [Digital Logic Sim](https://github.com/SebLague/Digital-Logic-Sim) 2.1.6, newest first.
 
+## 1.7.0 (22 December 2026)
+
+### A new name
+- **DLS Workbench**: the mod has grown well beyond pinouts, so it has a name of its own. The game is now `DLS-Workbench.exe`, the download `DLS-Workbench-Windows.zip`, and the GitHub page [orionvoigt-create/DLS-Workbench](https://github.com/orionvoigt-create/DLS-Workbench) (old links still work).
+- On its first start, the game copies the projects and settings from the Pinout mod's save folder into its own. The old folder isn't changed.
+- Version 1.6.0 can still update itself: the release also has the download with the old name.
+
+### Parts panel
+- **A panel on the left takes the place of the bar at the bottom**, with the menu, a search box, a tab for each bar and one for the whole library, and folders that open in place. Drag a chip out of it, or click it. Point at a chip to see its pinout. [More about it](docs/library.md#the-parts-panel)
+- The panel can be made wider, or hidden.
+
+### Editing
+- **The tab bar is always there**, so you can see which chip you're editing, with a **+ New chip** button. Emptying a chip that has been saved shows a note that you're still editing it.
+- **Moving around:** drag with the right mouse button. With a touchpad, choose **Scrolling: Moves** in the preferences, and pinch to zoom. The view follows when you drag something to the edge of the screen. [More about it](docs/editing.md#moving-around)
+- **Looking inside a chip:** click an input's light to hold it on or off, and right-click things for PINOUT, VIEW or the contents of a ROM. [More about it](docs/editing.md#looking-inside-a-chip)
+
+### Gates
+- **A chip that does the same as a gate is drawn as its symbol** when you save it. This can be switched off in the preferences (Gate symbols: By Hand).
+- **Example chips:** AND, NAND, OR, NOR, XOR and XNOR with 3 to 10 inputs (35 new ones), in their Multi-Input folders. The Gates bar has the six folders instead of the 3-input gates.
+
+### Fixes
+- Wire labels, such as the name of a bus, no longer jump from one end of the wire to the other while you move things.
+
 ## 1.6.0 (17 December 2026)
 
 Everything here is explained in [The library and how chips look](docs/library.md).
