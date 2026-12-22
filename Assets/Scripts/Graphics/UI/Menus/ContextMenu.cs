@@ -45,6 +45,8 @@ namespace DLS.Graphics
 			new(Format("VIEW"), EnterViewMode, CanEnterViewMode),
 			openChipEntry,
 			pinoutEntry,
+			new(Format("TRUTH TABLE"), () => TruthTableMenu.Open(((SubChipInstance)interactionContext).OriginalDescription, false), () => true),
+			new(Format("EXPLAIN"), () => TruthTableMenu.Open(((SubChipInstance)interactionContext).OriginalDescription, true), () => true),
 			labelChipEntry,
 			rotateEntry,
 			mirrorEntry,

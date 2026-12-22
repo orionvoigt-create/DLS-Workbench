@@ -46,7 +46,7 @@ namespace DLS.Graphics
 
 		static readonly string[] tabNames = { "FOLDERS", "STARRED", "CHECK" };
 		static readonly string[] buttonNames_chip = { "USE", "OPEN", "STAR" };
-		static readonly string[] buttonNames_chipFile = { "OLDER SAVES", "DELETE" };
+		static readonly string[] buttonNames_chipFile = { "OLDER SAVES", "TRUTH TABLE", "DELETE" };
 		static readonly string[] buttonNames_folder = { "NEW SUBFOLDER", "RENAME" };
 		static readonly string[] buttonNames_folderStar = { "STAR", "DELETE" };
 		static readonly string[] buttonNames_bars = { "NEW BAR", "RENAME BAR", "DELETE BAR" };
@@ -831,7 +831,8 @@ namespace DLS.Graphics
 			int buttonIndex = DrawButtons(buttonNames_chip, topLeft, width, Anchor.TopLeft, true);
 
 			interactableStates[0] = chipExists && !isBuiltin && OlderSaves.Any(chipName, project.description.ProjectName) && !IsLookOnly;
-			interactableStates[1] = chipExists && !isBuiltin && !IsLookOnly;
+			interactableStates[1] = chipExists && !isBuiltin;
+			interactableStates[2] = chipExists && !isBuiltin && !IsLookOnly;
 			int fileButtonIndex = DrawButtons(buttonNames_chipFile, topLeft + Vector2.down * (ButtonHeight + DefaultButtonSpacing), width, Anchor.TopLeft, true);
 
 			if (buttonIndex == 0) // use
@@ -853,7 +854,12 @@ namespace DLS.Graphics
 				ExitLibrary();
 				OlderSavesMenu.Open(chipName);
 			}
-			else if (fileButtonIndex == 1) // delete
+			else if (fileButtonIndex == 1) // truth table
+			{
+				ExitLibrary();
+				TruthTableMenu.Open(project.chipLibrary.GetChipDescription(chipName), false, true);
+			}
+			else if (fileButtonIndex == 2) // delete
 			{
 				(string message, bool warn) = CreateDeleteChipMessage(chipName);
 				StartConfirmingDelete(message, warn ? warningColHigh : warningColMedium, Mode.ConfirmDelete);

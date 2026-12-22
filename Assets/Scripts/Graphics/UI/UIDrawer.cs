@@ -33,7 +33,8 @@ namespace DLS.Graphics
 			Shortcuts,
 			PartBits,
 			ClockSpeed,
-			StopWhen
+			StopWhen,
+			TruthTable
 		}
 
 		static MenuType activeMenuOld;
@@ -101,6 +102,7 @@ namespace DLS.Graphics
 			else if (menuToDraw == MenuType.PartBits) PartBitsMenu.DrawMenu();
 			else if (menuToDraw == MenuType.ClockSpeed) ClockSpeedMenu.DrawMenu();
 			else if (menuToDraw == MenuType.StopWhen) StopWhenMenu.DrawMenu();
+			else if (menuToDraw == MenuType.TruthTable) TruthTableMenu.DrawMenu();
 			else if (menuToDraw == MenuType.Update)
 			{
 				if (UpdatePopup.Draw()) SetActiveMenu(MenuType.None);
