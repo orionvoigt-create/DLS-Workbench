@@ -62,6 +62,72 @@ namespace DLS.Simulation
 
 			program.Step(simulationFrame, audioState);
 			UpdateAudioState();
+			AfterStep();
+		}
+
+		// ---- Things that look at every step: the signal recorder, and conditions for stopping ----
+
+		public static readonly StopConditionList StopConditions = new();
+		public static volatile bool StopRequested;
+		public static string StopReason { get; private set; }
+		public static SimPinPath StopPath { get; private set; }
+		public static int StopFrame { get; private set; }
+
+		public static void ClearStop()
+		{
+			StopRequested = false;
+			StopReason = null;
+			StopPath = null;
+		}
+
+		static void AfterStep()
+		{
+			SimWatch.Record(program, simulationFrame);
+			StopCondition[] conditions = StopConditions.Snapshot;
+			if (conditions.Length > 0) CheckStopConditions(conditions);
+		}
+
+		static void CheckStopConditions(StopCondition[] conditions)
+		{
+			foreach (StopCondition c in conditions)
+			{
+				if (!c.Enabled)
+				{
+					c.Before = null;
+					continue;
+				}
+
+				if (c.ProgramID != program.ID)
+				{
+					c.Pin = c.Path.Resolve(program.Root);
+					c.ProgramID = program.ID;
+				}
+
+				ulong now = program.GetStateSafe(c.Pin);
+				ulong? before = c.Before;
+				c.Before = now;
+				if (before == null || c.Pin == null || StopRequested) continue;
+
+				int bits = c.Pin.BitCount;
+				uint mask = PinState.GetBitMask(bits);
+				bool known = (PinState.GetTristateFlags(now) & mask) == 0;
+				bool knownBefore = (PinState.GetTristateFlags(before.Value) & mask) == 0;
+				uint value = PinState.GetBitStates(now) & mask, valueBefore = PinState.GetBitStates(before.Value) & mask;
+
+				bool hit = c.Kind switch
+				{
+					StopKind.TurnsOn => known && (value & 1) == 1 && !(knownBefore && (valueBefore & 1) == 1),
+					StopKind.TurnsOff => known && (value & 1) == 0 && knownBefore && (valueBefore & 1) == 1,
+					StopKind.Changes => now != before.Value,
+					_ => known && value == (uint)(c.Value & mask) && !(knownBefore && valueBefore == value)
+				};
+
+				if (!hit) continue;
+				StopReason = c.Describe();
+				StopPath = c.Path;
+				StopFrame = simulationFrame;
+				StopRequested = true;
+			}
 		}
 
 		// Make sure that all pins have their current state

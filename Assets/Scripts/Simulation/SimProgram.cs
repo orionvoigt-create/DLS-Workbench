@@ -243,6 +243,19 @@ namespace DLS.Simulation
 
 		int GetNode(SimPin pin, int bit) => pin.BitCount == 1 ? pin.Node : wideNodes[pin.Node + bit];
 
+		// The same, but for a pin that may not be part of this program (which counts as not driven)
+		public ulong GetStateSafe(SimPin pin)
+		{
+			if (pin == null || pin.Node < 0 || pin.parentChip.ProgramID != ID)
+			{
+				ulong state = 0;
+				PinState.SetAllDisconnected(ref state);
+				return state;
+			}
+
+			return GetState(pin);
+		}
+
 		public ulong GetState(SimPin pin)
 		{
 			if (pin.BitCount == 1) return PinState.FromTristatedValue(GetSignal(pin.Node));

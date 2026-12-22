@@ -1145,6 +1145,16 @@ namespace DLS.Game
 				if (simChip == null) continue; // Could potentially be null for a frame when switching between chips
 				Simulator.RunSimulationStep(simChip, inputPins, audioState.simAudio);
 
+				// A condition for stopping has been met: pause right here (the reason stays, for the banner)
+				if (Simulator.StopRequested)
+				{
+					Simulator.StopRequested = false;
+					description.Prefs_SimPaused = true;
+					Interlocked.Exchange(ref pendingSteps, 0);
+					Interlocked.Exchange(ref pendingClockTicks, 0);
+					continue;
+				}
+
 				if (isPaused)
 				{
 					if (pendingSteps > 0) Interlocked.Decrement(ref pendingSteps);
