@@ -342,6 +342,7 @@ namespace DLS.Game
 		public void SaveFromDescription(ChipDescription saveChipDescription, SaveMode saveMode = SaveMode.Normal, ChipCollection folder = null)
 		{
 			string nameBefore = saveMode == SaveMode.SaveAs ? null : ViewedChip.LastSavedDescription?.Name;
+			DrawAsGateIfItIsOne(saveChipDescription, saveMode == SaveMode.SaveAs ? null : ViewedChip.LastSavedDescription);
 
 			// If this chip hasn't been saved before, it can't have been used anyway so no need to update anything
 			// (same thing if saving a new version of it)
@@ -1258,6 +1259,22 @@ namespace DLS.Game
 			}
 
 			if (autoSave && modified) SaveCurrentProjectDescription();
+		}
+
+		// A chip that does the same as a logic gate is drawn as that gate's symbol, unless the player has chosen otherwise:
+		// that's the case if an earlier version of it already was a gate (or a symbol), and it's a box now.
+		void DrawAsGateIfItIsOne(ChipDescription chip, ChipDescription earlierVersion)
+		{
+			if (chip.Shape != ChipShape.Box || description.Prefs_NoAutoGateShapes) return;
+			if (earlierVersion != null && (earlierVersion.Shape != ChipShape.Box || GateRecognizer.Recognize(earlierVersion, chipLibrary) != ChipShape.Box)) return;
+
+			ChipShape shape = GateRecognizer.Recognize(chip, chipLibrary);
+			if (shape == ChipShape.Box) return;
+
+			chip.Shape = shape;
+			chip.Size = PinLayoutHelper.CalculateMinChipSize(chip);
+			string name = GateRecognizer.GetName(shape);
+			Toast.Show($"Drawn as {(name.StartsWith("A") || name.StartsWith("O") || name.StartsWith("X") ? "an" : "a")} {name} symbol. CUSTOMIZE: Shape changes it.");
 		}
 
 		// Take a chip/collection that won't exist any more off all bars

@@ -115,6 +115,8 @@ namespace DLS.Graphics
 		static readonly UIHandle ID_SameEveryRun = new("PREFS_SameEveryRun");
 		static readonly UIHandle ID_ClockSpeedInput = new("PREFS_ClockSpeed");
 		static readonly UIHandle ID_Scrolling = new("PREFS_Scrolling");
+		static readonly UIHandle ID_GateSymbols = new("PREFS_GateSymbols");
+		static readonly string[] GateSymbolOptions = { "Automatic", "By Hand" };
 		static readonly string[] ScrollingOptions = { "Zooms", "Moves" };
 		static bool originalScrollMovesView;
 
@@ -158,6 +160,7 @@ namespace DLS.Graphics
 				int snappingMode = DrawNextWheel("Snap to grid", SnappingOptions, ID_Snapping);
 				int straightWireMode = DrawNextWheel("Straight wires", StraightWireOptions, ID_StraightWires);
 				bool scrollMovesView = DrawNextWheel("Scrolling", ScrollingOptions, ID_Scrolling) == 1;
+				bool noAutoGateShapes = DrawNextWheel("Gate symbols", GateSymbolOptions, ID_GateSymbols) == 1;
 
 				DrawHeader("SIMULATION:");
 				bool pauseSim = MenuHelper.LabeledOptionsWheel(simStatusLabel, labelCol, labelPosCurr, entrySize, ID_SimStatus, SimulationStatusOptions, settingFieldSize.x, true) == 1;
@@ -197,6 +200,7 @@ namespace DLS.Graphics
 				project.description.Prefs_SimSameEveryRun = sameEveryRun;
 				project.description.Prefs_SimStepsPerClockTick = clockSpeed;
 				project.description.Prefs_SimPaused = pauseSim;
+				project.description.Prefs_NoAutoGateShapes = noAutoGateShapes;
 				Main.ActiveAppSettings.ScrollMovesView = scrollMovesView; // (belongs to the game rather than the project)
 
 				// Cancel / Confirm
@@ -279,6 +283,7 @@ namespace DLS.Graphics
 			UI.GetWheelSelectorState(ID_UnwiredInputs).index = projDesc.Prefs_SimUnwiredIsZero ? 1 : 0;
 			UI.GetWheelSelectorState(ID_SameEveryRun).index = projDesc.Prefs_SimSameEveryRun ? 1 : 0;
 			UI.GetWheelSelectorState(ID_Scrolling).index = Main.ActiveAppSettings.ScrollMovesView ? 1 : 0;
+			UI.GetWheelSelectorState(ID_GateSymbols).index = projDesc.Prefs_NoAutoGateShapes ? 1 : 0;
 			// -- Input fields
 			UI.GetInputFieldState(ID_ClockSpeedInput).SetText(projDesc.Prefs_SimStepsPerClockTick + "", false);
 		}

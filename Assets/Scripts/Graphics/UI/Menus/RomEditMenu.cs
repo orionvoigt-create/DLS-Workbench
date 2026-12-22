@@ -104,11 +104,25 @@ namespace DLS.Graphics
 				DataDisplayMode modeNew = (DataDisplayMode)UI.WheelSelector(ID_DataDisplayMode, DataDisplayOptions, wheelTopLeft, new Vector2(sidePanelSize.x, DrawSettings.SelectorWheelHeight), MenuHelper.Theme.OptionsWheel, Anchor.TopLeft);
 				Vector2 buttonTopleft = new(sidePanelTopLeft.x, UI.PrevBounds.Bottom - buttonSpacing);
 
-				int copyPasteButtonIndex = MenuHelper.DrawButtonPair("COPY ALL", "PASTE ALL", buttonTopleft, sidePanelSize.x, false);
-				buttonTopleft = UI.PrevBounds.BottomLeft + Vector2.down * buttonSpacing;
-				bool clearAll = UI.Button("CLEAR ALL", MenuHelper.Theme.ButtonTheme, buttonTopleft, new Vector2(sidePanelSize.x, 0), true, false, true, Anchor.TopLeft);
-				buttonTopleft = UI.PrevBounds.BottomLeft + Vector2.down * (buttonSpacing * 2f);
-				MenuHelper.CancelConfirmResult result = MenuHelper.DrawCancelConfirmButtons(buttonTopleft, sidePanelSize.x, false, false);
+				int copyPasteButtonIndex;
+				bool clearAll = false;
+				MenuHelper.CancelConfirmResult result;
+
+				if (IsReadOnly)
+				{
+					// (only looking: the contents can be copied, and that's it)
+					copyPasteButtonIndex = UI.Button("COPY ALL", MenuHelper.Theme.ButtonTheme, buttonTopleft, new Vector2(sidePanelSize.x, 0), true, false, true, Anchor.TopLeft) ? 0 : -1;
+					buttonTopleft = UI.PrevBounds.BottomLeft + Vector2.down * (buttonSpacing * 2f);
+					result = UI.Button("CLOSE", MenuHelper.Theme.ButtonTheme, buttonTopleft, new Vector2(sidePanelSize.x, 0), true, false, true, Anchor.TopLeft) ? MenuHelper.CancelConfirmResult.Cancel : MenuHelper.CancelConfirmResult.None;
+				}
+				else
+				{
+					copyPasteButtonIndex = MenuHelper.DrawButtonPair("COPY ALL", "PASTE ALL", buttonTopleft, sidePanelSize.x, false);
+					buttonTopleft = UI.PrevBounds.BottomLeft + Vector2.down * buttonSpacing;
+					clearAll = UI.Button("CLEAR ALL", MenuHelper.Theme.ButtonTheme, buttonTopleft, new Vector2(sidePanelSize.x, 0), true, false, true, Anchor.TopLeft);
+					buttonTopleft = UI.PrevBounds.BottomLeft + Vector2.down * (buttonSpacing * 2f);
+					result = MenuHelper.DrawCancelConfirmButtons(buttonTopleft, sidePanelSize.x, false, false);
+				}
 
 				MenuHelper.DrawReservedMenuPanel(sidePanelID, UI.GetCurrentBoundsScope());
 

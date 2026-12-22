@@ -42,6 +42,10 @@ namespace DLS.Description
 		[JsonProperty(DefaultValueHandling = DefaultValueHandling.Ignore)]
 		public bool Prefs_PartsPanelHidden;
 
+		// Chips that do the same as a logic gate aren't drawn as its symbol by themselves
+		[JsonProperty(DefaultValueHandling = DefaultValueHandling.Ignore)]
+		public bool Prefs_NoAutoGateShapes;
+
 		[JsonProperty(DefaultValueHandling = DefaultValueHandling.Ignore)]
 		public bool Prefs_HideMinimap;
 
