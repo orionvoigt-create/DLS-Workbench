@@ -18,6 +18,12 @@ namespace DLS.Graphics
 		static ChipNets lastNets;
 		static int lastNamesHash;
 
+		// Where each label was the last time, as a fraction of the length of its wire. While things are being moved, a label stays as close to that as it can
+		// (so it goes along with its wire), instead of jumping to the middle of whichever piece of the wire happens to be the longest (which may change from one frame to the next).
+		static Dictionary<WireInstance, float> positionsBefore = new();
+		static Dictionary<WireInstance, float> positionsNow = new();
+		const float KeepWhileLengthT = 0.5f; // (the piece of wire that it's on, compared with the longest one)
+
 		public static void Update(DevChipInstance chip, bool wiresHaveMoved)
 		{
 			int namesHash = 0;
@@ -27,6 +33,8 @@ namespace DLS.Graphics
 			lastNets = chip.Nets;
 			lastNamesHash = namesHash;
 			All.Clear();
+			(positionsBefore, positionsNow) = (positionsNow, positionsBefore);
+			positionsNow.Clear();
 
 			foreach (ChipNets.Net net in chip.Nets.All)
 			{
@@ -42,7 +50,13 @@ namespace DLS.Graphics
 				}
 
 				// All of these wires carry the same value, so just show it once (on the longest one, unless it's already shown next to a name)
-				if (hasValue && !isAnyNamed) All.Add(CreateLabel(net.Wires.OrderByDescending(w => GetLongestSegment(w).length).First(), true));
+				if (hasValue && !isAnyNamed)
+				{
+					WireInstance longest = net.Wires.OrderByDescending(w => GetLongestSegment(w).length).First();
+					WireInstance before = net.Wires.FirstOrDefault(w => positionsBefore.ContainsKey(w));
+					bool keep = before != null && GetLongestSegment(before).length >= GetLongestSegment(longest).length * KeepWhileLengthT;
+					All.Add(CreateLabel(keep ? before : longest, true));
+				}
 			}
 		}
 
@@ -62,6 +76,78 @@ namespace DLS.Graphics
 		}
 
 		static Label CreateLabel(WireInstance wire, bool hasValue)
+		{
+			Label label = CreateNearPositionBefore(wire, hasValue) ?? CreateOnLongestSegment(wire, hasValue);
+			positionsNow[wire] = GetFractionOfLength(wire, label.Position);
+			return label;
+		}
+
+		// The place on the wire that's closest to where the label was, where it still fits on a straight piece (null if there's none)
+		static Label? CreateNearPositionBefore(WireInstance wire, bool hasValue)
+		{
+			if (!positionsBefore.TryGetValue(wire, out float fraction)) return null;
+
+			float half = GetLabelLength(wire, hasValue) / 2 + 0.1f;
+			float minLength = GetLongestSegment(wire).length * KeepWhileLengthT;
+			float target = fraction * GetTotalLength(wire);
+			Label? best = null;
+			float bestDst = float.MaxValue;
+			float distanceAtStart = 0;
+
+			for (int i = 0; i < wire.WirePointCount - 1; i++)
+			{
+				Vector2 start = wire.GetWirePoint(i);
+				Vector2 end = wire.GetWirePoint(i + 1);
+				float length = (end - start).magnitude;
+				float distanceAtEnd = distanceAtStart + length;
+
+				if (length >= half * 2 && length >= minLength)
+				{
+					float along = Mathf.Clamp(target - distanceAtStart, half, length - half);
+					float dst = Mathf.Abs(distanceAtStart + along - target);
+
+					if (dst < bestDst)
+					{
+						Vector2 dir = (end - start) / length;
+						bestDst = dst;
+						best = new Label(wire, start + dir * along, Mathf.Abs(dir.y) > Mathf.Abs(dir.x) * 2, hasValue);
+					}
+				}
+
+				distanceAtStart = distanceAtEnd;
+			}
+
+			return best;
+		}
+
+		static float GetTotalLength(WireInstance wire)
+		{
+			float total = 0;
+			for (int i = 0; i < wire.WirePointCount - 1; i++) total += (wire.GetWirePoint(i + 1) - wire.GetWirePoint(i)).magnitude;
+			return total;
+		}
+
+		// How far along the wire a point is (which has to be on the wire), from 0 at its start to 1 at its end
+		static float GetFractionOfLength(WireInstance wire, Vector2 point)
+		{
+			float total = GetTotalLength(wire), distance = 0, bestDst = float.MaxValue, result = 0.5f;
+			if (total <= 0) return result;
+
+			for (int i = 0; i < wire.WirePointCount - 1; i++)
+			{
+				Vector2 start = wire.GetWirePoint(i);
+				Vector2 end = wire.GetWirePoint(i + 1);
+				float length = (end - start).magnitude;
+				float along = length > 0 ? Mathf.Clamp(Vector2.Dot(point - start, (end - start) / length), 0, length) : 0;
+				float dst = ((length > 0 ? start + (end - start) / length * along : start) - point).magnitude;
+				if (dst < bestDst) (bestDst, result) = (dst, (distance + along) / total);
+				distance += length;
+			}
+
+			return result;
+		}
+
+		static Label CreateOnLongestSegment(WireInstance wire, bool hasValue)
 		{
 			(Vector2 start, Vector2 end, float _) = GetLongestSegment(wire);
 			Vector2 delta = end - start;
