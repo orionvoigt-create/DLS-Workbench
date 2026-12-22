@@ -398,6 +398,7 @@ namespace DLS.Game
 			UpdateOpenChips(nameBefore, saveChipDescription.Name);
 			UpdateViewedChipsString();
 			UpdateUnsavedWork(false);
+			SelfTest.RetestAll(chipLibrary); // (chips with answers may be affected by this one)
 		}
 
 		// A chip has been saved as a new one while the player was looking inside of it, so use the new one at that place
@@ -465,6 +466,7 @@ namespace DLS.Game
 			SetStarred(chip.Name, true, false, false);
 			UpdateAndSaveProjectDescription();
 			SearchPopup.AddRecentChip(chip.Name);
+			SelfTest.RetestAll(chipLibrary);
 		}
 
 		// Change the name of a pin on a chip that has already been saved, and update everything that is currently displaying it.

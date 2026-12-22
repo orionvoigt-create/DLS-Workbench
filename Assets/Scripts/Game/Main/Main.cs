@@ -123,6 +123,7 @@ namespace DLS.Game
 			framesSinceProjectOpened = 0;
 			ActiveProject.audioState = audioState; // (must be set before starting, since it's used by the simulation thread)
 			ActiveProject.StartSimulation();
+			SelfTest.RetestAll(ActiveProject.chipLibrary); // (in the background)
 			UIDrawer.SetActiveMenu(UIDrawer.MenuType.None);
 			ActiveProject.OfferUnsavedWork();
 		}

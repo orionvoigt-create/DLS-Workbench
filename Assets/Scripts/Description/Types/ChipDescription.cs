@@ -42,6 +42,10 @@ namespace DLS.Description
 		[JsonProperty(NullValueHandling = NullValueHandling.Ignore)]
 		public string Notes;
 
+		// What the chip is supposed to do (null if the player hasn't saved any answers, see SelfTest)
+		[JsonProperty(NullValueHandling = NullValueHandling.Ignore)]
+		public SelfTestDescription SelfTest;
+
 		// ---- Convenience Functions ----
 		public bool HasDisplay() => Displays != null && Displays.Length > 0;
 		public bool NameMatch(string otherName) => NameMatch(Name, otherName);

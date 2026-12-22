@@ -323,7 +323,9 @@ namespace DLS.Graphics
 		{
 			bool isFolder = row.ChipIndex == -1;
 			string label = isFolder ? row.Folder.GetDisplayString(CollectionHelper.GetChildren(folders, row.Folder).Count > 0, row.IsOpen) : row.Folder.Chips[row.ChipIndex];
-			return DrawRow(row, label, isFolder ? FolderTheme(selected) : ChipTheme(selected), true, topLeft, width, isScrolling);
+			bool clicked = DrawRow(row, label, isFolder ? FolderTheme(selected) : ChipTheme(selected), true, topLeft, width, isScrolling);
+			if (!isFolder) DrawSelfTestMark(UI.PrevBounds, label, selected);
+			return clicked;
 		}
 
 		static bool DrawRow(Row row, string label, ButtonTheme theme, bool enabled, Vector2 topLeft, float width, bool isScrolling)
@@ -439,6 +441,7 @@ namespace DLS.Graphics
 			}
 
 			Bounds2D rowBounds = UI.PrevBounds;
+			if (!item.IsCollection) DrawSelfTestMark(rowBounds, item.Name, selected);
 			if (isLayoutPass || !dragger.IsMouseOverRow(rowBounds, RowSpacing, index == starredList.Count - 1, out float distanceBelowCentre, out _)) return;
 
 			bool isBelow = distanceBelowCentre > 0;
@@ -525,7 +528,7 @@ namespace DLS.Graphics
 
 				// Buttons are placed at the bottom, and the pinout gets all the space that's left over
 				const float notesHeight = 6.6f;
-				float controlsHeight = ButtonHeight * 2 + DefaultButtonSpacing;
+				float controlsHeight = ButtonHeight * 2 + DefaultButtonSpacing + (isBuiltin ? 0 : ButtonHeight + DefaultButtonSpacing);
 				bool canLabel = CanLabel(chip);
 				float notesSectionHeight = canLabel ? notesHeight + ButtonHeight + SectionSpacing * 2 : 0;
 				Bounds2D pinoutBounds = new(content.Min + Vector2.up * (controlsHeight + SectionSpacing * 1.5f + notesSectionHeight), new Vector2(content.Right, topLeft.y));
@@ -540,6 +543,95 @@ namespace DLS.Graphics
 
 			Vector2 buttonsTopLeft = content.BottomLeft + Vector2.up * (ButtonHeight * 2 + DefaultButtonSpacing);
 			DrawChipButtons(chipName, isBuiltin, chip != null, buttonsTopLeft, content.Width);
+			if (!isBuiltin && chip != null) DrawSelfTestStrip(chip, buttonsTopLeft + Vector2.up * (ButtonHeight + DefaultButtonSpacing), content.Width);
+		}
+
+		// ---- Self-test ----
+
+		// What the chip's saved answers say, and a button for saving new ones
+		static void DrawSelfTestStrip(ChipDescription chip, Vector2 topLeft, float width)
+		{
+			const float buttonWidth = 17;
+			UI.DrawPanel(topLeft, new Vector2(width - buttonWidth - DefaultButtonSpacing, ButtonHeight), sectionBackgroundCol, Anchor.TopLeft);
+
+			SelfTest.State state = chip.SelfTest == null ? SelfTest.State.Unknown : SelfTest.Status(chip.Name);
+			(string text, Color col) = state switch
+			{
+				SelfTest.State.Passed => ("Self-test: answers still match", titleTextCol),
+				SelfTest.State.Failed => ("Self-test: " + SelfTest.Difference(chip.Name), warningColHigh),
+				SelfTest.State.Running => ("Self-test: checking...", dimTextCol),
+				_ => chip.SelfTest == null ? ("No answers saved: they'd be checked after every save.", dimTextCol) : ("Self-test: not checked yet", dimTextCol)
+			};
+
+			Vector2 textPos = topLeft + new Vector2(1, -ButtonHeight / 2);
+			if (state is SelfTest.State.Passed or SelfTest.State.Failed)
+			{
+				DrawSelfTestSymbol(textPos + Vector2.right * 0.7f, state, 0.6f);
+				textPos.x += 2;
+			}
+
+			// Long text (such as what's different) goes on two smaller lines, and is cut short if even that isn't enough
+			float textWidth = width - buttonWidth - DefaultButtonSpacing - 1.5f - (textPos.x - topLeft.x);
+			float fontSize = ActiveUITheme.FontSizeRegular;
+			if (TextWidth(text, fontSize) <= textWidth) UI.DrawText(text, ActiveUITheme.FontRegular, fontSize, textPos, Anchor.TextCentreLeft, col);
+			else
+			{
+				fontSize = ButtonHeight * 0.36f;
+				string[] lines = SplitInTwo(text, fontSize, textWidth);
+				float lineGap = lines[1].Length == 0 ? 0 : fontSize * 1.15f;
+				UI.DrawText(lines[0], ActiveUITheme.FontRegular, fontSize, textPos + Vector2.up * lineGap / 2, Anchor.TextCentreLeft, col);
+				UI.DrawText(lines[1], ActiveUITheme.FontRegular, fontSize, textPos + Vector2.down * lineGap / 2, Anchor.TextCentreLeft, col);
+			}
+
+			ButtonTheme theme = ActiveUITheme.ButtonTheme;
+			if (UI.Button("SAVE ANSWERS", theme, topLeft + Vector2.right * width, new Vector2(buttonWidth, ButtonHeight), !IsLookOnly, false, false, Anchor.TopRight))
+			{
+				string message = SelfTest.SaveAnswers(project, chip.Name);
+				Toast.Show(message);
+			}
+		}
+
+		static float TextWidth(string text, float fontSize) => UI.CalculateTextSize(text, fontSize, ActiveUITheme.FontRegular).x;
+
+		// Fill the first line with as many words as fit, then the second (ending in "..." if the rest doesn't fit)
+		static string[] SplitInTwo(string text, float fontSize, float width)
+		{
+			string[] words = text.Split(' ');
+			int first = 0;
+			while (first < words.Length && TextWidth(string.Join(" ", words, 0, first + 1), fontSize) <= width) first++;
+			first = Mathf.Max(first, 1);
+			string second = string.Join(" ", words, first, words.Length - first);
+			if (TextWidth(second, fontSize) > width)
+			{
+				while (second.Length > 0 && TextWidth(second + "...", fontSize) > width) second = second[..^1];
+				second = second.TrimEnd(' ', ',') + "...";
+			}
+
+			return new[] { string.Join(" ", words, 0, first), second };
+		}
+
+		// A tick (if the chip's answers still match) or a warning sign (if not) at the end of a row in the list
+		static void DrawSelfTestMark(Bounds2D rowBounds, string chipName, bool selected)
+		{
+			SelfTest.State state = SelfTest.Status(chipName);
+			if (state is SelfTest.State.Unknown or SelfTest.State.Running) return;
+			DrawSelfTestSymbol(new Vector2(rowBounds.Right - 1.2f, rowBounds.Centre.y), state, Mathf.Min(0.5f, rowBounds.Height * 0.3f), selected);
+		}
+
+		static void DrawSelfTestSymbol(Vector2 centre, SelfTest.State state, float size, bool onSelected = false)
+		{
+			if (state == SelfTest.State.Passed)
+			{
+				Color col = onSelected ? Color.black : titleTextCol;
+				Vector2 a = centre + new Vector2(-size, 0), b = centre + new Vector2(-size * 0.3f, -size * 0.7f), c = centre + new Vector2(size, size * 0.8f);
+				UI.DrawLine(a, b, size * 0.35f, col);
+				UI.DrawLine(b, c, size * 0.35f, col);
+			}
+			else if (state == SelfTest.State.Failed)
+			{
+				UI.DrawCircle(centre, size * 1.15f, warningColHigh);
+				UI.DrawText("!", ActiveUITheme.FontBold, size * 2.4f, centre, Anchor.TextCentre, Color.black);
+			}
 		}
 
 		static void DrawPinout(Bounds2D bounds)
