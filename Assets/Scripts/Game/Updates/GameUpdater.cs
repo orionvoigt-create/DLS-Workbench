@@ -27,12 +27,12 @@ namespace DLS.Game
 			Failed
 		}
 
-		const string DownloadFileName = "Digital-Logic-Sim-Pinout-Windows.zip";
+		const string DownloadFileName = "DLS-Workbench-Windows.zip";
 		const int CheckTimeoutMs = 15 * 1000;
 		const int DownloadStallTimeoutMs = 30 * 1000;
 
-		static string latestReleaseUrl = "https://api.github.com/repos/orionvoigt-create/Digital-Logic-Sim-Pinout/releases/latest";
-		static string repositoryUrl = "https://github.com/orionvoigt-create/Digital-Logic-Sim-Pinout/";
+		static string latestReleaseUrl = "https://api.github.com/repos/orionvoigt-create/DLS-Workbench/releases/latest";
+		static string repositoryUrl = "https://github.com/orionvoigt-create/DLS-Workbench/";
 
 		// ---- State (partly written to by background tasks) ----
 		static volatile Stage stage;
@@ -59,10 +59,11 @@ namespace DLS.Game
 
 		static string GameFolder => Path.GetDirectoryName(Path.GetFullPath(Application.dataPath));
 
-		// (this can't be in the same place as the saves, since Windows doesn't allow programs that are started from there to write to any other folders)
+		// (this can't be in the same place as the saves, since Windows doesn't allow programs that are started from there to write to any other folders).
+		// It keeps the name from when this mod was called the Pinout mod, since that's where an update from version 1.6.0 puts the result.
 		static string UpdateFolder => Path.Combine(GameFolder, "Pinout-Update");
 		static string ExtractFolder => Path.Combine(UpdateFolder, "New version");
-		public static string NewVersionFolder => Path.Combine(ExtractFolder, "Digital-Logic-Sim-Pinout");
+		public static string NewVersionFolder => Path.Combine(ExtractFolder, "DLS-Workbench");
 
 		public static void OnGameStarted()
 		{
@@ -189,7 +190,7 @@ namespace DLS.Game
 		static HttpClient CreateClient()
 		{
 			HttpClient client = new() { Timeout = Timeout.InfiniteTimeSpan };
-			client.DefaultRequestHeaders.Add("User-Agent", "Digital-Logic-Sim-Pinout"); // (required by GitHub)
+			client.DefaultRequestHeaders.Add("User-Agent", "DLS-Workbench"); // (required by GitHub)
 			return client;
 		}
 

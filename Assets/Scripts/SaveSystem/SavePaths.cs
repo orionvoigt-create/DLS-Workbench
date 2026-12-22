@@ -23,10 +23,13 @@ namespace DLS.SaveSystem
 
 		public static void EnsureDirectoryExists(string directoryPath) => Directory.CreateDirectory(directoryPath);
 
-		// The first time this version is run, copy over the projects from the original game. The originals are only read from, never modified.
+		// The first time this version is run, copy over the projects from the old save folder of this mod (see SaveFolderMigration), or else from the original game.
+		// The originals are only read from, never modified.
 		public static void ImportProjectsFromOriginalGame()
 		{
-			if (AllData != dataPath_Build || Directory.Exists(ProjectsPath) || !Directory.Exists(ProjectsPath_OriginalGame)) return;
+			if (AllData != dataPath_Build || Directory.Exists(ProjectsPath)) return;
+			if (SaveFolderMigration.CopyOldSavesIfNeeded(AllData, Path.Combine(dataPath_Build, "..", SaveFolderMigration.OldFolderName))) return;
+			if (!Directory.Exists(ProjectsPath_OriginalGame)) return;
 
 			try
 			{

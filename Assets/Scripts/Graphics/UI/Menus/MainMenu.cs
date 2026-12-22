@@ -513,7 +513,7 @@ namespace DLS.Graphics
 			UI.DrawText(versionText, theme.FontRegular, theme.FontSizeRegular, datePos, Anchor.TextCentreRight, col);
 		}
 
-		static string CreateVersionString(string status) => $"Unofficial Pinout mod {Main.ModVersion}{status} (based on version {Main.DLSVersion})";
+		static string CreateVersionString(string status) => $"{Main.ModName} {Main.ModVersion}{status}, unofficial mod of Digital Logic Sim {Main.DLSVersion}";
 
 		static string ResolutionToString(Vector2Int r) => $"{r.x} x {r.y}";
 

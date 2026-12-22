@@ -21,8 +21,12 @@ namespace DLS.Game
 			Failed
 		}
 
-		const string ExeName = "Digital-Logic-Sim-Pinout.exe";
-		const string DataFolderName = "Digital-Logic-Sim-Pinout_Data";
+		// Until version 1.6.0, the game was called Digital-Logic-Sim-Pinout. A game that has been updated from that version may still have the old names.
+		static readonly string[] gameNames = { "DLS-Workbench", "Digital-Logic-Sim-Pinout" };
+
+		// Name of the game's program in the given folder (null if there isn't one)
+		static string GetGameName(string folder) => gameNames.FirstOrDefault(name => File.Exists(Path.Combine(folder, name + ".exe")) && Directory.Exists(Path.Combine(folder, name + "_Data")));
+		static string GetExePath(string folder) => Path.Combine(folder, (GetGameName(folder) ?? gameNames[0]) + ".exe");
 		const string InstallArgument = "-installUpdate";
 		const string StartedFileName = "started.txt";
 		const string ResultFileName = "result.txt";
@@ -42,7 +46,7 @@ namespace DLS.Game
 
 		public static bool IsGameFolder(string folder)
 		{
-			return File.Exists(Path.Combine(folder, ExeName)) && File.Exists(Path.Combine(folder, "UnityPlayer.dll")) && Directory.Exists(Path.Combine(folder, DataFolderName));
+			return GetGameName(folder) != null && File.Exists(Path.Combine(folder, "UnityPlayer.dll"));
 		}
 
 		public static bool CanReplaceGameFiles(string gameFolder)
@@ -70,7 +74,7 @@ namespace DLS.Game
 
 			installer = Process.Start(new ProcessStartInfo
 			{
-				FileName = Path.Combine(newFolder, ExeName),
+				FileName = GetExePath(newFolder),
 				Arguments = $"-batchmode -nographics -logFile \"{logPath}\" {InstallArgument} \"{gameFolder}\" \"{updateFolder}\" {processID}",
 				WorkingDirectory = newFolder,
 				UseShellExecute = false
@@ -121,7 +125,7 @@ namespace DLS.Game
 
 			// Start the game again (this is still the old version if something went wrong).
 			// Using the shell means that it doesn't inherit our open files, so that it's able to delete the log.
-			Process.Start(new ProcessStartInfo { FileName = Path.Combine(gameFolder, ExeName), WorkingDirectory = gameFolder, UseShellExecute = true });
+			Process.Start(new ProcessStartInfo { FileName = GetExePath(gameFolder), WorkingDirectory = gameFolder, UseShellExecute = true });
 			SingleInstance.CloseImmediately();
 		}
 
@@ -147,6 +151,7 @@ namespace DLS.Game
 			if (!IsGameFolder(newFolder) || !IsGameFolder(gameFolder)) throw new InvalidOperationException("The folder of the game wasn't found.");
 
 			string[] names = Directory.GetFileSystemEntries(newFolder).Select(Path.GetFileName).ToArray();
+			string oldGameName = GetGameName(gameFolder), newGameName = GetGameName(newFolder);
 			List<string> movedAway = new();
 			List<string> putInPlace = new();
 
@@ -182,6 +187,14 @@ namespace DLS.Game
 			}
 
 			foreach (string name in names) TryDelete(GetPath(name + OldSuffix));
+
+			// A game that still had the old names now has the new ones as well, so the old ones aren't needed anymore
+			if (oldGameName != newGameName)
+			{
+				TryDelete(GetPath(oldGameName + ".exe"));
+				TryDelete(GetPath(oldGameName + "_Data"));
+			}
+
 			return;
 
 			string GetPath(string name) => Path.Combine(gameFolder, name);

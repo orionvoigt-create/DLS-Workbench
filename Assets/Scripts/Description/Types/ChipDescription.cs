@@ -13,7 +13,7 @@ namespace DLS.Description
 		// ---- Data ----
 		public string DLSVersion;
 
-		// Version of the Pinout mod that this chip was last saved with (null if it hasn't been saved since version 1.2.0)
+		// Version of DLS Workbench (or the Pinout mod, as it was called before 1.7.0) that this chip was last saved with (null if it hasn't been saved since version 1.2.0)
 		[JsonProperty(NullValueHandling = NullValueHandling.Ignore)]
 		public string ModVersion;
 
