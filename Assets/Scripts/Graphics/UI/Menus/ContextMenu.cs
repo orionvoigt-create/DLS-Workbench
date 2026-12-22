@@ -120,6 +120,8 @@ namespace DLS.Graphics
 		static readonly MenuEntry recordEntry = new(Format("RECORD"), Record, () => true);
 		static readonly MenuEntry stopWhenEntry = new(Format("STOP WHEN"), OpenStopWhen, () => true);
 		static readonly MenuEntry probeEntry = new(Format("PROBE"), CreateProbe, CanEditCurrentChip);
+		static readonly MenuEntry traceEntry = new(Format("TRACE"), () => StartTrace(false), () => true);
+		static readonly MenuEntry traceBackEntry = new(Format("TRACE BACK"), () => StartTrace(true), () => true);
 
 		static readonly MenuEntry[] entries_probe =
 		{
@@ -134,6 +136,8 @@ namespace DLS.Graphics
 			recordEntry,
 			stopWhenEntry,
 			probeEntry,
+			traceEntry,
+			traceBackEntry,
 			new(Format("LABEL"), OpenWireLabelPopup, CanEditWire),
 			new(Format("EDIT"), EditWire, CanEditWire),
 			new(Format("TIDY"), () => Controller.TidyWires(new[] { (WireInstance)interactionContext }), CanEditWire),
@@ -338,7 +342,9 @@ namespace DLS.Graphics
 				new MenuEntry("Direction & bits", () => PartBitsMenu.Open(devPin), CanEditCurrentChip),
 				recordEntry,
 				stopWhenEntry,
-				probeEntry
+				probeEntry,
+				traceEntry,
+				traceBackEntry
 			};
 
 			int bitIndex = devPin.GetBitAt(InputHelper.MousePosWorld);
@@ -368,7 +374,7 @@ namespace DLS.Graphics
 			int[] group = PinFolding.FindGroups(part).FirstOrDefault(g => Array.IndexOf(g, pin.Address.PinID) != -1);
 			bool isFolded = PinFolding.GetFold(part.FoldedPins, pin.Address.PinID) != null;
 
-			List<MenuEntry> entries = new() { recordEntry, stopWhenEntry, probeEntry, new MenuEntry(Format(pin.IsMarkedUnused ? "USED" : "NOT USED"), () => pin.IsMarkedUnused = !pin.IsMarkedUnused, () => !isConnected && CanEditCurrentChip()) };
+			List<MenuEntry> entries = new() { recordEntry, stopWhenEntry, probeEntry, traceEntry, traceBackEntry, new MenuEntry(Format(pin.IsMarkedUnused ? "USED" : "NOT USED"), () => pin.IsMarkedUnused = !pin.IsMarkedUnused, () => !isConnected && CanEditCurrentChip()) };
 
 			if (group != null)
 			{
@@ -479,6 +485,12 @@ namespace DLS.Graphics
 			Project project = Project.ActiveProject;
 			if (interactionContext is WireInstance wire) RecorderPanel.AddRow(project, wire.SourcePin, wire.Name ?? wire.SourcePin.Name);
 			else if (interactionContext is PinInstance pin) RecorderPanel.AddRow(project, pin, pin.Name);
+		}
+
+		static void StartTrace(bool backwards)
+		{
+			if (interactionContext is WireInstance wire) TraceHighlight.Start(wire, backwards);
+			else if (interactionContext is PinInstance pin) TraceHighlight.Start(pin, backwards);
 		}
 
 		static void CreateProbe()

@@ -57,6 +57,7 @@ namespace DLS.Graphics
 			controller = Project.ActiveProject.controller;
 			playerControlsInputs = !Project.ActiveProject.IsLookingInside;
 
+			TraceHighlight.Update(Project.ActiveProject);
 			NoteDrawer.DrawNotes(controller);
 			DrawWires();
 			DrawWireEditPoints(controller.wireToEdit);
@@ -72,6 +73,7 @@ namespace DLS.Graphics
 			DrawMoveableElements(true);
 
 			if (!controller.IsMovingSelection) DrawAllPinNamesAndChipLabels();
+			TraceHighlight.DrawDimmedParts(controller.ActiveDevChip);
 
 			if (InteractionState.PinUnderMouse != null && controller.HasControl && !controller.IsMovingSelection && !controller.IsCreatingSelectionBox)
 			{
@@ -123,6 +125,7 @@ namespace DLS.Graphics
 					DrawGapsAroundWire(wire);
 				}
 
+				TraceHighlight.DrawGlowUnder(wire);
 				DrawWire(wire);
 				wireHops = null;
 			}
@@ -1359,7 +1362,7 @@ namespace DLS.Graphics
 
 
 			// Draw
-			Color col = wire.GetColour(0);
+			Color col = TraceHighlight.Dim(wire, wire.GetColour(0));
 			float interactSqrDst = wireHops == null
 				? WireDrawer.DrawWireStraight(wire.BitWires[0].Points, thickness, col, mousePos)
 				: WireDrawer.DrawWireWithHops(wire.BitWires[0].Points, wireHops, thickness, col, mousePos);
@@ -1391,7 +1394,7 @@ namespace DLS.Graphics
 			for (int bitIndex = 0; bitIndex < wire.BitWires.Length; bitIndex++)
 			{
 				WireInstance.BitWire bitWire = wire.BitWires[bitIndex];
-				Color col = wire.GetColour(bitIndex);
+				Color col = TraceHighlight.Dim(wire, wire.GetColour(bitIndex));
 				float sqrInteractDst = WireDrawer.DrawWireStraight(bitWire.Points, thickness, col, mousePos);
 				if (canInteract && sqrInteractDst < sqrDstThreshold) InteractionState.NotifyElementUnderMouse(wire);
 			}
