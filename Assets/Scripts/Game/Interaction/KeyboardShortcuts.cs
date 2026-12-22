@@ -73,7 +73,7 @@ namespace DLS.Game
 		static bool MightBeTyping()
 		{
 			bool isInMenu = UIDrawer.ActiveMenu is not (UIDrawer.MenuType.None or UIDrawer.MenuType.MainMenu or UIDrawer.MenuType.BottomBarMenuPopup);
-			if (PartsPanel.IsTyping) return true;
+			if (PartsPanel.IsTyping || RecorderPanel.IsTyping) return true;
 			return isInMenu && !InputHelper.CtrlIsHeld && !InputHelper.AltIsHeld && !IsFunctionKeyDown();
 		}
 

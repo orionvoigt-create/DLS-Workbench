@@ -14,7 +14,7 @@ namespace DLS.Graphics
 		{
 			bool customizing = UIDrawer.ActiveMenu == UIDrawer.MenuType.ChipCustomization;
 			float left = customizing ? 0 : PartsPanel.GetWidth(project);
-			float bottom = 0;
+			float bottom = customizing ? 0 : RecorderPanel.GetHeight();
 			float top = ScreenHeight - (customizing ? 0 : UIDrawer.GetTopBarHeight(project));
 			return new Bounds2D(new Vector2(left, bottom), new Vector2(UI.Width, Mathf.Max(top, bottom + 1)));
 		}

@@ -117,8 +117,11 @@ namespace DLS.Graphics
 		};
 
 
+		static readonly MenuEntry recordEntry = new(Format("RECORD"), Record, () => true);
+
 		static readonly MenuEntry[] entries_wire =
 		{
+			recordEntry,
 			new(Format("LABEL"), OpenWireLabelPopup, CanEditWire),
 			new(Format("EDIT"), EditWire, CanEditWire),
 			new(Format("TIDY"), () => Controller.TidyWires(new[] { (WireInstance)interactionContext }), CanEditWire),
@@ -319,7 +322,8 @@ namespace DLS.Graphics
 			List<MenuEntry> entries = new()
 			{
 				new MenuEntry("Label & number", OpenPinEditMenu, CanEditCurrentChip),
-				new MenuEntry("Direction & bits", () => PartBitsMenu.Open(devPin), CanEditCurrentChip)
+				new MenuEntry("Direction & bits", () => PartBitsMenu.Open(devPin), CanEditCurrentChip),
+				recordEntry
 			};
 
 			int bitIndex = devPin.GetBitAt(InputHelper.MousePosWorld);
@@ -349,7 +353,7 @@ namespace DLS.Graphics
 			int[] group = PinFolding.FindGroups(part).FirstOrDefault(g => Array.IndexOf(g, pin.Address.PinID) != -1);
 			bool isFolded = PinFolding.GetFold(part.FoldedPins, pin.Address.PinID) != null;
 
-			List<MenuEntry> entries = new() { new MenuEntry(Format(pin.IsMarkedUnused ? "USED" : "NOT USED"), () => pin.IsMarkedUnused = !pin.IsMarkedUnused, () => !isConnected && CanEditCurrentChip()) };
+			List<MenuEntry> entries = new() { recordEntry, new MenuEntry(Format(pin.IsMarkedUnused ? "USED" : "NOT USED"), () => pin.IsMarkedUnused = !pin.IsMarkedUnused, () => !isConnected && CanEditCurrentChip()) };
 
 			if (group != null)
 			{
@@ -452,6 +456,29 @@ namespace DLS.Graphics
 			{
 				activeContextMenuEntries = isFromInsideCollection ? entries_collectionPopupChip : entries_bottomBarChip;
 			}
+		}
+
+		// Put the wire or pin that was right-clicked into the signal recorder
+		static void Record()
+		{
+			Project project = Project.ActiveProject;
+			if (interactionContext is WireInstance wire) RecorderPanel.AddRow(project, wire.SourcePin, wire.Name ?? wire.SourcePin.Name);
+			else if (interactionContext is PinInstance pin) RecorderPanel.AddRow(project, pin, pin.Name);
+		}
+
+		// Row of the signal recorder
+		public static void OpenRecorderRowMenu(int row, string name)
+		{
+			interactionContext = null;
+			interactionContextName = name;
+			SetContextMenuOpen(name);
+			activeContextMenuEntries = new[]
+			{
+				new MenuEntry(Format("RENAME"), () => RecorderPanel.RenameRow(row), () => true),
+				new MenuEntry(Format("MOVE UP"), () => SimWatch.Move(row, row - 1), () => row > 0),
+				new MenuEntry(Format("MOVE DOWN"), () => SimWatch.Move(row, row + 1), () => row < SimWatch.Rows.Count - 1),
+				new MenuEntry(Format("REMOVE"), () => SimWatch.Remove(row), () => true)
+			};
 		}
 
 		// Chip or folder in the parts panel
