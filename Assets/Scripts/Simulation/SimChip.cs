@@ -19,6 +19,10 @@ namespace DLS.Simulation
 		public SimPin[] OutputPins = Array.Empty<SimPin>();
 		public SimChip[] SubChips = Array.Empty<SimChip>();
 
+		// Inputs that the player holds at a value of their own while looking inside of this chip (by pin ID; null if there are none).
+		// The inside of the chip then gets that value instead of the one from the outer chip. Replaced as a whole when it changes (it's read by the simulation thread).
+		public Dictionary<int, ulong> HeldInputs;
+
 		// Pins that have been folded into a wide one (null if there aren't any, which is the case for most chips)
 		public SimFold[] InputFolds;
 		public SimFold[] OutputFolds;
@@ -214,6 +218,7 @@ namespace DLS.Simulation
 				UnknownMemory = (uint[])source.UnknownMemory?.Clone();
 			}
 
+			HeldInputs = source.HeldInputs;
 			CopyPins(source.InputPins, InputPins);
 			CopyPins(source.OutputPins, OutputPins);
 

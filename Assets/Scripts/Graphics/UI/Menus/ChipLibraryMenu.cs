@@ -818,17 +818,20 @@ namespace DLS.Graphics
 			return UI.HorizontalButtonGroup(names, states, ActiveUITheme.ButtonTheme, pos, new Vector2(width, ButtonHeight), DefaultButtonSpacing, 0, anchor);
 		}
 
+		// While looking inside of a chip without editing it, the library only shows things (nothing is placed, deleted or put back)
+		public static bool IsLookOnly => !project.CanEditViewedChip;
+
 		static void DrawChipButtons(string chipName, bool isBuiltin, bool chipExists, Vector2 topLeft, float width)
 		{
 			bool isStarred = project.description.IsStarred(chipName, false);
 			buttonNames_chip[2] = GetStarButtonName(isStarred);
-			interactableStates[0] = chipExists && project.ViewedChip.CanAddSubchip(chipName);
+			interactableStates[0] = chipExists && project.ViewedChip.CanAddSubchip(chipName) && !IsLookOnly;
 			interactableStates[1] = chipExists && !isBuiltin;
 			interactableStates[2] = true;
 			int buttonIndex = DrawButtons(buttonNames_chip, topLeft, width, Anchor.TopLeft, true);
 
-			interactableStates[0] = chipExists && !isBuiltin && OlderSaves.Any(chipName, project.description.ProjectName);
-			interactableStates[1] = chipExists && !isBuiltin;
+			interactableStates[0] = chipExists && !isBuiltin && OlderSaves.Any(chipName, project.description.ProjectName) && !IsLookOnly;
+			interactableStates[1] = chipExists && !isBuiltin && !IsLookOnly;
 			int fileButtonIndex = DrawButtons(buttonNames_chipFile, topLeft + Vector2.down * (ButtonHeight + DefaultButtonSpacing), width, Anchor.TopLeft, true);
 
 			if (buttonIndex == 0) // use

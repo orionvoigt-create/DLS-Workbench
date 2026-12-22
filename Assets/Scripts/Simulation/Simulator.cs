@@ -260,6 +260,36 @@ namespace DLS.Simulation
 		}
 
 		// All modifications until the group ends are applied at once, so the simulation never runs with only some of them
+		// ---- Inputs held by the player while looking inside of a chip ----
+
+		static readonly Dictionary<int, ulong> noHeldInputs = new();
+
+		public static IReadOnlyDictionary<int, ulong> GetHeldInputs(SimChip chip) => chip?.HeldInputs ?? noHeldInputs;
+
+		// Hold an input of the given chip at a value (or give it back to the outer chip with null)
+		public static void SetHeldInput(SimChip chip, int pinID, ulong? state)
+		{
+			Dictionary<int, ulong> held = chip.HeldInputs == null ? new Dictionary<int, ulong>() : new Dictionary<int, ulong>(chip.HeldInputs);
+			if (state.HasValue) held[pinID] = state.Value;
+			else held.Remove(pinID);
+
+			chip.HeldInputs = held.Count == 0 ? null : held;
+			needsNewProgram = true;
+		}
+
+		// Give back all inputs of the given chip, and of everything inside of it
+		public static void ReleaseHeldInputs(SimChip chip)
+		{
+			if (chip == null) return;
+			if (chip.HeldInputs != null)
+			{
+				chip.HeldInputs = null;
+				needsNewProgram = true;
+			}
+
+			foreach (SimChip subChip in chip.SubChips) ReleaseHeldInputs(subChip);
+		}
+
 		public static void BeginGroup() => currentGroup = new List<SimModifyCommand>();
 
 		// Optionally, parts that have moved into a chip (or out of it) keep their state

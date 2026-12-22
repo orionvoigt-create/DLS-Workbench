@@ -125,6 +125,12 @@ namespace DLS.Simulation
 				SetInputState(i, Root.InputPins[i].State);
 			}
 
+			// (nothing else writes to the nodes of held inputs, so they keep their value until the program is created again)
+			foreach ((SimPin pin, ulong state) in result.HeldInputs)
+			{
+				for (int i = 0; i < pin.BitCount; i++) signals[GetNode(pin, i)] = (byte)PinState.GetBitTristatedValue(state, i);
+			}
+
 			// (some of them depend on others)
 			for (int i = 0; i < 2; i++)
 			{

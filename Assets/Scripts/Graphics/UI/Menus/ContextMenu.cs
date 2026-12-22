@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using DLS.Description;
 using DLS.Game;
+using DLS.Simulation;
 using Seb.Helpers;
 using Seb.Types;
 using Seb.Vis;
@@ -290,6 +291,7 @@ namespace DLS.Graphics
 						activeContextMenuEntries = CreateSubChipPinEntries(pinContext);
 					}
 
+					if (!inCustomizeMenu && !Project.ActiveProject.CanEditViewedChip) activeContextMenuEntries = WithoutChanges(activeContextMenuEntries);
 					SetContextMenuOpen(headerName);
 				}
 				else if (hoverElement is NoteInstance note && !inCustomizeMenu)
@@ -622,7 +624,27 @@ namespace DLS.Graphics
 
 		static void OpenReplaceMenu() => UIDrawer.SetActiveMenu(UIDrawer.MenuType.ChipReplace);
 
-		static void OpenRomEditMenu() => UIDrawer.SetActiveMenu(UIDrawer.MenuType.RomEdit);
+		static void OpenRomEditMenu() => RomEditMenu.Open(false);
+
+		// While only looking inside of a chip, menus have just the entries that don't change it (and some that only make sense there)
+		static MenuEntry[] WithoutChanges(MenuEntry[] entries)
+		{
+			List<MenuEntry> kept = new();
+
+			foreach (MenuEntry entry in entries)
+			{
+				if (entry.OnPress == OpenRomEditMenu) kept.Add(new MenuEntry(Format("SHOW CONTENTS"), () => RomEditMenu.Open(true), () => true));
+				else if (entry.OnPress != null && entry.IsEnabled != null && entry.IsEnabled()) kept.Add(entry);
+			}
+
+			// An input that's held at a value of the player's own can be given back to the outer chip
+			if (interactionContext is PinInstance { parent: DevPinInstance devPin } && Controller.IsHeld(devPin))
+			{
+				kept.Insert(0, new MenuEntry(Format("LET GO"), () => Simulator.SetHeldInput(Project.ActiveProject.ViewedChip.SimChip, devPin.ID, null), () => true));
+			}
+
+			return kept.ToArray();
+		}
 
 		static void OpenPulseEditMenu() => UIDrawer.SetActiveMenu(UIDrawer.MenuType.PulseEdit);
 
@@ -645,7 +667,7 @@ namespace DLS.Graphics
 
 		static void ShowPinout() => ChipLibraryMenu.OpenAtChip(interactionContextName);
 
-		static bool CanShowPinout() => CanEditCurrentChip(); // library can't be opened while viewing the inside of a chip
+		static bool CanShowPinout() => true; // (while viewing the inside of a chip, the library only shows things: see ChipLibraryMenu.IsLookOnly)
 
 		public static void Reset()
 		{

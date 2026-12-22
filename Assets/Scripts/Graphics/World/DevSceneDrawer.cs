@@ -17,6 +17,9 @@ namespace DLS.Graphics
 {
 	public static class DevSceneDrawer
 	{
+		public static readonly Color HeldInputCol = new(1, 0.55f, 0.1f);
+		const float HeldInputRingWidth = 0.05f;
+
 		public const int DisplayOffState = 0;
 		public const int DisplayOnState = 1;
 		public const int DisplayHighlightState = 2;
@@ -1159,7 +1162,8 @@ namespace DLS.Graphics
 			// ---- State indicator circle ----
 			// Toggle state on mouse down
 			bool mouseOverStateIndicator = devPin.PointIsInStateIndicatorBounds(InputHelper.MousePosWorld);
-			bool interactingWithStateDisplay = mouseOverStateIndicator && devPin.IsInputPin && controller.CanInteractWithPinStateDisplay;
+			bool canHold = devPin.IsInputPin && controller.CanHoldInputs;
+			bool interactingWithStateDisplay = mouseOverStateIndicator && devPin.IsInputPin && (controller.CanInteractWithPinStateDisplay || canHold);
 			Color stateCol = devPin.Pin.GetStateCol(0, interactingWithStateDisplay, playerControlsInputs);
 
 			// Highlight on hover and toggle on mouse down
@@ -1168,9 +1172,13 @@ namespace DLS.Graphics
 				InteractionState.NotifyUnspecifiedElementUnderMouse();
 				if (InputHelper.IsMouseDownThisFrame(MouseButton.Left))
 				{
-					controller.ToggleDevPinState(devPin, 0);
+					if (canHold) controller.CycleHeldInput(devPin, 0);
+					else controller.ToggleDevPinState(devPin, 0);
 				}
 			}
+
+			// Inputs that the player holds while looking inside of the chip get a ring around them
+			if (devPin.IsInputPin && controller.IsHeld(devPin)) Draw.Point(devPin.StateDisplayPosition, DevPinStateDisplayRadius + DevPinStateDisplayOutline + HeldInputRingWidth, HeldInputCol);
 
 			if (devPin.IsButton)
 			{
@@ -1204,10 +1212,12 @@ namespace DLS.Graphics
 			Vector2 squareDisplaySize = Vector2.one * (MultiBitPinStateDisplaySquareSize * squareDisplayScaleT);
 			Vector2 inputGridSize = devPin.StateGridSize;
 			Vector2 centre = devPin.StateDisplayPosition;
+			if (devPin.IsInputPin && controller.IsHeld(devPin)) Draw.Quad(centre, inputGridSize + Vector2.one * (HeldInputRingWidth * 2), HeldInputCol);
 			Draw.Quad(centre, inputGridSize, Color.black);
 
 			bool mouseOverStateGrid = InputHelper.MouseInsideBounds_World(centre, inputGridSize);
-			bool isInteractable = controller.CanInteractWithPinStateDisplay && devPin.IsInputPin;
+			bool canHold = devPin.IsInputPin && controller.CanHoldInputs;
+			bool isInteractable = (controller.CanInteractWithPinStateDisplay && devPin.IsInputPin) || canHold;
 
 			// If mouse over state grid, register it so that player can't draw selection box here (annoying when trying to toggle states)
 			// (individual toggles are tested for mouse input below, but this is a catch-all for when mouse is in gap in between)
@@ -1228,7 +1238,8 @@ namespace DLS.Graphics
 
 					if (InputHelper.IsMouseDownThisFrame(MouseButton.Left))
 					{
-						controller.ToggleDevPinState(devPin, bitIndex);
+						if (canHold) controller.CycleHeldInput(devPin, bitIndex);
+						else controller.ToggleDevPinState(devPin, bitIndex);
 					}
 				}
 

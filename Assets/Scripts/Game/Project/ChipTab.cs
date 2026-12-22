@@ -48,7 +48,7 @@ namespace DLS.Game
 		// Stop looking inside of the given chip, and everything inside of that
 		public void Leave(DevChipInstance chip)
 		{
-			while (chip != RootChip && ViewStack.Contains(chip)) ViewStack.Pop();
+			while (chip != RootChip && ViewStack.Contains(chip)) Simulator.ReleaseHeldInputs(ViewStack.Pop().SimChip);
 		}
 
 		// Start over with a new simulation of the chip in its current state, but keep everything that's stored in it.

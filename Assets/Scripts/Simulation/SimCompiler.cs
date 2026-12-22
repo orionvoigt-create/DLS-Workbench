@@ -52,6 +52,7 @@ namespace DLS.Simulation
 		readonly List<SimChip> displays = new();
 		readonly HashSet<int> alwaysDriven = new() { SimProgram.NodeLow, SimProgram.NodeHigh };
 		readonly Dictionary<int, int[]> lateSignals = new(); // sources of those wires where something arrives after the signal has been used
+		readonly List<(SimPin pin, ulong state)> heldInputs = new(); // inputs that the player holds at a value of their own
 		readonly Dictionary<int, int> replacements = new(); // nodes which currently have the same signal as another one, so there's no need to copy it
 		readonly uint nandTable, bufferTable;
 
@@ -70,6 +71,7 @@ namespace DLS.Simulation
 			public int[] WideNodes;
 			public NetSourceFinder NetSources;
 			public List<(SimPin pin, int firstNode)> OutputNodes;
+			public List<(SimPin pin, ulong state)> HeldInputs;
 			public int NumNodes;
 		}
 
@@ -125,12 +127,14 @@ namespace DLS.Simulation
 			RegisterConnections(root);
 			SortParts(root);
 			foreach (SimPin pin in root.InputPins) AddOutputNodes(pin);
+			AddHeldInputs(root);
 			AddOutputNodes(root);
 			foreach (SimPin pin in pins) Resolve(pin);
 
 			PrepareJoins();
 
 			foreach (SimPin pin in root.InputPins) NotifyWritten(pin);
+			foreach ((SimPin pin, ulong _) in heldInputs) NotifyWritten(pin);
 			NotifyArrived(root.InputPins);
 			AddSources(root);
 			AddOps(root);
@@ -153,6 +157,7 @@ namespace DLS.Simulation
 				WideNodes = wideNodes.ToArray(),
 				NetSources = netSources,
 				OutputNodes = outputNodes,
+				HeldInputs = heldInputs,
 				NumNodes = numNodes
 			};
 		}
@@ -370,6 +375,28 @@ namespace DLS.Simulation
 		{
 			outputNodes.Add((pin, numNodes));
 			for (int i = 0; i < pin.BitCount; i++) SetNode(pin, i, numNodes++);
+		}
+
+		// An input that the player holds at a value of its own works like an input of the outer chip: it gets nodes of its own, which nothing else writes to
+		void AddHeldInputs(SimChip chip)
+		{
+			foreach (SimChip part in chip.SubChips)
+			{
+				if (part.IsBuiltin) continue;
+				Dictionary<int, ulong> held = part.HeldInputs;
+
+				if (held != null)
+				{
+					foreach (SimPin pin in part.InputPins)
+					{
+						if (!held.TryGetValue(pin.ID, out ulong state) || pin.Index == -1) continue;
+						AddOutputNodes(pin);
+						heldInputs.Add((pin, state));
+					}
+				}
+
+				AddHeldInputs(part);
+			}
 		}
 
 		static bool HasOutputNodes(ChipType type) => !IsPassThroughType(type) && !ChipTypeHelper.IsConstantType(type);

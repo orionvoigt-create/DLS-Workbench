@@ -227,6 +227,7 @@ namespace DLS.Game
 			if (CanEditViewedChip) return;
 
 			controller.CancelEverything();
+			Simulator.ReleaseHeldInputs(ViewedChip.SimChip);
 			ViewedChip.CanEdit = true;
 			ViewedChip.UndoController.RecordPropertyChanges();
 			UpdateViewedChipsString();
@@ -243,6 +244,7 @@ namespace DLS.Game
 			Toast.Reset(); // (any message was about the chip that's being left)
 			controller.CancelEverything();
 			bool hasChanged = CanEditViewedChip && ViewedChip.HasUnsavedContent;
+			Simulator.ReleaseHeldInputs(ViewedChip.SimChip); // (inputs that were held while looking inside of it go back to the outer chip)
 			chipViewStack.Pop();
 			if (hasChanged) WhileSimulationWaits(activeTab.RebuildSimulation);
 			UpdateViewedChipsString();

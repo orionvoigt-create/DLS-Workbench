@@ -45,6 +45,15 @@ namespace DLS.Graphics
 		const int MaxProgramNameLength = 20;
 		static readonly UIHandle ID_ProgramName = new("ROM_ProgramName");
 
+		// Showing the contents of a ROM inside of a chip that's only being viewed: nothing can be changed
+		public static bool IsReadOnly { get; private set; }
+
+		public static void Open(bool readOnly)
+		{
+			IsReadOnly = readOnly;
+			UIDrawer.SetActiveMenu(UIDrawer.MenuType.RomEdit);
+		}
+
 		public static void DrawMenu()
 		{
 			MenuHelper.DrawBackgroundOverlay();
@@ -105,7 +114,7 @@ namespace DLS.Graphics
 
 				// ---- Handle button inputs ----
 				if (copyPasteButtonIndex == 0) CopyAll();
-				else if (copyPasteButtonIndex == 1)
+				else if (copyPasteButtonIndex == 1 && !IsReadOnly)
 				{
 					string[] pasteStrings = StringHelper.SplitByLine(InputHelper.GetClipboardContents());
 					if (dataDisplayMode != DataDisplayMode.HEX && IsHexProgram(pasteStrings))
@@ -117,7 +126,7 @@ namespace DLS.Graphics
 
 					PasteAll(pasteStrings);
 				}
-				else if (clearAll) ClearAll();
+				else if (clearAll && !IsReadOnly) ClearAll();
 
 				if (result == MenuHelper.CancelConfirmResult.Cancel || KeyboardShortcuts.CancelShortcutTriggered)
 				{
@@ -125,7 +134,7 @@ namespace DLS.Graphics
 				}
 				else if (result == MenuHelper.CancelConfirmResult.Confirm)
 				{
-					SaveChangesToROM();
+					if (!IsReadOnly) SaveChangesToROM();
 					UIDrawer.SetActiveMenu(UIDrawer.MenuType.None);
 				}
 
@@ -222,6 +231,7 @@ namespace DLS.Graphics
 
 		static bool ValidateInputString(string text)
 		{
+			if (IsReadOnly) return false;
 			if (string.IsNullOrEmpty(text)) return true;
 			if (text.Length > 34) return false;
 

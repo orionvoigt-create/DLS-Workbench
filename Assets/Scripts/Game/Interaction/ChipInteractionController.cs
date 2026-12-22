@@ -88,6 +88,32 @@ namespace DLS.Game
 		public bool CanInteractWithPinHandle => CanInteract && !IsCreatingWire && Project.ActiveProject.CanEditViewedChip;
 		public bool CanInteractWithPinStateDisplay => CanInteractWithPinHandle && !project.IsLookingInside; // (otherwise, the inputs come from the outer chip)
 
+		// While looking inside of a chip (without editing it), its inputs can be held at a value of the player's own
+		public bool CanHoldInputs => CanInteract && project.IsLookingInside && !project.CanEditViewedChip && !IsCreatingWire;
+
+		// Click on an input while viewing: hold it on, then off, then give it back to the outer chip. With several bits, a click toggles one of them.
+		public void CycleHeldInput(DevPinInstance devPin, int bitIndex)
+		{
+			if (!CanHoldInputs) return;
+			SimChip chip = project.ViewedChip.SimChip;
+			bool isHeld = Simulator.GetHeldInputs(chip).TryGetValue(devPin.ID, out ulong state);
+
+			if (devPin.BitCount == PinBitCount.Bit1)
+			{
+				if (!isHeld) Simulator.SetHeldInput(chip, devPin.ID, PinState.LogicHigh);
+				else if (PinState.FirstBitHigh(state)) Simulator.SetHeldInput(chip, devPin.ID, PinState.LogicLow);
+				else Simulator.SetHeldInput(chip, devPin.ID, null);
+				return;
+			}
+
+			// (starts with what's there now, with anything that isn't 0 or 1 counting as 0)
+			if (!isHeld) state = PinState.GetBitStates(devPin.Pin.State) & ~PinState.GetTristateFlags(devPin.Pin.State) & PinState.GetBitMask((int)devPin.BitCount);
+			state ^= 1ul << bitIndex;
+			Simulator.SetHeldInput(chip, devPin.ID, state);
+		}
+
+		public bool IsHeld(DevPinInstance devPin) => project.IsLookingInside && Simulator.GetHeldInputs(project.ViewedChip.SimChip).ContainsKey(devPin.ID);
+
 
 		public ChipInteractionController(Project project)
 		{
