@@ -1,9 +1,11 @@
+using System;
 using System.Collections.Generic;
 using DLS.Description;
 using DLS.Game;
 using Seb.Helpers;
 using Seb.Types;
 using Seb.Vis;
+using DLS.Simulation;
 using UnityEngine;
 using static DLS.Graphics.DrawSettings;
 
@@ -57,6 +59,12 @@ namespace DLS.Graphics
 
 		static void DrawNote(NoteInstance note, ChipInteractionController controller)
 		{
+			if (note.IsProbe)
+			{
+				DrawProbe(note, controller);
+				return;
+			}
+
 			Bounds2D box = note.BoundingBox;
 			Color colour = GetColour(note.Colour);
 			float pixel = InputHelper.WorldCam.orthographicSize * 2 / Screen.height;
@@ -87,6 +95,78 @@ namespace DLS.Graphics
 			float width = Draw.CalculateTextBoundsSize(note.DisplayText, note.FontSize, FontBold).x;
 			float fontSize = width > maxWidth ? note.FontSize * maxWidth / width : note.FontSize;
 			Draw.Text(FontBold, note.DisplayText, fontSize, note.TextPosition, Anchor.TextCentreLeft, textCol);
+		}
+
+		static readonly Color probeCol = new(1, 0.8f, 0.2f);
+
+		// Tag with the value of a wire, and a thin line to the nearest spot on that wire
+		static void DrawProbe(NoteInstance note, ChipInteractionController controller)
+		{
+			Bounds2D box = note.BoundingBox;
+			float pixel = InputHelper.WorldCam.orthographicSize * 2 / Screen.height;
+			bool isMouseOver = controller.CanInteractWithPin && !controller.IsPlacingOrMovingElementOrCreatingWire && box.PointInBounds(InputHelper.MousePosWorld);
+			if (isMouseOver) InteractionState.NotifyElementUnderMouse(note);
+			bool isHighlighted = note.IsSelected || (isMouseOver && controller.HasControl);
+
+			PinInstance source = FindPin(controller.ActiveDevChip, note.Probe.Source);
+			if (source != null) Draw.Line(box.Centre, NearestPointOfSignal(controller.ActiveDevChip, source, box.Centre), Mathf.Max(0.02f, pixel * 1.5f), WithAlpha(probeCol, 0.6f));
+
+			Draw.Quad(box.Centre, box.Size, new Color(0.06f, 0.06f, 0.06f, 0.95f));
+			DrawOutline(box, Mathf.Max(0.02f, pixel * (isHighlighted ? 2 : 1)), WithAlpha(probeCol, isHighlighted ? 1 : 0.7f));
+			string text = source == null ? "-" : FormatProbeValue(source.State, note.Probe);
+			Draw.Text(FontBold, text, note.FontSize, box.Centre, Anchor.TextCentre, probeCol);
+		}
+
+		public static string FormatProbeValue(ulong state, ProbeDescription probe)
+		{
+			int bits = Mathf.Max(1, probe.Bits);
+			uint mask = PinState.GetBitMask(bits);
+			if ((PinState.GetTristateFlags(state) & mask) != 0) return "?";
+			uint value = PinState.GetBitStates(state) & mask;
+
+			return probe.Format switch
+			{
+				ProbeFormat.Binary => Convert.ToString(value, 2).PadLeft(bits, '0'),
+				ProbeFormat.Hex => value.ToString("X" + Mathf.CeilToInt(bits / 4f)),
+				_ => value.ToString()
+			};
+		}
+
+		static PinInstance FindPin(DevChipInstance chip, PinAddress address)
+		{
+			foreach (IMoveable element in chip.Elements)
+			{
+				if (element is DevPinInstance devPin && devPin.Pin.Address.PinOwnerID == address.PinOwnerID && devPin.Pin.Address.PinID == address.PinID) return devPin.Pin;
+				if (element is SubChipInstance subChip && subChip.ID == address.PinOwnerID)
+				{
+					foreach (PinInstance pin in subChip.AllPins)
+					{
+						if (pin.Address.PinID == address.PinID) return pin;
+					}
+				}
+			}
+
+			return null;
+		}
+
+		static Vector2 NearestPointOfSignal(DevChipInstance chip, PinInstance source, Vector2 point)
+		{
+			Vector2 best = source.GetWorldPos();
+			float bestDst = (best - point).sqrMagnitude;
+
+			foreach (WireInstance wire in chip.Wires)
+			{
+				if (wire.SourcePin != source) continue;
+				for (int i = 0; i < wire.WirePointCount - 1; i++)
+				{
+					Vector2 a = wire.GetWirePoint(i), b = wire.GetWirePoint(i + 1);
+					Vector2 p = (Vector2)Maths.ClosestPointOnLineSegment(point, a, b);
+					float dst = (p - point).sqrMagnitude;
+					if (dst < bestDst) (best, bestDst) = (p, dst);
+				}
+			}
+
+			return best;
 		}
 
 		static void DrawOutline(Bounds2D box, float thickness, Color col)

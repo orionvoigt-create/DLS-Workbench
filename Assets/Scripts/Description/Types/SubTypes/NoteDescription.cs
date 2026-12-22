@@ -19,6 +19,26 @@ namespace DLS.Description
 
 		public NoteColour Colour;
 		public NoteTextSize TextSize;
+
+		// A probe is a small tag that shows the value of a wire (null for notes and areas)
+		[JsonProperty(NullValueHandling = NullValueHandling.Ignore)]
+		public ProbeDescription Probe;
+	}
+
+	public class ProbeDescription
+	{
+		public PinAddress Source; // the pin that sends the signal
+		public int Bits;
+		public ProbeFormat Format;
+
+		public ProbeDescription Clone() => new() { Source = Source, Bits = Bits, Format = Format };
+	}
+
+	public enum ProbeFormat
+	{
+		Binary,
+		Hex,
+		Decimal
 	}
 
 	public enum NoteColour

@@ -22,6 +22,8 @@ namespace DLS.Game
 		public NoteTextSize TextSize { get; private set; }
 
 		public string DisplayText { get; private set; } // (with line breaks)
+		public ProbeDescription Probe { get; private set; } // (null if this isn't a probe)
+		public bool IsProbe => Probe != null;
 		float maxLineWidth; // (zero if automatic)
 		Vector2 size;
 
@@ -35,7 +37,8 @@ namespace DLS.Game
 		public void Apply(NoteDescription description)
 		{
 			Position = description.Position;
-			Text = description.Text ?? string.Empty;
+			Probe = description.Probe?.Clone();
+			Text = IsProbe ? GetLongestProbeText(Probe) : description.Text ?? string.Empty; // (a probe is as large as the longest value that it can show)
 			Colour = description.Colour;
 			TextSize = description.TextSize;
 
@@ -51,10 +54,26 @@ namespace DLS.Game
 			}
 		}
 
+		public void SetProbeFormat(ProbeFormat format)
+		{
+			if (!IsProbe) return;
+			Probe.Format = format;
+			Text = GetLongestProbeText(Probe);
+			UpdateTextLayout();
+		}
+
+		static string GetLongestProbeText(ProbeDescription probe) => probe.Format switch
+		{
+			ProbeFormat.Binary => new string('0', Mathf.Max(1, probe.Bits)),
+			ProbeFormat.Hex => new string('0', Mathf.Max(1, Mathf.CeilToInt(probe.Bits / 4f))),
+			_ => ((1ul << Mathf.Clamp(probe.Bits, 1, 32)) - 1).ToString()
+		};
+
 		public NoteDescription CreateDescription() => new()
 		{
 			ID = ID,
-			Text = Text,
+			Probe = Probe?.Clone(),
+			Text = IsProbe ? string.Empty : Text,
 			Position = Position,
 			Size = IsArea ? size : new Vector2(maxLineWidth, 0),
 			IsArea = IsArea,
@@ -97,6 +116,7 @@ namespace DLS.Game
 		// Which edges of this note are at the given point? (x: -1 = left, 1 = right, y: -1 = bottom, 1 = top)
 		public Vector2Int GetEdgesAt(Vector2 point, float maxDistance)
 		{
+			if (IsProbe) return Vector2Int.zero; // (can't be resized)
 			Bounds2D box = BoundingBox;
 			if (!new Bounds2D(box.Min - Vector2.one * maxDistance, box.Max + Vector2.one * maxDistance).PointInBounds(point)) return Vector2Int.zero;
 
@@ -155,6 +175,12 @@ namespace DLS.Game
 		{
 			hasher.Add(Text);
 			hasher.Add(size);
+			if (IsProbe)
+			{
+				hasher.Add((int)Probe.Format);
+				hasher.Add(Probe.Source.PinOwnerID);
+				hasher.Add(Probe.Source.PinID);
+			}
 			hasher.Add((int)Colour);
 			hasher.Add((int)TextSize);
 		}

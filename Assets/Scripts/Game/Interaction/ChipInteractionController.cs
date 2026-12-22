@@ -738,6 +738,31 @@ namespace DLS.Game
 			}));
 		}
 
+		// A tag on a wire, which shows its value (saved with the chip, like notes)
+		public void CreateProbe(PinInstance source, Vector2 position)
+		{
+			if (!HasControl) return;
+
+			NoteDescription description = new()
+			{
+				ID = IDGenerator.GenerateNewElementID(ActiveDevChip),
+				Position = position + Vector2.up * 0.4f,
+				Text = string.Empty,
+				TextSize = NoteTextSize.Small,
+				Colour = NoteColour.Yellow,
+				Probe = new ProbeDescription { Source = source.Address, Bits = (int)source.bitCount, Format = source.bitCount == PinBitCount.Bit1 ? ProbeFormat.Binary : ProbeFormat.Hex }
+			};
+
+			NoteInstance probe = new(description);
+			ActiveDevChip.UndoController.RecordChange(() => ActiveDevChip.AddNote(probe));
+		}
+
+		public void SetProbeFormat(NoteInstance probe, ProbeFormat format)
+		{
+			if (!HasControl || !probe.IsProbe) return;
+			ActiveDevChip.UndoController.RecordChange(() => probe.SetProbeFormat(format));
+		}
+
 		public void SelectInside(NoteInstance area)
 		{
 			ClearSelection();
@@ -759,7 +784,8 @@ namespace DLS.Game
 			if (isDoubleClick)
 			{
 				lastClickedNote = null;
-				EditNote(note);
+				if (note.IsProbe) SetProbeFormat(note, (ProbeFormat)(((int)note.Probe.Format + 1) % 3)); // binary, hex, decimal, and around
+				else EditNote(note);
 				return true;
 			}
 

@@ -119,11 +119,21 @@ namespace DLS.Graphics
 
 		static readonly MenuEntry recordEntry = new(Format("RECORD"), Record, () => true);
 		static readonly MenuEntry stopWhenEntry = new(Format("STOP WHEN"), OpenStopWhen, () => true);
+		static readonly MenuEntry probeEntry = new(Format("PROBE"), CreateProbe, CanEditCurrentChip);
+
+		static readonly MenuEntry[] entries_probe =
+		{
+			new(Format("BINARY"), () => Controller.SetProbeFormat((NoteInstance)interactionContext, ProbeFormat.Binary), CanEditCurrentChip),
+			new(Format("HEX"), () => Controller.SetProbeFormat((NoteInstance)interactionContext, ProbeFormat.Hex), CanEditCurrentChip),
+			new(Format("DECIMAL"), () => Controller.SetProbeFormat((NoteInstance)interactionContext, ProbeFormat.Decimal), CanEditCurrentChip),
+			new(Format("DELETE"), Delete, CanDelete)
+		};
 
 		static readonly MenuEntry[] entries_wire =
 		{
 			recordEntry,
 			stopWhenEntry,
+			probeEntry,
 			new(Format("LABEL"), OpenWireLabelPopup, CanEditWire),
 			new(Format("EDIT"), EditWire, CanEditWire),
 			new(Format("TIDY"), () => Controller.TidyWires(new[] { (WireInstance)interactionContext }), CanEditWire),
@@ -302,9 +312,10 @@ namespace DLS.Graphics
 				else if (hoverElement is NoteInstance note && !inCustomizeMenu)
 				{
 					interactionContext = note;
-					activeContextMenuEntries = note.IsArea ? entries_area : entries_note;
+					activeContextMenuEntries = note.IsProbe ? entries_probe : note.IsArea ? entries_area : entries_note;
+					if (!Project.ActiveProject.CanEditViewedChip) activeContextMenuEntries = WithoutChanges(activeContextMenuEntries);
 					Controller.Select(note, false);
-					SetContextMenuOpen(note.IsArea ? "AREA" : "NOTE");
+					SetContextMenuOpen(note.IsProbe ? "PROBE" : note.IsArea ? "AREA" : "NOTE");
 				}
 				else if (hoverElement == null && !inCustomizeMenu && CanEditCurrentChip())
 				{
@@ -326,7 +337,8 @@ namespace DLS.Graphics
 				new MenuEntry("Label & number", OpenPinEditMenu, CanEditCurrentChip),
 				new MenuEntry("Direction & bits", () => PartBitsMenu.Open(devPin), CanEditCurrentChip),
 				recordEntry,
-				stopWhenEntry
+				stopWhenEntry,
+				probeEntry
 			};
 
 			int bitIndex = devPin.GetBitAt(InputHelper.MousePosWorld);
@@ -356,7 +368,7 @@ namespace DLS.Graphics
 			int[] group = PinFolding.FindGroups(part).FirstOrDefault(g => Array.IndexOf(g, pin.Address.PinID) != -1);
 			bool isFolded = PinFolding.GetFold(part.FoldedPins, pin.Address.PinID) != null;
 
-			List<MenuEntry> entries = new() { recordEntry, stopWhenEntry, new MenuEntry(Format(pin.IsMarkedUnused ? "USED" : "NOT USED"), () => pin.IsMarkedUnused = !pin.IsMarkedUnused, () => !isConnected && CanEditCurrentChip()) };
+			List<MenuEntry> entries = new() { recordEntry, stopWhenEntry, probeEntry, new MenuEntry(Format(pin.IsMarkedUnused ? "USED" : "NOT USED"), () => pin.IsMarkedUnused = !pin.IsMarkedUnused, () => !isConnected && CanEditCurrentChip()) };
 
 			if (group != null)
 			{
@@ -467,6 +479,12 @@ namespace DLS.Graphics
 			Project project = Project.ActiveProject;
 			if (interactionContext is WireInstance wire) RecorderPanel.AddRow(project, wire.SourcePin, wire.Name ?? wire.SourcePin.Name);
 			else if (interactionContext is PinInstance pin) RecorderPanel.AddRow(project, pin, pin.Name);
+		}
+
+		static void CreateProbe()
+		{
+			if (interactionContext is WireInstance wire) Controller.CreateProbe(wire.SourcePin, mouseOpenMenuWorldPos);
+			else if (interactionContext is PinInstance pin) Controller.CreateProbe(pin, mouseOpenMenuWorldPos);
 		}
 
 		static void OpenStopWhen()
