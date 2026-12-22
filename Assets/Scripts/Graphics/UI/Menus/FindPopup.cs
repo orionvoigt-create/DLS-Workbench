@@ -80,8 +80,8 @@ namespace DLS.Graphics
 		public static void DrawMenu()
 		{
 			confirmedIndex = -1;
-			float bottom = BottomBarUI.barHeight + Margin;
-			Vector2 topLeft = new(Margin, UI.Height - Margin);
+			float bottom = Margin;
+			Vector2 topLeft = new(EditArea.GetBounds(Project.ActiveProject).Left + Margin, UI.Height - Margin);
 			Draw.ID panelID = UI.ReservePanel();
 
 			using (UI.BeginBoundsScope(true))
@@ -154,7 +154,7 @@ namespace DLS.Graphics
 		{
 			const float step = RowHeight + 0.3f;
 			ScrollBarState scroll = UI.GetScrollbarState(ID_Scrollbar);
-			float listHeight = UI.Height - BottomBarUI.barHeight - 12;
+			float listHeight = UI.Height - 12;
 			scroll.scrollY = Mathf.Clamp(scroll.scrollY, (selectedIndex + 1) * step - listHeight, selectedIndex * step); // (gets clamped to a valid value when drawn)
 		}
 

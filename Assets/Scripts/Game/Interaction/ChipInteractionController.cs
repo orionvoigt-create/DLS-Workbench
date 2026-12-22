@@ -79,7 +79,7 @@ namespace DLS.Game
 
 		// When placing multiple elements at a time, scrolling adjusts the vertical spacing between them instead of zooming (unless ctrl is held).
 		// This is disabled if elements were duplicated, since then we want to preserve relative positions.
-		public bool ScrollAdjustsSpacing => HasControl && isPlacingNewElements && !newElementsAreDuplicatedElements && !InputHelper.CtrlIsHeld && (InputHelper.ShiftIsHeld || IsPlacingMultipleElements()) && !BottomBarUI.WillUseScrollInput;
+		public bool ScrollAdjustsSpacing => HasControl && isPlacingNewElements && !newElementsAreDuplicatedElements && !InputHelper.CtrlIsHeld && (InputHelper.ShiftIsHeld || IsPlacingMultipleElements()) && !PartsPanel.IsMouseOver;
 		public bool IsPlacingElementOrCreatingWire => isPlacingNewElements || IsCreatingWire;
 		public bool IsPlacingOrMovingElementOrCreatingWire => isPlacingNewElements || IsMovingSelection || IsCreatingWire || isMovingWireEditPoint || IsResizingNote;
 		public bool IsResizingNote => noteToResize != null;
@@ -855,6 +855,14 @@ namespace DLS.Game
 			IsMovingSelection = false;
 			movingWires = null;
 			DeselectPartsInsideAreas();
+		}
+
+		// A chip that has been dragged out of the parts panel is placed where it was dropped
+		public void FinishPlacingFromDrag()
+		{
+			if (!isPlacingNewElements || IsCreatingWire || !HasControl) return;
+			UpdatePositionsToMouse();
+			FinishPlacingNewElements();
 		}
 
 		void FinishPlacingNewElements()

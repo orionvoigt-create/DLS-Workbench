@@ -91,9 +91,17 @@ namespace DLS.Game
 			flightStartTime = Time.time;
 		}
 
-		// Move to something, and zoom if it's too small or too large to be seen well. Part of the screen may be covered on the left side.
+		// Fit the whole chip on the screen
+		public static void FrameAll()
+		{
+			flightView = null;
+			chipViewStateLookup.Remove(GetChipKey(Project.ActiveProject));
+		}
+
+		// Move to something, and zoom if it's too small or too large to be seen well. Part of the screen may be covered on the left side (in addition to the parts panel).
 		public static void FlyTo(Bounds2D target, float coveredWidthT = 0)
 		{
+			coveredWidthT += EditArea.GetBounds(Project.ActiveProject).Left / UI.Width;
 			const float maxComfortableSize = 5.5f;
 			float aspect = (float)Screen.width / Screen.height;
 			float minSize = Mathf.Max(target.Height / 2, target.Width / 2 / (aspect * (1 - coveredWidthT))) * 1.4f;
@@ -312,16 +320,17 @@ namespace DLS.Game
 
 			// Set cam orthoSize to fit contents of chip on screen
 			const float uiScreenHeight = UI.Width * 9 / 16f;
-			float topBarHeight = UIDrawer.GetTopBarHeight(Project.ActiveProject);
-			float visibleHeightT = 1 - (BottomBarUI.barHeight + topBarHeight) / uiScreenHeight;
-			view.OrthoSize = Mathf.Max(bounds.Height / visibleHeightT, bounds.Width * 9 / 16f) * 0.5f;
+			Bounds2D area = EditArea.GetBounds(Project.ActiveProject);
+			float visibleHeightT = area.Height / uiScreenHeight;
+			float visibleWidthT = area.Width / UI.Width;
+			view.OrthoSize = Mathf.Max(bounds.Height / visibleHeightT, bounds.Width / visibleWidthT * 9 / 16f) * 0.5f;
 			view.OrthoSize += view.OrthoSize * 0.1f; // Padding
 			const float minSize = 3.5f; // (so that small chips aren't shown enormously large)
 			view.OrthoSize = Mathf.Clamp(view.OrthoSize, minSize, zoomRange.y);
 
-			// Move cam slightly from bounds centre to account for regions at the top and bottom of the screen that are blocked by bars
+			// Move cam from bounds centre to account for the parts of the screen that are covered by the panel and bars
 			float worldUnitsPerUIUnit = view.OrthoSize * 2 / uiScreenHeight;
-			view.Pos = bounds.Centre + Vector2.down * ((BottomBarUI.barHeight - topBarHeight) * worldUnitsPerUIUnit / 2);
+			view.Pos = bounds.Centre - (area.Centre - new Vector2(UI.Width, uiScreenHeight) / 2) * worldUnitsPerUIUnit;
 			return view;
 		}
 

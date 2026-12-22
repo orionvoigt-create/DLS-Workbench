@@ -52,7 +52,8 @@ namespace DLS.Graphics
 			Vector2 centre = InputHelper.WorldCam.transform.position;
 			Vector2 halfSize = new Vector2(InputHelper.WorldCam.orthographicSize * Screen.width / Screen.height, InputHelper.WorldCam.orthographicSize);
 			float top = UIDrawer.GetTopBarHeight(project) * unitsPerUIUnit;
-			return new Bounds2D(centre - halfSize + Vector2.up * (BottomBarUI.barHeight * unitsPerUIUnit), centre + halfSize + Vector2.down * top);
+			Bounds2D area = EditArea.GetBounds(project);
+			return new Bounds2D(centre - halfSize + new Vector2(area.Left, area.Bottom) * unitsPerUIUnit, centre + halfSize + Vector2.down * top);
 		}
 
 		static void UpdateContent(DevChipInstance chip)

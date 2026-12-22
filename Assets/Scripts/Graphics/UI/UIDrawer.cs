@@ -67,7 +67,11 @@ namespace DLS.Graphics
 		{
 			MenuType menuToDraw = ActiveMenu; // cache state in case it changes while drawing/updating the menus
 
-			if (menuToDraw != MenuType.ChipCustomization) BottomBarUI.DrawUI(project);
+			if (menuToDraw != MenuType.ChipCustomization)
+			{
+				PartsPanel.Draw(project, !(menuToDraw is MenuType.None or MenuType.BottomBarMenuPopup));
+				BottomBarUI.DrawUI(project);
+			}
 
 			if (menuToDraw == MenuType.ChipSave) ChipSaveMenu.DrawMenu();
 			else if (menuToDraw == MenuType.ChipSaveIn) ChipSaveInMenu.DrawMenu();
@@ -107,7 +111,7 @@ namespace DLS.Graphics
 				if (TabBar.IsVisible(project)) TabBar.DrawBar(project, GetStatusBarHeight(project)); // (last, since this may change what's being viewed)
 				SelectionBarUI.DrawBar(project);
 				UpdatePopup.NotifyIfAvailable();
-				Toast.Draw(BottomBarUI.barHeight + SelectionBarUI.GetOccupiedHeight(project));
+				Toast.Draw(EditArea.GetBounds(project), SelectionBarUI.GetOccupiedHeight(project));
 				RecentPartsRing.Update(project);
 			}
 
@@ -186,6 +190,7 @@ namespace DLS.Graphics
 			ContextMenu.Reset();
 			UI.ResetAllStates();
 			BottomBarUI.Reset();
+			PartsPanel.Reset();
 			ChipSaveMenu.Reset();
 			ChipSaveInMenu.Reset();
 			RomEditMenu.Reset();

@@ -1,6 +1,7 @@
 using System;
 using DLS.Game;
 using Seb.Helpers;
+using Seb.Types;
 using Seb.Vis;
 using Seb.Vis.UI;
 using UnityEngine;
@@ -54,7 +55,7 @@ namespace DLS.Graphics
 		static bool IsVisible(Project project)
 		{
 			ChipInteractionController controller = project.controller;
-			return controller.SelectedElements.Count > 1 && controller.HasControl && !controller.IsPlacingOrMovingElementOrCreatingWire && !controller.IsCreatingSelectionBox && !BottomBarUI.IsCollectionPopupOpen;
+			return controller.SelectedElements.Count > 1 && controller.HasControl && !controller.IsPlacingOrMovingElementOrCreatingWire && !controller.IsCreatingSelectionBox;
 		}
 
 		public static void DrawBar(Project project)
@@ -67,7 +68,8 @@ namespace DLS.Graphics
 			float width = Pad * 2 - ButtonSpacing;
 			foreach (Item item in items) width += item.SpaceBefore + item.Width;
 
-			Vector2 centre = new(UI.Width / 2, BottomBarUI.barHeight + DistanceFromBottomBar + Height / 2);
+			Bounds2D area = EditArea.GetBounds(project);
+			Vector2 centre = new(area.Centre.x, area.Bottom + DistanceFromBottomBar + Height / 2);
 			UI.DrawPanel(centre, new Vector2(width, Height), ActiveUITheme.StarredBarCol);
 			float x = centre.x - width / 2 + Pad - ButtonSpacing;
 

@@ -35,6 +35,13 @@ namespace DLS.Description
 		public bool Prefs_PlainWireCrossings;
 		public bool Prefs_HideSpeedBar;
 
+		// Parts panel on the left side (a width of 0 means the default one)
+		[JsonProperty(DefaultValueHandling = DefaultValueHandling.Ignore)]
+		public float Prefs_PartsPanelWidth;
+
+		[JsonProperty(DefaultValueHandling = DefaultValueHandling.Ignore)]
+		public bool Prefs_PartsPanelHidden;
+
 		[JsonProperty(DefaultValueHandling = DefaultValueHandling.Ignore)]
 		public bool Prefs_HideMinimap;
 

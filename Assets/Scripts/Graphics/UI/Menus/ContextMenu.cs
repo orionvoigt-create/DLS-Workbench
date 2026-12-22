@@ -451,6 +451,19 @@ namespace DLS.Graphics
 			}
 		}
 
+		// Chip or folder in the parts panel
+		public static void OpenPartsPanelContextMenu(string name, bool isFolder)
+		{
+			interactionContextName = name;
+			bottomBarItemIsCollection = isFolder;
+			interactionContext = null;
+			SetContextMenuOpen(name);
+
+			bool isStarred = Project.ActiveProject.description.StarredList.Any(s => s.IsCollection == isFolder && ChipDescription.NameMatch(s.Name, name));
+			MenuEntry starEntry = new(Format(isStarred ? "UN-STAR" : "STAR"), () => Project.ActiveProject.SetStarred(name, !isStarred, isFolder), () => true);
+			activeContextMenuEntries = isFolder ? new[] { starEntry } : new[] { openChipEntry, pinoutEntry, starEntry };
+		}
+
 		static void SetContextMenuOpen(string header)
 		{
 			mouseOpenMenuPos = UI.ScreenToUISpace(InputHelper.MousePos);

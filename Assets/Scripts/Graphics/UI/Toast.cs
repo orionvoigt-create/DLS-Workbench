@@ -20,7 +20,7 @@ namespace DLS.Graphics
 			startTime = Time.time;
 		}
 
-		public static void Draw(float bottom)
+		public static void Draw(Bounds2D area, float extraBottom)
 		{
 			if (message == null) return;
 
@@ -35,7 +35,7 @@ namespace DLS.Graphics
 			float alpha = Mathf.Clamp01(timeRemaining / FadeDuration);
 			DrawSettings.UIThemeDLS theme = DrawSettings.ActiveUITheme;
 			Vector2 size = UI.CalculateTextSize(message, theme.FontSizeRegular, theme.FontBold) + new Vector2(3, 1.6f);
-			Vector2 centre = new(UI.Width / 2, bottom + 1 + size.y / 2);
+			Vector2 centre = new(area.Centre.x, area.Bottom + extraBottom + 1 + size.y / 2);
 			UI.DrawPanel(centre, size, new Color(0.05f, 0.05f, 0.05f, 0.93f * alpha));
 			UI.DrawText(message, theme.FontBold, theme.FontSizeRegular, centre, Anchor.TextCentre, new Color(1, 1, 1, alpha));
 		}
