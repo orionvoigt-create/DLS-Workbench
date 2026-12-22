@@ -12,6 +12,9 @@ namespace DLS.Description
 		public bool VSyncEnabled;
 		public bool DisableUpdateCheck;
 
+		// Scrolling moves the view instead of zooming (Ctrl+scroll zooms then, like a pinch on a touchpad)
+		public bool ScrollMovesView;
+
 		// Project to open when the game starts (null to start in the main menu)
 		public string LastProject;
 		public bool DisableResume;

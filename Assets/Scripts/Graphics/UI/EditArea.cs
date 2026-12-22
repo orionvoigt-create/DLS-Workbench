@@ -18,5 +18,14 @@ namespace DLS.Graphics
 			float top = ScreenHeight - (customizing ? 0 : UIDrawer.GetTopBarHeight(project));
 			return new Bounds2D(new Vector2(left, bottom), new Vector2(UI.Width, Mathf.Max(top, bottom + 1)));
 		}
+
+		// The same area in pixels (the UI keeps a 16:9 shape, with bars at the sides of the window if needed)
+		public static Bounds2D GetScreenBounds(Project project)
+		{
+			float scale = Mathf.Min(Screen.width / UI.Width, Screen.height / ScreenHeight);
+			Vector2 offset = new((Screen.width - UI.Width * scale) / 2, (Screen.height - ScreenHeight * scale) / 2);
+			Bounds2D area = GetBounds(project);
+			return new Bounds2D(offset + area.Min * scale, offset + area.Max * scale);
+		}
 	}
 }

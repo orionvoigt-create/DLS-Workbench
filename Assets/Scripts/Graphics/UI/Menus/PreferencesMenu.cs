@@ -1,6 +1,7 @@
 using System;
 using DLS.Description;
 using DLS.Game;
+using DLS.SaveSystem;
 using Seb.Types;
 using Seb.Vis;
 using Seb.Vis.UI;
@@ -113,6 +114,9 @@ namespace DLS.Graphics
 		static readonly UIHandle ID_UnwiredInputs = new("PREFS_UnwiredInputs");
 		static readonly UIHandle ID_SameEveryRun = new("PREFS_SameEveryRun");
 		static readonly UIHandle ID_ClockSpeedInput = new("PREFS_ClockSpeed");
+		static readonly UIHandle ID_Scrolling = new("PREFS_Scrolling");
+		static readonly string[] ScrollingOptions = { "Zooms", "Moves" };
+		static bool originalScrollMovesView;
 
 		static string showGridLabel;
 		static string minimapLabel;
@@ -153,6 +157,7 @@ namespace DLS.Graphics
 				DrawHeader("EDITING:");
 				int snappingMode = DrawNextWheel("Snap to grid", SnappingOptions, ID_Snapping);
 				int straightWireMode = DrawNextWheel("Straight wires", StraightWireOptions, ID_StraightWires);
+				bool scrollMovesView = DrawNextWheel("Scrolling", ScrollingOptions, ID_Scrolling) == 1;
 
 				DrawHeader("SIMULATION:");
 				bool pauseSim = MenuHelper.LabeledOptionsWheel(simStatusLabel, labelCol, labelPosCurr, entrySize, ID_SimStatus, SimulationStatusOptions, settingFieldSize.x, true) == 1;
@@ -192,18 +197,21 @@ namespace DLS.Graphics
 				project.description.Prefs_SimSameEveryRun = sameEveryRun;
 				project.description.Prefs_SimStepsPerClockTick = clockSpeed;
 				project.description.Prefs_SimPaused = pauseSim;
+				Main.ActiveAppSettings.ScrollMovesView = scrollMovesView; // (belongs to the game rather than the project)
 
 				// Cancel / Confirm
 				if (result == MenuHelper.CancelConfirmResult.Cancel)
 				{
 					// Restore original description
 					project.description = originalProjectDesc;
+					Main.ActiveAppSettings.ScrollMovesView = originalScrollMovesView;
 					UIDrawer.SetActiveMenu(UIDrawer.MenuType.None);
 				}
 				else if (result == MenuHelper.CancelConfirmResult.Confirm || openShortcuts)
 				{
 					// Save changes
 					project.UpdateAndSaveProjectDescription(project.description);
+					if (Main.ActiveAppSettings.ScrollMovesView != originalScrollMovesView) Saver.SaveAppSettings(Main.ActiveAppSettings);
 					UIDrawer.SetActiveMenu(openShortcuts ? UIDrawer.MenuType.Shortcuts : UIDrawer.MenuType.None);
 				}
 			}
@@ -238,6 +246,7 @@ namespace DLS.Graphics
 		public static void OnMenuOpened()
 		{
 			originalProjectDesc = Project.ActiveProject.description;
+			originalScrollMovesView = Main.ActiveAppSettings.ScrollMovesView;
 
 			showGridLabel = CreateLabel("Show grid", Command.ToggleGrid);
 			minimapLabel = CreateLabel("Minimap", Command.ToggleMinimap);
@@ -269,6 +278,7 @@ namespace DLS.Graphics
 			UI.GetWheelSelectorState(ID_SpeedBar).index = projDesc.Prefs_HideSpeedBar ? 1 : 0;
 			UI.GetWheelSelectorState(ID_UnwiredInputs).index = projDesc.Prefs_SimUnwiredIsZero ? 1 : 0;
 			UI.GetWheelSelectorState(ID_SameEveryRun).index = projDesc.Prefs_SimSameEveryRun ? 1 : 0;
+			UI.GetWheelSelectorState(ID_Scrolling).index = Main.ActiveAppSettings.ScrollMovesView ? 1 : 0;
 			// -- Input fields
 			UI.GetInputFieldState(ID_ClockSpeedInput).SetText(projDesc.Prefs_SimStepsPerClockTick + "", false);
 		}

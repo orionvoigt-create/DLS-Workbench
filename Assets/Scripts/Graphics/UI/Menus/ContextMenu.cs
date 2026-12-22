@@ -208,7 +208,8 @@ namespace DLS.Graphics
 		static void HandleOpenMenuInput()
 		{
 			// Open menu input
-			if (InputHelper.IsMouseDownThisFrame(MouseButton.Right) && !KeyboardShortcuts.CameraActionKeyHeld && !InteractionState.MouseIsOverUI)
+			// (opens when the right button is let go of, unless it was dragged, since that moves the view)
+			if (CameraController.RightClickedThisFrame && !InteractionState.MouseIsOverUI)
 			{
 				bool inCustomizeMenu = UIDrawer.ActiveMenu == UIDrawer.MenuType.ChipCustomization;
 				IInteractable hoverElement = InteractionState.ElementUnderMouse;

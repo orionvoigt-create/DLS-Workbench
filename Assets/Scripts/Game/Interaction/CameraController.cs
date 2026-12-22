@@ -25,6 +25,18 @@ namespace DLS.Game
 
 		static Vector2 mouseDragScreenPosOld;
 
+		// The right button moves the view when it's dragged, and opens a menu when it's only clicked
+		const float RightClickMaxMovement = 4; // (pixels)
+		static bool isRightButtonPressed;
+		static bool rightButtonIsDragging;
+		static Vector2 rightButtonPressPos;
+		static int rightClickFrame = -1;
+		public static bool RightClickedThisFrame => rightClickFrame == Time.frameCount;
+
+		// The view follows the mouse when something is dragged to the edge of the screen
+		public const float EdgePanSpeed = 1.5f; // (times the zoom level, per second)
+		const float EdgeZoneT = 0.03f;
+
 		static ViewState customizeView = new();
 		static ViewState mainMenuView = new();
 		public static ViewState activeView;
@@ -75,8 +87,10 @@ namespace DLS.Game
 				Vector2 mouseWorldPos = camera.ScreenToWorldPoint(mouseScreenPos);
 
 				UpdateFlight();
+				HandleRightButton(mouseScreenPos);
 				HandlePanInput(mouseScreenPos, mouseWorldPos);
 				HandleZoomInput(mouseScreenPos);
+				HandleEdgePanning(mouseScreenPos);
 			}
 
 			UpdateCameraState();
@@ -152,7 +166,7 @@ namespace DLS.Game
 					ContextMenu.CloseContextMenu();
 				}
 
-				if ((InputHelper.IsMouseHeld(MouseButton.Middle) || InputHelper.IsMouseHeld(MouseButton.Left)) && isMovingCamera)
+				if ((InputHelper.IsMouseHeld(MouseButton.Middle) || InputHelper.IsMouseHeld(MouseButton.Left) || (InputHelper.IsMouseHeld(MouseButton.Right) && rightButtonIsDragging)) && isMovingCamera)
 				{
 					Vector2 mouseWorldPosOld = camera.ScreenToWorldPoint(mouseDragScreenPosOld);
 					MovePosition(mouseWorldPosOld - mouseWorldPos);
@@ -165,6 +179,59 @@ namespace DLS.Game
 			{
 				isMovingCamera = false;
 			}
+		}
+
+		// Dragging with the right button moves the view. If the mouse hardly moved, it was a click instead (which opens a menu)
+		static void HandleRightButton(Vector2 mouseScreenPos)
+		{
+			// (a right-click while placing something only cancels that)
+			bool isPlacing = Project.ActiveProject?.controller != null && Project.ActiveProject.controller.IsPlacingOrMovingElementOrCreatingWire;
+			if (InputHelper.IsMouseDownThisFrame(MouseButton.Right) && !KeyboardShortcuts.CameraActionKeyHeld && CanStartNewInput && !isMovingCamera && !isPlacing)
+			{
+				isRightButtonPressed = true;
+				rightButtonIsDragging = false;
+				rightButtonPressPos = mouseScreenPos;
+			}
+
+			if (!isRightButtonPressed) return;
+
+			if (!rightButtonIsDragging && CanMove && (mouseScreenPos - rightButtonPressPos).magnitude > RightClickMaxMovement)
+			{
+				rightButtonIsDragging = true;
+				isMovingCamera = true;
+				mouseDragScreenPosOld = rightButtonPressPos;
+				ContextMenu.CloseContextMenu();
+			}
+
+			if (!InputHelper.IsMouseHeld(MouseButton.Right))
+			{
+				if (!rightButtonIsDragging) rightClickFrame = Time.frameCount;
+				else isMovingCamera = false;
+				isRightButtonPressed = false;
+				rightButtonIsDragging = false;
+			}
+		}
+
+		static void HandleEdgePanning(Vector2 mouseScreenPos)
+		{
+			ChipInteractionController controller = Project.ActiveProject?.controller;
+			if (controller == null || !CanMove || isMovingCamera) return;
+			bool isDragging = controller.IsCreatingWire || controller.IsMovingSelection || controller.IsCreatingSelectionBox || controller.IsPlacingElements || controller.isMovingWireEditPoint;
+			if (!isDragging) return;
+
+			Bounds2D area = EditArea.GetScreenBounds(Project.ActiveProject);
+			if (!area.PointInBounds(mouseScreenPos)) return;
+
+			float zone = Mathf.Max(12, Mathf.Min(area.Width, area.Height) * EdgeZoneT * 16 / 9f);
+			Vector2 dir = Vector2.zero;
+			if (mouseScreenPos.x < area.Left + zone) dir.x = -(1 - (mouseScreenPos.x - area.Left) / zone);
+			else if (mouseScreenPos.x > area.Right - zone) dir.x = 1 - (area.Right - mouseScreenPos.x) / zone;
+			if (mouseScreenPos.y < area.Bottom + zone) dir.y = -(1 - (mouseScreenPos.y - area.Bottom) / zone);
+			else if (mouseScreenPos.y > area.Top - zone) dir.y = 1 - (area.Top - mouseScreenPos.y) / zone;
+			if (dir == Vector2.zero) return;
+
+			flightView = null;
+			MovePosition(dir * (EdgePanSpeed * activeView.OrthoSize * Time.deltaTime));
 		}
 
 		// Zoom with middle mouse scroll, or alt+right-mouse drag
@@ -184,11 +251,25 @@ namespace DLS.Game
 					float zoomDelta = zoomDeltaRaw / Screen.width * zoomSpeed * 5 * zoomPrev;
 					targetZoom = zoomPrev + zoomDelta;
 				}
-				// Middle-mouse scroll zoom
+				// Scrolling zooms, or moves the view (depending on the setting, and the opposite while Ctrl is held). Sideways scrolling always moves the view.
 				else if (CanMiddleMouseZoom())
 				{
-					float deltaZoom = -InputHelper.MouseScrollDelta.y * zoomPrev * zoomSpeed * 0.1f;
-					targetZoom = zoomPrev + deltaZoom;
+					Vector2 scroll = InputHelper.MouseScrollDelta;
+					bool scrollMoves = Main.ActiveAppSettings.ScrollMovesView && !InputHelper.CtrlIsHeld;
+					const float scrollMoveSpeed = 0.15f; // (times the zoom level, per notch)
+					Vector2 move = new(scroll.x, scrollMoves ? scroll.y : 0);
+					if (move != Vector2.zero)
+					{
+						flightView = null;
+						MovePosition(move * (zoomPrev * scrollMoveSpeed));
+						mouseWorldPosAfterPanning = camera.ScreenToWorldPoint(mouseScreenPos);
+					}
+
+					if (!scrollMoves)
+					{
+						float deltaZoom = -scroll.y * zoomPrev * zoomSpeed * 0.1f;
+						targetZoom = zoomPrev + deltaZoom;
+					}
 				}
 
 				SetZoom(targetZoom);
