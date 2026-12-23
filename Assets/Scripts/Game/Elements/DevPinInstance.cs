@@ -35,6 +35,11 @@ namespace DLS.Game
 		// Labels that the player has given to individual bits, starting with the lowest one (null if none of them have a label)
 		public string[] BitLabels { get; private set; }
 
+		// What the pin does (shown when hovering over it, in the library and in datasheets). NotesEdited: changed here since the chip was loaded or saved,
+		// so saving uses this; otherwise saving keeps what's saved (it may have been changed in the library meanwhile)
+		public string Notes;
+		public bool NotesEdited;
+
 		uint lastValueSentByPlayer; // (two-way pins only)
 
 		public DevPinInstance(PinDescription pinDescription, bool isInput)
@@ -52,6 +57,8 @@ namespace DLS.Game
 			BitCount = pinDescription.BitCount;
 
 			Pin = new PinInstance(pinDescription, new PinAddress(ID, 0), this, isInput);
+			Notes = pinDescription.Notes;
+			NotesEdited = false;
 			pinValueDisplayMode = pinDescription.ValueDisplayMode;
 			LayoutSide = pinDescription.Side;
 			LayoutSlot = pinDescription.SideSlot;

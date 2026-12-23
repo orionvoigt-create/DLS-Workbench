@@ -222,6 +222,14 @@ namespace DLS.Game
 		{
 			LastSavedDescription = savedDescription;
 
+			// Pin descriptions are now what's saved (so a later change in the library isn't undone by saving this chip again)
+			foreach (DevPinInstance devPin in Elements.OfType<DevPinInstance>())
+			{
+				devPin.NotesEdited = false;
+				PinDescription saved = savedDescription.InputPins.Concat(savedDescription.OutputPins).FirstOrDefault(p => p.ID == devPin.ID);
+				devPin.Notes = saved.Notes;
+			}
+
 			// Pins can be renamed and moved from the customization menu, so make sure they match what was saved
 			ApplyPinNamesAndLayout(savedDescription);
 

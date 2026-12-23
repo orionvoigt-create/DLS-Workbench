@@ -21,7 +21,7 @@ namespace DLS.Graphics
 		const int MaxFolderNameLength = 24;
 		const int MaxBarNameLength = 16;
 		const int MaxChipNotesLength = 160;
-		const int MaxPinNotesLength = 80;
+		public const int MaxPinNotesLength = 80;
 
 		const float ListPanelWidth = 34.5f;
 		const float RowHeight = 2;
@@ -757,7 +757,7 @@ namespace DLS.Graphics
 				if (nameInput.text != GetSelectedPin().Name) SetSelectedPinName(nameInput.text);
 			}
 
-			string placeholder = isPinSelected ? "Notes (optional)" : "What does this chip do?";
+			string placeholder = isPinSelected ? "What does this pin do?" : "What does this chip do?";
 			UI.InputField(ID_NotesInput, inputTheme, inputTopLeft, new Vector2(topLeft.x + size.x - inputTopLeft.x, ButtonHeight), placeholder, Anchor.TopLeft, 1, isPinSelected ? validatePinNotesInput : validateChipNotesInput);
 
 			if (focusNotesInput) notesInput.SetFocus(true);
@@ -1191,10 +1191,21 @@ namespace DLS.Graphics
 			SetNotes(displayedChip, notes);
 
 			// Chips that are open for editing keep track of their last saved version, and this may be a different instance to the one in the library
-			foreach (DevChipInstance openChip in project.Tabs.SelectMany(t => t.Chips))
+			foreach (DevChipInstance openChip in project.AllTabs.SelectMany(t => t.Chips))
 			{
 				ChipDescription saved = openChip.LastSavedDescription;
 				if (saved != null && saved != displayedChip && saved.NameMatch(displayedChip.Name)) SetNotes(saved, notes);
+
+				// The pins of an open copy show the new description too (it's the newest change, so it's what saving that copy keeps)
+				if (selectedPinIndex != -1 && saved != null && saved.NameMatch(displayedChip.Name))
+				{
+					int pinID = PinLayoutHelper.GetPin(displayedChip, selectedPinIndex).ID;
+					foreach (DevPinInstance devPin in openChip.GetInputPins().Concat(openChip.GetOutputPins()).Where(p => p.ID == pinID))
+					{
+						devPin.Notes = notes;
+						devPin.NotesEdited = false;
+					}
+				}
 			}
 
 			chipWithUnsavedChanges = displayedChip;
