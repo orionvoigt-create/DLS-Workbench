@@ -9,6 +9,9 @@ namespace DLS.Game
 	{
 		public readonly List<ChipDescription> allChips = new();
 
+		// Goes up every time a chip is added, changed, renamed or removed (so that what's worked out from the library can be kept until then)
+		public int Version { get; private set; }
+
 		readonly HashSet<string> builtinChipNames = new(ChipDescription.NameComparer);
 		Dictionary<string, ChipDescription> descriptionFromNameLookup = new(ChipDescription.NameComparer);
 
@@ -38,6 +41,7 @@ namespace DLS.Game
 
 		void RebuildChipDescriptionLookup()
 		{
+			Version++;
 			// (the simulation may be using the lookup at the same time, so it must never be incomplete)
 			Dictionary<string, ChipDescription> newLookup = new(ChipDescription.NameComparer);
 

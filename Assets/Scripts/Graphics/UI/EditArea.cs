@@ -14,11 +14,14 @@ namespace DLS.Graphics
 		{
 			bool customizing = UIDrawer.ActiveMenu == UIDrawer.MenuType.ChipCustomization;
 			float left = customizing ? 0 : PartsPanel.GetWidth(project);
-			float bottom = customizing ? 0 : RecorderPanel.GetHeight();
+			float bottom = customizing ? 0 : RecorderPanel.GetHeight() + GatesBar.GetHeight(project);
 			float right = UI.Width - (customizing ? 0 : FaultsPanel.GetWidth() + MpuWindow.GetWidth());
 			float top = ScreenHeight - (customizing ? 0 : UIDrawer.GetTopBarHeight(project));
 			return new Bounds2D(new Vector2(left, bottom), new Vector2(right, Mathf.Max(top, bottom + 1)));
 		}
+
+		// Where the panels at the right (FAULTS, the MPU window) end at the bottom: on the recorder, next to the gates bar
+		public static float GetPanelsBottom(Project project) => UIDrawer.ActiveMenu == UIDrawer.MenuType.ChipCustomization ? 0 : RecorderPanel.GetHeight();
 
 		// The same area in pixels (the UI keeps a 16:9 shape, with bars at the sides of the window if needed)
 		public static Bounds2D GetScreenBounds(Project project)

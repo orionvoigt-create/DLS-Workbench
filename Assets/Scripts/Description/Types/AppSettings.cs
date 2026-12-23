@@ -24,6 +24,8 @@ namespace DLS.Description
 
 		// Scrolling zooms and moves the view at once, instead of gliding there
 		public bool NoSmoothMovement;
+		public bool HideGatesBar; // (the bar with the seven gates at the bottom of the board)
+		public bool GatesBarCollapsed; // (only its small GATES tab is shown)
 
 		// Scrolling in on a chip that fills most of the view opens it, and scrolling out of it goes back out
 		public bool ZoomIntoChips;

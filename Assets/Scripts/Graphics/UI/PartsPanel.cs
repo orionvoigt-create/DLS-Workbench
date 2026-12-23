@@ -215,7 +215,7 @@ namespace DLS.Graphics
 			}
 		}
 
-		static void StartPlacing(Project project, string chipName)
+		public static void StartPlacing(Project project, string chipName)
 		{
 			if (GetDisabledReason(project, chipName) != null) return;
 			project.controller.StartPlacing(project.chipLibrary.GetChipDescription(chipName));
@@ -229,7 +229,7 @@ namespace DLS.Graphics
 			if (!InputHelper.IsMouseUpThisFrame(MouseButton.Left) && InputHelper.IsMouseHeld(MouseButton.Left)) return;
 
 			isDraggingChipOut = false;
-			if (!IsMouseOver && project.controller.IsPlacingElements) project.controller.FinishPlacingFromDrag();
+			if (!IsMouseOver && !GatesBar.IsMouseOver && project.controller.IsPlacingElements) project.controller.FinishPlacingFromDrag();
 		}
 
 		static void HandleSearchKeys(Project project, InputFieldState search)

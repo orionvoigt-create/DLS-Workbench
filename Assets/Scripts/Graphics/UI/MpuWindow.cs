@@ -466,7 +466,7 @@ namespace DLS.Graphics
 
 			UpdatePinActions();
 			UIThemeDLS theme = ActiveUITheme;
-			PanelBounds = new Bounds2D(new Vector2(UI.Width - Width, editArea.Bottom), new Vector2(UI.Width, editArea.Top));
+			PanelBounds = new Bounds2D(new Vector2(UI.Width - Width, EditArea.GetPanelsBottom(project)), new Vector2(UI.Width, editArea.Top));
 			UI.DrawPanel(PanelBounds, backgroundCol);
 			frameIgnoreInputs = inOtherMenu || ContextMenu.HasFocus();
 			if (frameIgnoreInputs) UnfocusAll();

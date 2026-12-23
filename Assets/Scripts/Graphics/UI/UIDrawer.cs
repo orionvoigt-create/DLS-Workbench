@@ -93,6 +93,7 @@ namespace DLS.Graphics
 				PartsPanel.Draw(project, inOtherMenu);
 				RecorderPanel.Draw(project, EditArea.GetBounds(project), inOtherMenu);
 				RecorderPanel.UpdateStops(project);
+				GatesBar.Draw(project, EditArea.GetBounds(project), inOtherMenu);
 				FaultsPanel.Draw(project, EditArea.GetBounds(project), inOtherMenu);
 				MpuWindow.Draw(project, EditArea.GetBounds(project), inOtherMenu);
 				CompareOverlay.DrawBar(project, EditArea.GetBounds(project), inOtherMenu);

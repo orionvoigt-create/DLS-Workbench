@@ -153,7 +153,8 @@ namespace DLS.Graphics
 			[Page.Editing] = new Row[]
 			{
 				new("Snap to grid", "Parts and wire corners land on the grid: while Ctrl is held, when the grid is shown, or always.", SnappingOptions, () => S.Snapping, v => S.Snapping = v),
-				new("Zoom into chips", "Keep scrolling in on a chip and it opens where it is, still running, down to the NAND gates. Scroll out to leave it.", OffOn, () => B(S.ZoomIntoChips), v => S.ZoomIntoChips = v == 1)
+				new("Zoom into chips", "Keep scrolling in on a chip and it opens where it is, still running, down to the NAND gates. Scroll out to leave it.", OffOn, () => B(S.ZoomIntoChips), v => S.ZoomIntoChips = v == 1),
+				new("Gates bar", "A bar at the bottom of the board with NAND, AND, OR, XOR, NOR, XNOR and NOT, ready to place. Its \u25bc button folds it to a small GATES tab.", ShowHide, () => B(S.HideGatesBar), v => S.HideGatesBar = v == 1)
 			},
 			[Page.Moving] = new Row[]
 			{
