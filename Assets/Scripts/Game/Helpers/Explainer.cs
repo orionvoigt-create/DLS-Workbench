@@ -69,7 +69,6 @@ namespace DLS.Game
 		// Quine-McCluskey: find all prime implicants, then the smallest set of them that covers every row where the output is on
 		static List<Term> Minimise(Bits bits, int outputBit)
 		{
-			int all = bits.AllInputs;
 			List<int> onRows = new();
 			HashSet<int> careless = new();
 			for (int row = 0; row < bits.RowCount; row++)
@@ -79,7 +78,17 @@ namespace DLS.Game
 				else if (state < 0) careless.Add(row); // (unknown values don't matter)
 			}
 
-			if (onRows.Count == 0) return new List<Term>();
+			List<Term> chosen = MinimiseRows(bits.InputCount, onRows, careless).Select(t => new Term(t.Value, t.Mask)).ToList();
+			chosen.Sort((a, b) => CompareTerms(bits, a, b));
+			return chosen;
+		}
+
+		// The fewest products of inputs (then the fewest inputs in them) that are on for every row in onRows, and off for every other row that isn't careless.
+		// Rows are numbered by their inputs, the first input having the highest bit; Mask says which inputs are part of a product, and Value whether each of those is on.
+		public static List<(int Mask, int Value)> MinimiseRows(int inputCount, IList<int> onRows, ICollection<int> careless)
+		{
+			int all = (1 << inputCount) - 1;
+			if (onRows.Count == 0) return new List<(int, int)>();
 
 			// Combine terms that differ in one input, until nothing can be combined anymore
 			HashSet<Term> current = new(onRows.Concat(careless).Select(r => new Term(r, all)));
@@ -153,8 +162,7 @@ namespace DLS.Game
 				chosen.AddRange(best);
 			}
 
-			chosen.Sort((a, b) => CompareTerms(bits, a, b));
-			return chosen;
+			return chosen.Select(t => (t.Mask, t.Value)).ToList();
 
 			static bool Covers(Term t, int row) => (row & t.Mask) == t.Value;
 			static int Literals(List<Term> terms) => terms.Sum(t => Popcount(t.Mask));

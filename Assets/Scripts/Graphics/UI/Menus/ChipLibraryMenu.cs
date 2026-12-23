@@ -54,7 +54,7 @@ namespace DLS.Graphics
 		static readonly string[] buttonNames_folder = { "NEW SUBFOLDER", "RENAME" };
 		static readonly string[] buttonNames_folderStar = { "STAR", "DELETE" };
 		static readonly string[] buttonNames_bars = { "NEW BAR", "RENAME BAR", "DELETE BAR" };
-		static readonly string[] buttonNames_main = { "NEW FOLDER", "ADD SHARED CHIP", "EXIT LIBRARY" };
+		static readonly string[] buttonNames_main = { "NEW FOLDER", "ADD SHARED CHIP", "CHIP FROM TABLE", "EXIT LIBRARY" };
 		static readonly bool[] interactableStates = new bool[4];
 
 		static readonly UI.ScrollViewDrawElementFunc drawFolderRow = DrawFolderRow;
@@ -512,7 +512,8 @@ namespace DLS.Graphics
 
 					if (buttonIndex == 0) StartNaming(Mode.CreateFolder, string.Empty);
 					else if (buttonIndex == 1) OpenSharedChips();
-					else if (buttonIndex == 2) ExitLibrary();
+					else if (buttonIndex == 2) UIDrawer.SetActiveMenu(UIDrawer.MenuType.TableChip);
+					else if (buttonIndex == 3) ExitLibrary();
 					break;
 				}
 			}
