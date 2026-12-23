@@ -49,6 +49,7 @@ namespace DLS.Graphics
 			{
 				Vector2 topLeft = UI.Centre + new Vector2(-totalWidth / 2, listSize.y / 2);
 				UI.DrawText("Older saves of " + chipName, ActiveUITheme.FontBold, ActiveUITheme.FontSizeRegular, topLeft + Vector2.up * 1.5f, Anchor.TextCentreLeft, new Color(0.46f, 1, 0.54f));
+				HelpButton.Draw(topLeft + new Vector2(totalWidth, 2.5f), "compare", 2);
 				UI.DrawScrollView(ID_Scrollbar, topLeft, listSize, 0, Anchor.TopLeft, ActiveUITheme.ScrollTheme, drawRow, entries.Length);
 
 				Vector2 infoTopLeft = topLeft + Vector2.right * (listSize.x + DefaultButtonSpacing);

@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using DLS.Description;
 using DLS.Game;
@@ -17,6 +18,7 @@ namespace DLS.Graphics
 		const bool capitalize = true;
 
 		static MenuScreen activeMenuScreen = MenuScreen.Main;
+		static MenuScreen helpReturnScreen = MenuScreen.Main;
 		static PopupKind activePopup = PopupKind.None;
 
 		static readonly UIHandle ID_ProjectNameInput = new("MainMenu_ProjectNameInputField");
@@ -67,8 +69,8 @@ namespace DLS.Graphics
 		{
 			Simulator.UpdateInPausedState();
 			
-			// (Preferences and the menus opened from it handle Escape themselves: it cancels their changes)
-			bool screenHandlesEscape = activeMenuScreen is MenuScreen.Preferences or MenuScreen.Shortcuts or MenuScreen.CustomTheme or MenuScreen.Versions;
+			// (Preferences and the menus opened from it handle Escape themselves: it cancels their changes. The help goes back to where it was opened from.)
+			bool screenHandlesEscape = activeMenuScreen is MenuScreen.Preferences or MenuScreen.Shortcuts or MenuScreen.CustomTheme or MenuScreen.Versions or MenuScreen.Help;
 			if (KeyboardShortcuts.CancelShortcutTriggered && activePopup == PopupKind.None && !screenHandlesEscape)
 			{
 				BackToMain();
@@ -89,7 +91,7 @@ namespace DLS.Graphics
 				UI.DrawText("WORKBENCH", FontType.Born2bSporty, titleFontSize * 0.4f, UI.Centre + Vector2.up * (titleHeight - 11.5f), Anchor.CentreTop, shadowCol); // (the name of this mod)
 			}
 
-			DrawVersionInfo();
+			if (activeMenuScreen != MenuScreen.Help) DrawVersionInfo(); // (the help covers the whole screen, and text would show through it)
 
 			switch (activeMenuScreen)
 			{
@@ -140,7 +142,13 @@ namespace DLS.Graphics
 					if (CustomThemeMenu.DrawMenu()) OpenPreferences();
 					break;
 				case MenuScreen.Help:
-					if (HelpMenu.DrawContents()) BackToMain();
+					if (HelpMenu.DrawContents())
+					{
+						// (back to the screen it was opened from, as it was: a ? in the preferences keeps the changes not yet confirmed)
+						if (helpReturnScreen == MenuScreen.Main) BackToMain();
+						else activeMenuScreen = helpReturnScreen;
+					}
+
 					break;
 			}
 
@@ -169,6 +177,44 @@ namespace DLS.Graphics
 			activeMenuScreen = MenuScreen.Main;
 			activePopup = PopupKind.None;
 			selectedProjectIndex = -1;
+			NextTip();
+		}
+
+		// ---- A tip under the buttons: a different one each time the main menu opens (PREFERENCES, HELP turns them off) ----
+		static int tipIndex = -1;
+
+		static void NextTip()
+		{
+			int count = HelpTopics.Tips.Count;
+			if (count == 0) return;
+			tipIndex = tipIndex < 0 ? (int)(System.DateTime.Now.Ticks / 10_000_000 % count) : (tipIndex + 1) % count;
+		}
+
+		static List<string> tipLines;
+		static (int index, int keys, float fontSize) tipLinesFor = (-1, -1, 0);
+
+		static void DrawTip(DrawSettings.UIThemeDLS theme)
+		{
+			if (Main.ActiveAppSettings.HelpTipsOff || GameUpdater.LastUpdateMessage != null) return;
+
+			float fontSize = theme.FontSizeRegular;
+			if (tipLinesFor != (tipIndex, CommandKeys.Version, fontSize)) // (made again only when the tip, the keys in it, or the theme change)
+			{
+				IReadOnlyList<string> tips = HelpTopics.Tips;
+				if (tips.Count == 0) return;
+				if (tipIndex < 0 || tipIndex >= tips.Count) NextTip();
+				tipLines = PreferencesMenu.WrapText("Tip: " + tips[tipIndex], 80, fontSize, theme.FontRegular);
+				tipLinesFor = (tipIndex, CommandKeys.Version, fontSize);
+			}
+
+			List<string> lines = tipLines;
+			float lineHeight = fontSize * 1.35f;
+			float y = 9.2f;
+			foreach (string line in lines.Take(2))
+			{
+				UI.DrawText(line, theme.FontRegular, fontSize, new Vector2(UI.Centre.x, y), Anchor.TextCentre, new Color(1, 1, 1, 0.55f));
+				y -= lineHeight;
+			}
 		}
 
 		static void DrawMainScreen()
@@ -198,11 +244,7 @@ namespace DLS.Graphics
 				OpenPreferences();
 			}
 			else if (buttonIndex == 3) OpenVersions(false);
-			else if (buttonIndex == 4 || KeyboardShortcuts.HelpShortcutTriggered)
-			{
-				activeMenuScreen = MenuScreen.Help;
-				HelpMenu.OnMenuOpened();
-			}
+			else if (buttonIndex == 4 || KeyboardShortcuts.HelpShortcutTriggered) OpenHelp();
 			else if (buttonIndex == 5 || KeyboardShortcuts.MainMenu_QuitShortcutTriggered) // Quit
 			{
 				Quit();
@@ -211,6 +253,8 @@ namespace DLS.Graphics
 			{
 				activePopup = PopupKind.Update;
 			}
+
+			DrawTip(theme);
 
 			if (GameUpdater.LastUpdateMessage != null)
 			{
@@ -329,6 +373,16 @@ namespace DLS.Graphics
 			VersionsMenu.OpenedFromPreferences = fromPreferences;
 			VersionsMenu.OnMenuOpened();
 		}
+
+		// Shows the help, from whichever screen of the main menu is open (HelpMenu.OpenAt chooses the topic)
+		public static void OpenHelp()
+		{
+			if (activeMenuScreen != MenuScreen.Help) helpReturnScreen = activeMenuScreen;
+			activeMenuScreen = MenuScreen.Help;
+			HelpMenu.OnMenuOpened();
+		}
+
+		public static bool IsHelpShown => UIDrawer.ActiveMenu == UIDrawer.MenuType.MainMenu && activeMenuScreen == MenuScreen.Help;
 
 		static void OpenPreferences()
 		{

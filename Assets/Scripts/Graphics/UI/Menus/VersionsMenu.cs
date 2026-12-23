@@ -62,7 +62,8 @@ namespace DLS.Graphics
 			// ---- Header ----
 			Vector2 headerPos = topLeft + Vector2.down * (ButtonHeight / 2);
 			UI.DrawText("VERSIONS", theme.FontBold, theme.FontSizeRegular, headerPos, Anchor.TextCentreLeft, headerCol);
-			UI.DrawText($"You have {Main.ModName} {Main.ModVersion}", theme.FontRegular, theme.FontSizeRegular, new Vector2(right, headerPos.y), Anchor.TextCentreRight, dimCol);
+			float helpWidth = HelpButton.Draw(new Vector2(right, topLeft.y), "game-versions", ButtonHeight);
+			UI.DrawText($"You have {Main.ModName} {Main.ModVersion}", theme.FontRegular, theme.FontSizeRegular, new Vector2(right - (helpWidth > 0 ? helpWidth + 0.8f : 0), headerPos.y), Anchor.TextCentreRight, dimCol);
 
 			Vector2 bodyTopLeft = topLeft + Vector2.down * HeaderHeight;
 			IReadOnlyList<GameUpdater.ReleaseInfo> releases = GameUpdater.Releases;

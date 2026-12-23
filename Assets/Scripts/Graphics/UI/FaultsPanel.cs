@@ -99,6 +99,7 @@ namespace DLS.Graphics
 			float top = PanelBounds.Top;
 			string title = faults.Count == 0 ? ButtonText : $"{ButtonText} ({faults.Count})";
 			UI.DrawText(title, theme.FontBold, theme.FontSizeRegular, new Vector2(PanelBounds.Left + Pad + 0.5f, top - HeaderHeight / 2), Anchor.TextCentreLeft, ColHelper.MakeCol(0.6f));
+			HelpButton.Draw(new Vector2(PanelBounds.Right - Pad - 4.5f - Pad, top - Pad), "faults", HeaderHeight - Pad * 2, theme.ChipButton, ignoreInputs);
 			if (UI.Button("CLOSE", theme.ChipButton, new Vector2(PanelBounds.Right - Pad, top - Pad), new Vector2(4.5f, HeaderHeight - Pad * 2), true, false, false, Anchor.TopRight, ignoreInputs: ignoreInputs))
 			{
 				Toggle(project);

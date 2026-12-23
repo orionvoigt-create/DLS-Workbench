@@ -533,7 +533,7 @@ namespace DLS.Graphics
 				_ => "These pins are hard to tell apart: they have no name, are\nstill called IN or OUT, or share a name with another pin.\n\nClick on one to name it. Enter goes on to the next one."
 			};
 
-			Vector2 topLeft = DrawTitle(tab == Tab.Check ? "LABEL CHECKER" : "CHIP LIBRARY", "Select a chip to see its pinout", content);
+			Vector2 topLeft = DrawTitle(tab == Tab.Check ? "LABEL CHECKER" : "CHIP LIBRARY", "Select a chip to see its pinout", content, tab == Tab.Check ? "label-check" : "library");
 			MenuHelper.DrawText(text, topLeft + Vector2.down * 0.5f, Anchor.TopLeft, Color.white);
 		}
 
@@ -544,7 +544,7 @@ namespace DLS.Graphics
 			string location = folder == null ? string.Empty : CollectionHelper.GetPath(folders, folder);
 			bool chipFound = project.chipLibrary.TryGetChipDescription(chipName, out ChipDescription chip);
 			if (chipFound && ChipVersions.IsVersion(chip)) location = $"Version {chip.Version} of {chip.VersionOf}";
-			Vector2 topLeft = DrawTitle(chipName, isBuiltin ? location + " (built-in)" : location, content);
+			Vector2 topLeft = DrawTitle(chipName, isBuiltin ? location + " (built-in)" : location, content, "chip-page");
 
 			if (chipFound)
 			{
@@ -825,7 +825,7 @@ namespace DLS.Graphics
 			ChipCollection folder = selectedFolder;
 			ChipCollection parent = CollectionHelper.GetParent(folders, folder);
 			int numSubfolders = CollectionHelper.GetChildren(folders, folder).Count;
-			Vector2 topLeft = DrawTitle(folder.Name, parent == null ? string.Empty : "in " + CollectionHelper.GetPath(folders, parent), content);
+			Vector2 topLeft = DrawTitle(folder.Name, parent == null ? string.Empty : "in " + CollectionHelper.GetPath(folders, parent), content, "folders-bars");
 
 			string info = $"{folder.Chips.Count} {(folder.Chips.Count == 1 ? "chip" : "chips")}";
 			if (numSubfolders > 0) info += $", {numSubfolders} {(numSubfolders == 1 ? "subfolder" : "subfolders")}";
@@ -946,16 +946,17 @@ namespace DLS.Graphics
 		}
 
 		// Returns top left of the region below the title
-		static Vector2 DrawTitle(string title, string info, Bounds2D content)
+		static Vector2 DrawTitle(string title, string info, Bounds2D content, string helpTopic = null)
 		{
 			const float height = 2.6f;
 			MenuHelper.DrawLeftAlignTextWithBackground(title, content.TopLeft, new Vector2(content.Width, height), Anchor.TopLeft, titleTextCol, titleBackgroundCol, true);
+			float helpWidth = helpTopic == null ? 0 : HelpButton.Draw(content.TopRight, helpTopic, height);
 
 			// Draw info on the right, cutting off the start if there's not enough space
 			float charWidth = UI.CalculateTextSize("M", ActiveUITheme.FontSizeRegular, ActiveUITheme.FontRegular).x;
-			int maxInfoLength = Mathf.Max(3, (int)((content.Width - 4) / charWidth) - title.Length);
+			int maxInfoLength = Mathf.Max(3, (int)((content.Width - 4 - helpWidth) / charWidth) - title.Length);
 			if (info.Length > maxInfoLength) info = "..." + info.Substring(info.Length - maxInfoLength + 3);
-			MenuHelper.DrawText(info, content.TopRight + new Vector2(-1, -height / 2), Anchor.TextCentreRight, dimTextCol);
+			MenuHelper.DrawText(info, content.TopRight + new Vector2(-1 - helpWidth, -height / 2), Anchor.TextCentreRight, dimTextCol);
 
 			return content.TopLeft + Vector2.down * (height + SectionSpacing);
 		}
@@ -1123,7 +1124,7 @@ namespace DLS.Graphics
 
 		static void DrawSharedChipsPage(Bounds2D content)
 		{
-			Vector2 topLeft = DrawTitle("ADD SHARED CHIP", "Shared Chips folder", content);
+			Vector2 topLeft = DrawTitle("ADD SHARED CHIP", "Shared Chips folder", content, "share");
 
 			string info;
 			if (sharedFiles.Length == 0) info = "There are no shared chips yet. Press SHARE on a chip,\nor put .dlschip files from other players in the folder.";

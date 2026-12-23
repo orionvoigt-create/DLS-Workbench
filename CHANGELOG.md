@@ -2,6 +2,30 @@
 
 Everything that's different from the original [Digital Logic Sim](https://github.com/SebLague/Digital-Logic-Sim) 2.1.6, newest first.
 
+## 1.16.0 (23 December 2026)
+
+The last of five releases of fixes and polish: the game now explains every feature itself, with a help that has a topic for each one, guides, hints on buttons and ? buttons in menus, and the same text on GitHub. Explained in [Help in the game](docs/help.md).
+
+### The help
+- **A topic for every feature**, instead of three pages (GUIDE, TOOLS, KEYS): every button, menu entry, part, setting and tool, in groups like the game's (Getting started, The editor, Parts, Wires, Testing, Programs and the MPU, Sharing, Extras, Preferences, Guides, About).
+- **Search**: type words, and it lists the topics with all of them, the best first. Enter shows the first one.
+- **Your keys** are in the text, as you've set them. **See also** links go to the topics that belong together.
+- Opens with **F1** on the board and in the main menu, **MENU > HELP**, **HELP** in the main menu, and the new ? buttons. Closing it goes back to where you were.
+- **Ten guides**: clocks and edges, a register, a counter, a shared bus, an ALU, memory and addresses, driving a display, a program in ROM, finding a fault, and planning a bigger chip. They use the example chips as examples.
+
+### Hints, ? buttons and tips
+- **Hints**: rest the mouse on a button for a moment and a box says what it does, in the help's words. On the board, in MENU, in right-click menus, in the library, when saving, in CUSTOMIZE, in CHIP FROM TABLE and in the main menu.
+- **? buttons** at the top right of the preferences (each page), the library, TRUTH TABLE, OLDER SAVES, CHIP FROM TABLE, VERSIONS, the program window, the signal recorder and FAULTS. Closing the help goes back to that menu as it was, also to unconfirmed changes in the preferences.
+- **A tip** under the buttons of the main menu, a different one each time.
+- **Preferences > HELP** (a new page) turns each of them off, and has OPEN THE HELP.
+
+### On GitHub
+- **[Features A to Z](docs/features.md)** and **[Guides](docs/guides.md)**: the help's text, made from the game's own, so they always say the same. Pictures of the help in [Help in the game](docs/help.md).
+
+### Fixes
+- In the main menu, Escape in the help goes back to the screen it was opened from. Before, it always went to the main screen.
+- In the main menu, the line at the bottom (who made the game, and the version) no longer shows through the help.
+
 ## 1.15.0 (23 December 2026)
 
 The fourth of five releases of fixes and polish: datasheets laid out like a real chip's, a description for every pin, a clearer chip page in the library, and no text cut off anywhere. Explained in [Sharing chips](docs/sharing.md#datasheet), [The library](docs/library.md#a-chips-page) and [Names and wires](docs/names-and-wires.md#what-a-pin-does).

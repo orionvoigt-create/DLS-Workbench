@@ -30,6 +30,12 @@ namespace DLS.Description
 		// Scrolling in on a chip that fills most of the view opens it, and scrolling out of it goes back out
 		public bool ZoomIntoChips;
 
+		// Help (all on unless turned off): hints when the mouse rests on a button, the ? buttons in menus, the guides in the help, and a tip in the main menu
+		public bool HelpHintsOff;
+		public bool HelpButtonsOff;
+		public bool HelpGuidesOff;
+		public bool HelpTipsOff;
+
 		// Project to open when the game starts (null to start in the main menu)
 		public string LastProject;
 		public bool DisableResume;

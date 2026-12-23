@@ -61,6 +61,8 @@ namespace DLS.Graphics
 					DrawProjectMenus(Project.ActiveProject);
 					DrawTouchHoldRing();
 				}
+
+				Hints.Draw(); // (last: on top of everything)
 			}
 
 			InteractionState.MouseIsOverUI = UI.IsMouseOverUIThisFrame;
@@ -250,6 +252,13 @@ namespace DLS.Graphics
 		public static void SetActiveMenu(MenuType type)
 		{
 			ActiveMenu = type;
+		}
+
+		// Goes back to a menu that was open before, as it was left: unlike SetActiveMenu, the menu isn't told it has been opened, so it doesn't start over
+		public static void ReturnToMenu(MenuType type)
+		{
+			ActiveMenu = type;
+			activeMenuOld = type;
 		}
 
 		public static void Reset()
