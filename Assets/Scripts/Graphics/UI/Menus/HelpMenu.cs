@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using System.Linq;
 using DLS.Game;
 using Seb.Types;
@@ -8,394 +9,368 @@ using static DLS.Graphics.DrawSettings;
 
 namespace DLS.Graphics
 {
-	// Short guide and list of all shortcuts. Can be opened from the main menu, and while working on a project.
+	// The help: the topics in groups on the left, with a search field, and the chosen topic on the right (the text is in HelpTopics).
+	// F1, MENU: HELP and HELP in the main menu open it at Welcome. Other menus can open it at their own topic (OpenAt), and it goes back to them.
 	public static class HelpMenu
 	{
-		const float keyColumnWidth = 23;
-		const float textColumnWidth = 63;
-		const float totalWidth = keyColumnWidth + textColumnWidth;
-		const float rowHeight = 2;
-		const int rowCount = 21;
-		const string KeysPageName = "KEYS";
+		const float MenuWidth = 94;
+		const float ListWidth = 28;
+		const float ColumnGap = 1.2f;
+		const float PageWidth = MenuWidth - ListWidth - ColumnGap;
+		const float KeyColumnWidth = 19;
+		const float MaxMenuHeight = 64;
+		const float TitleHeight = 4;
+		const float TopicRowHeight = 2.2f;
+		const float TopicRowGap = 0.25f;
+		const float GroupHeadingHeight = 2.4f;
+		const float SearchHeight = 3.2f;
+		const float Pad = 0.9f; // (around the text of a page)
+		public const string StartTopicId = "welcome";
+		public const string KeysTopicId = "keys";
 
 		static readonly Color headerCol = new(0.46f, 1, 0.54f);
 		static readonly Color keyCol = new(1, 0.85f, 0.45f);
+		static readonly Color dimCol = new(1, 1, 1, 0.5f);
 
-		static Page[] pages = CreatePages();
+		static readonly UIHandle ID_Search = new("Help_Search");
+		static readonly UIHandle ID_List = new("Help_List");
+		static readonly UIHandle ID_Page = new("Help_Page");
 
-		// (the keys can be changed by the player, so this is done each time the menu is opened)
-		static Page[] CreatePages() => new Page[]
-		{
-			new("GUIDE",
-				Header("MAKING A CHIP"),
-				new Line("Place a part", "Click it in the parts panel, then click where you want it."),
-				new Line("Gates", "NAND to NOT are in the bar at the bottom of the board."),
-				new Line("New chip", "+ after the tabs at the top."),
-				new Line("Connect pins", "Click one pin, then the other. Click in between for corners."),
-				new Line("Join wires", "Start or end a wire on another wire."),
-				new Line("Try it out", "Click an input to switch it on or off."),
-				new Line("Save it", "MENU (top left): SAVE CHIP. Then it's a part for other chips."),
-				Header("CHIPS WITH REAL PINOUTS"),
-				new Line("Name and number", "Right-click an input or output: LABEL & NUMBER."),
-				new Line("Describe a pin", "Right-click it: DESCRIPTION. It's in the chip's datasheet."),
-				new Line("Arrange the pins", "Save with CUSTOMIZE, and drag pins to any side of the chip."),
-				new Line("Read the datasheet", "Right-click a chip: PINOUT shows what each pin does."),
-				new Line("Pins you don't need", "Right-click a pin of a chip: NOT USED puts a cross on it."),
-				new Line("See how it works", "Right-click a chip: VIEW looks inside. OPEN runs and edits it."),
-				new Line("Use another chip", "Right-click: REPLACE CHIP keeps the wires if the pins fit."),
-				Header("IF SOMETHING GOES WRONG"),
-				new Line("Undo", "Works for names, colours and the contents of a ROM too."),
-				new Line("Older saves", "The library keeps the last 20 saves of every chip."),
-				new Line("After a crash", "Open the project again, and you can get unsaved work back.")),
-			new("TOOLS",
-				Header("WITH SEVERAL PARTS SELECTED"),
-				new Line("ALIGN, SPACE", "Put them in line, or leave the same space between them."),
-				new Line("TIDY WIRES", "Finds better paths for the wires. Right-click works for one."),
-				new Line("AREA", "Puts a coloured box with a title around them."),
-				new Line("MAKE CHIP", "Turns them into a chip of their own. The wires stay connected."),
-				new Line("Copy and paste", "Works between chips too."),
-				Header("WIRES"),
-				new Line("Several at once", "Shift+click the first and the last pin, then drag from one."),
-				new Line("Moving a chip", "Wires with square corners keep them when you move a chip."),
-				Header("RIGHT-CLICK"),
-				new Line("A chip: FOLD PINS", "D7 to D0 become one wide pin, with one thick wire."),
-				new Line("A chip: UNPACK", "Replaces it with the parts that it's made of."),
-				new Line("Empty space: NOTE", "Writes something next to your circuit."),
-				Header("OPENING A CHIP (RIGHT-CLICK IT)"),
-				new Line("OPEN", "Its own page, starting from what it's doing right now."),
-				new Line("VIEW, EDIT", "VIEW runs it by itself. EDIT changes it, then SAVE."),
-				new Line("SAVE, BACK", "SAVE says first what changes in other chips. BACK: the board."),
-				Header("SEVERAL CHIPS"),
-				new Line("OPEN IN TAB", "Each chip gets a tab at the top. A dot means unsaved changes."),
-				new Line("Close a tab", "Click the cross, or use the middle mouse button.")),
-			new("LIBRARY",
-				Header("THE PARTS PANEL"),
-				new Line("Click or drag a chip", "Places it. Point at one to see its pinout."),
-				new Line("LIBRARY", "At the top of the panel: open, rename, sort and share chips."),
-				new Line("A chip's page", "Click a pin to name or describe it. EDIT: the description."),
-				new Line("Search", "Type part of a name. Enter places the first one."),
-				new Line("Tabs", "One for each bar, and All for the whole library."),
-				new Line("Edge of the panel", "Drag it to make the panel wider. \u00ab hides it."),
-				new Line("Long folder names", "End in \u2026. Point at one to see the whole name."),
-				Header("THE GATES BAR"),
-				new Line("NAND to NOT", "Click one, then the board. \u25bc folds it, PREFS hides it."),
-				new Line("Which chip", "Yours that works like that gate. Grey: not made yet."),
-				new Line("Gates folder", "Has all the gates. Since 1.13.0, other folders don't."),
-				Header("BARS"),
-				new Line("STAR", "Puts a chip or a whole folder on the bar that's shown."),
-				new Line("Change the order", "Drag things around under STARRED."),
-				new Line("More than one bar", "STARRED: NEW BAR. For example, one for gates, one for memory."),
-				Keys("Go to the next bar.", Command.NextBar),
-				Header("FOLDERS"),
-				new Line("Move something", "Drag a chip or folder up, down, or into another folder."),
-				new Line("New folder", "Folders can have folders inside them.")),
-			new("MOUSE",
-				Header("MOVING AROUND"),
-				new Line("Drag, right button", "Move around (also the middle button). A click opens a menu."),
-				new Line("Scroll wheel", "Zoom. Touchpad: two fingers move, a pinch zooms."),
-				new Line("Drag to the edge", "The view follows a wire or part that you drag there."),
-				Header("PLACING AND MOVING"),
-				new Line("Hold Shift", "Place several of the same part. Keeps wires and moves straight."),
-				new Line("Hold Ctrl", "Snap to the grid."),
-				new Line("Scroll wheel", "Changes the space between parts, when placing more than one."),
-				new Line("Shift+click a folder", "Takes the first chip from a folder in the parts panel."),
-				Header("SELECTING AND LOOKING"),
-				new Line("Drag", "Selects everything in the box. Shift+click adds to it."),
-				new Line("Hover over a wire", "Shows its name, its value, and everything it's connected to."),
-				new Line("Hover over a pin", "Shows its name and what it does."),
-				Header("RIGHT-CLICK"),
-				new Line("Wire", "Give it a label, change its shape, tidy it, or delete it."),
-				new Line("Anything else", "Everything that you can do with it."),
-				Header("TOUCHSCREEN"),
-				new Line("Tap, drag", "Like the mouse. On empty space, dragging moves the view."),
-				new Line("Press and hold", "The right-click menu. Hold, then drag: select a box."),
-				new Line("Two fingers", "Pinch to zoom, move to pan. Over a list they scroll it.")),
-			new(KeysPageName,
-				Header("SIMULATION"),
-				Keys("Pause or run. A single step.", Command.TogglePaused, Command.Step),
-				Keys("Run until right before the next tick of the clock.", Command.ClockTick),
-				Header("CHIPS AND MENUS"),
-				Keys("New chip, save chip, library.", Command.NewChip, Command.Save, Command.Library),
-				Keys("Find a chip. Enter places it, Shift+Enter opens it.", Command.FindChip),
-				Keys("Preferences, main menu, this help.", Command.Preferences, Command.MainMenu, Command.Help),
-				Keys("Go to the next open chip, close this one.", Command.NextTab, Command.CloseTab),
-				Header("EDITING"),
-				Keys("Undo, redo.", Command.Undo, Command.Redo),
-				Keys("Copy, cut, paste.", Command.Copy, Command.Cut, Command.Paste),
-				Keys("Duplicate what's selected, select everything.", Command.Duplicate, Command.SelectAll),
-				Keys("Rotate, mirror. Also while placing a part.", Command.Rotate, Command.Mirror),
-				Keys("Delete what's selected, or the last corner of a new wire.", Command.Delete),
-				Keys("Hold for the parts that you've used lately.", Command.RecentParts),
-				new Line("Escape, Enter", "Cancel or go back. Done with changing the shape of a wire."),
-				Header("VIEW"),
-				Keys("Find something in this chip.", Command.FindInChip),
-				Keys("Show the whole chip, show the grid, minimap on or off.", Command.ResetCamera, Command.ToggleGrid, Command.ToggleMinimap),
-				Keys("Show the names of pins (choose this in the preferences).", Command.TogglePinNames)),
-			new("PARTS",
-				Header("TYPING LABELS"),
-				new Line("Ctrl+B", "Bar above the letters, for pins that are active when low."),
-				new Line("Ctrl+Equals", "Small and low, like the 2 in H2O. Or Ctrl+Shift+Minus."),
-				new Line("Ctrl+Shift+Equals", "Small and high."),
-				Header("PARTS"),
-				new Line("PIN", "Turns into an input or output when you connect it."),
-				new Line("DIRECTION & BITS", "Right-click it: input, output or I/O, with 1 to 32 bits."),
-				new Line("Pins with many bits", "Show the names of the pins they're connected to."),
-				new Line("", "Right-click a single bit to give it a name of your own."),
-				new Line("I/O", "Sends or receives. Click the arrow to change the direction."),
-				new Line("8-1BIT, 1-8BIT, BUS", "Can have other sizes as well. Right-click: BITS."),
-				new Line("ALWAYS 1, ALWAYS 0", "For inputs that never change."),
-				new Line("BUTTON, KEY", "On while you hold it, or while you hold a key on the keyboard."),
-				new Line("CLOCK", "Goes on and off by itself. Right-click: SPEED, like 2 Hz."),
-				new Line("3-STATE BUFFER", "Lets several chips share a wire, one at a time."),
-				new Line("HEX DISPLAY", "Shows 8 bits as two digits, 00 to FF."),
-				new Line("RAM", "Memory with up to 64K rows. Right-click: SIZE."),
-				Header("ROM"),
-				new Line("Right-click: EDIT", "One row per address. Enter goes to the next row."),
-				new Line("PASTE ALL", "Puts in a whole program that you've copied, one value per line.")),
-			new("SIGNALS",
-				Header("WHAT A WIRE CAN SHOW"),
-				new Line("Dark or bright red", "Off (0) or on (1)."),
-				new Line("Black", "Not driven: nothing sends a signal here right now."),
-				new Line("Turquoise", "Unknown: it could be 0 or 1, so the game doesn't guess."),
-				Header("WHERE UNKNOWN SIGNALS COME FROM"),
-				new Line("No wire", "An input that isn't connected. Use ALWAYS 0 or ALWAYS 1."),
-				new Line("Nothing drives it", "A chip reads a black wire, like one whose buffers are all off."),
-				new Line("Finding the cause", "Follow the turquoise wires back to where they start."),
-				Header("PREFERENCES > SIMULATION (EACH PROJECT HAS ITS OWN)"),
-				new Line("Unwired inputs", "COUNT AS 0 treats them as off, like older versions did."),
-				new Line("Same result every run", "Good for finding a fault. Without it, flip-flops and RAM"),
-				new Line("", "start with random values, like real ones."),
-				Header("TRYING THINGS OUT"),
-				new Line("STEP", "One step: each gate reacts once."),
-				new Line("TICK", "Runs until the clock goes on the next time."),
-				new Line("Speed", "Drag at the top. All the way to the right is as fast as it can.")),
-			new("TESTING",
-				Header("RIGHT-CLICK A WIRE OR PIN"),
-				new Line("RECORD", "Draws its signal over time, in the signal recorder."),
-				new Line("PROBE", "Shows its value next to it. Double-click for hex or decimal."),
-				new Line("STOP WHEN", "Pauses as soon as it becomes 1, 0, or a number you choose."),
-				new Line("TRACE", "Lights up everything it reaches. TRACE BACK: where it's from."),
-				Header("RIGHT-CLICK A CHIP"),
-				new Line("TRUTH TABLE", "What comes out for every input. COPY copies it as text."),
-				new Line("EXPLAIN", "What the chip does, as a formula and in words."),
-				Header("AT THE TOP"),
-				new Line("FAULTS", "Marks outputs that fight, open inputs, unknown values,"),
-				new Line("", "and inputs that change too close to the clock."),
-				new Line("REWIND", "Keeps every step, so that < can go back. Running on from"),
-				new Line("", "there forgets what came after."),
-				Header("LIBRARY"),
-				new Line("SAVE ANSWERS", "Remembers what a chip should do: it's tested after saves."),
-				new Line("OLDER SAVES: COMPARE", "Marks what has changed in the chip since then."),
-				new Line("Inside chips", "All of these work while you're looking inside a chip too."),
-				Header("LABEL CHECKER"),
-				new Line("CHECK", "Lists pins without a name, and pins that share one.")),
-			new("PROGRAMS",
-				Header("RIGHT-CLICK THE MPU: PROGRAM"),
-				new Line("ROWS", "Each row in hex and in words, with a note. Lit while it runs."),
-				new Line("WORDS", "Write it in INSTRUCTIONS or SIMPLE. LOAD puts it in the ROM."),
-				new Line("", "The line under it says what's wrong, and where."),
-				new Line("MEMORY", "All the RAM inside the MPU and on the board."),
-				new Line("SAVE, OPEN", "Programs are files in the project's Programs folder."),
-				new Line("EXAMPLES", "Programs that come with the game, for both MPUs."),
-				Header("SIMPLE"),
-				new Line("x = 5, x = y + 3", "Also -, and, or, xor. x = input reads the board."),
-				new Line("show x", "Puts x on the board's display."),
-				new Line("repeat 5 times", "Does the lines up to end 5 times. forever: over and over."),
-				new Line("if x is less than y", "Also is, is not, is more than. else is optional. Then end."),
-				new Line("while x is not 0", "Does the lines up to end as long as it's true."),
-				Header("NEW PARTS"),
-				new Line("SWITCHES, DIAL, PAD", "Set a number with the mouse: click, drag or scroll, type."),
-				new Line("LED BAR, DICE", "8 lights for 8 bits. A random number each time CLK goes on."),
-				new Line("TEXT SCREEN", "20 lines of 40 letters. CHAR is written when CLK goes on."),
-				new Line("8-Bit MPU 2", "4 registers, a stack, interrupts. Try MPU Board 2.")),
-			new("SHARING",
-				Header("SHARE A CHIP (LIBRARY: EXPORT)"),
-				new Line("SHARE", "One .dlschip file with the chip and every chip inside it."),
-				new Line("", "It's in the Shared Chips folder, ready to send to someone."),
-				new Line("Adding one", "Drop the file on the game, or use ADD SHARED CHIP."),
-				new Line("", "Your own chips are never changed: if one has the same name,"),
-				new Line("", "the new one is added as NAME (shared). Folder: SHARED."),
-				Header("DATASHEET (LIBRARY: EXPORT)"),
-				new Line("DATASHEET", "A page like a real chip's: pinout, pins, what it does"),
-				new Line("", "(a truth table or a timing diagram), what's inside, where"),
-				new Line("", "it's used. It opens in your browser, ready to print."),
-				Header("VERSIONS"),
-				new Line("NEW VERSION", "Makes X v2: change it without changing the chips that use X."),
-				new Line("SWITCH ALL", "Puts it in the place of older versions, in every chip."),
-				new Line("", "Chips that use a pin it doesn't have are left as they are."),
-				new Line("", "What they were before is in OLDER SAVES."),
-				Header("LOOKS (PREFERENCES > LOOK AND WIRES)"),
-				new Line("Theme", "Dark, Light, Blueprint, Green Screen, or your own colours."),
-				new Line("Wire colours", "BY JOB: data green, address blue, clock yellow, control red.")),
-			new("EXTRAS",
-				Header("LARGE CHIPS"),
-				new Line("Minimap", "Click it to go somewhere else. It's there when needed."),
-				new Line("Find in this chip", "Looks for parts, pins, wires and notes by name."),
-				Header("ZOOM INTO CHIPS (PREFERENCES > EDITING)"),
-				new Line("Zoom into chips", "ON: scroll in on a chip to look inside it, as with VIEW."),
-				new Line("", "Scroll back out to leave it. It's OFF until you turn it on."),
-				Header("CHIP FROM TABLE (IN THE LIBRARY)"),
-				new Line("The table", "Name the pins, then click outputs: 0, 1 or X (don't care)."),
-				new Line("BUILD", "Builds it from your own NOT, AND and OR chips."),
-				new Line("", "It goes in FROM TABLES, with the table saved as its answers."),
-				Header("REAL CHIPS AND FPGAS (LIBRARY: EXPORT)"),
-				new Line("SHOPPING LIST", "74HC chips to buy, where they go on breadboards, every wire."),
-				new Line("", "A page for your browser, in the Shopping Lists folder."),
-				new Line("VERILOG", "The chip as Verilog for FPGA tools, and a test bench for it."),
-				new Line("", "In the Verilog folder. Every CLOCK becomes the clk input."),
-				Header("HOW A CHIP LOOKS"),
-				new Line("SAVE: CUSTOMIZE", "Size, colour, where the pins go, and where the name goes."),
-				new Line("Shape", "Draws the chip as an AND, OR, XOR or NOT symbol."),
-				new Line("Description", "Library: EDIT. Its first sentence heads the datasheet.")),
-			new("ABOUT",
-				Header("DIGITAL LOGIC SIM"),
-				new Line("Made by", "Sebastian Lague"),
-				new Line("Version", Main.DLSVersion.ToString()),
-				Header("DLS WORKBENCH"),
-				new Line("Version", Main.ModVersion.ToString()),
-				new Line("What it adds", "Chips like real ones, with pinouts, and tools to test them."),
-				new Line("", "It's unofficial: please don't report its bugs to Sebastian."),
-				new Line("Before 1.7.0", "It was called the Pinout mod."),
-				new Line("Updates", "The game tells you when there's a new version."),
-				new Line("VERSIONS", "In the main menu: any version from 1.7.0 on, also older ones."),
-				new Line("Preferences", "The same in every project, except SIMULATION."),
-				new Line("Download and news", "github.com/orionvoigt-create/DLS-Workbench"),
-				new Line("Your saves", "Are separate from those of the original game."),
-				new Line("Ctrl+Alt+Shift+O", "Opens the folder that they're in."),
-				new Line("Alt+Enter", "Full screen."))
-		};
+		public static HelpTopics.Topic ActiveTopic { get; private set; }
+		public static List<HelpTopics.Topic> ListedTopics { get; private set; } = new();
+		public static readonly Dictionary<string, Bounds2D> RowsDrawn = new(); // (the rows of the list that can be seen, by topic; for the tests)
+		public static Bounds2D ListBounds { get; private set; }
+		public static Bounds2D PageBounds { get; private set; }
+		public static float PageScrollY => UI.GetScrollbarState(ID_Page).scrollY;
+		public static bool GuidesHidden => false;
+		public static bool IsOpen => UIDrawer.ActiveMenu == UIDrawer.MenuType.Help || MainMenu.IsHelpShown;
 
-		public static readonly string[] PageNames = pages.Select(p => p.Name).ToArray();
-
-		static int activePageIndex;
+		static string searchText = string.Empty;
 		static int openedFrame;
+		static string pendingTopicId;
+		static UIDrawer.MenuType? pendingReturnMenu;
+		static UIDrawer.MenuType returnMenu;
+		static bool scrollListToActive;
+		static readonly Dictionary<(string, int, FontType), List<string>> wrapped = new();
 
 		// Must be called when the menu is opened
 		public static void OnMenuOpened()
 		{
-			pages = CreatePages();
-			activePageIndex = 0;
+			HelpTopics.Refresh();
+			wrapped.Clear();
+			returnMenu = pendingReturnMenu ?? UIDrawer.MenuType.None;
+			searchText = string.Empty;
+			UI.GetInputFieldState(ID_Search).SetText(string.Empty, false);
+			UpdateList();
+			UI.GetScrollbarState(ID_List).scrollY = 0;
+			ShowTopic(HelpTopics.Find(pendingTopicId) ?? HelpTopics.Find(StartTopicId) ?? HelpTopics.All[0]);
+			pendingTopicId = null;
+			pendingReturnMenu = null;
 			openedFrame = Time.frameCount;
+		}
+
+		// Opens the help at a topic (Welcome if there's no such topic). Closing it goes back to the menu that was open.
+		public static void OpenAt(string topicId)
+		{
+			if (IsOpen)
+			{
+				ShowTopic(HelpTopics.Find(topicId) ?? ActiveTopic);
+				return;
+			}
+
+			pendingTopicId = topicId;
+			if (UIDrawer.ActiveMenu == UIDrawer.MenuType.MainMenu) MainMenu.OpenHelp();
+			else
+			{
+				pendingReturnMenu = UIDrawer.ActiveMenu;
+				UIDrawer.SetActiveMenu(UIDrawer.MenuType.Help); // (OnMenuOpened follows when it's drawn)
+			}
 		}
 
 		public static void DrawMenu()
 		{
-			if (DrawContents()) UIDrawer.SetActiveMenu(UIDrawer.MenuType.None);
+			if (DrawContents()) UIDrawer.ReturnToMenu(returnMenu);
+		}
+
+		static void ShowTopic(HelpTopics.Topic topic)
+		{
+			if (topic == null) return;
+			ActiveTopic = topic;
+			UI.GetScrollbarState(ID_Page).scrollY = 0;
+			scrollListToActive = true;
+		}
+
+		static bool IsSearching => HelpTopics.Search(searchText).Count != HelpTopics.All.Count || searchText.Any(char.IsLetterOrDigit);
+
+		static void UpdateList()
+		{
+			ListedTopics = HelpTopics.Search(searchText).Where(t => !t.IsGuide || !GuidesHidden).ToList();
 		}
 
 		// Returns true if the menu should be closed
 		public static bool DrawContents()
 		{
 			UIThemeDLS theme = ActiveUITheme;
-			const float contentHeight = rowHeight * rowCount;
+			bool close;
 
 			MenuHelper.DrawBackgroundOverlay();
 			Draw.ID panelID = UI.ReservePanel();
 
 			using (UI.BeginBoundsScope(true))
 			{
-				// ---- Page buttons ----
-				Vector2 topLeft = UI.Centre + new Vector2(-totalWidth / 2, contentHeight / 2 + ButtonHeight);
-				float tabWidth = (totalWidth - DefaultButtonSpacing * (pages.Length - 1)) / pages.Length;
-				// Every tab's name fits: if the longest doesn't at the usual size, all of them get the same smaller size
-				float tabFontScale = 1;
-				foreach (Page page in pages) tabFontScale = Mathf.Min(tabFontScale, (tabWidth - 1) / Mathf.Max(0.01f, UI.CalculateTextSize(page.Name, theme.ButtonTheme.fontSize, theme.ButtonTheme.font).x));
+				float menuHeight = Mathf.Min(MaxMenuHeight, UI.Height - 6);
+				Vector2 topLeft = UI.Centre + new Vector2(-MenuWidth / 2, menuHeight / 2);
+				float bottom = topLeft.y - menuHeight;
 
-				for (int i = 0; i < pages.Length; i++)
+				// ---- Search ----
+				InputFieldTheme searchTheme = theme.ChipNameInputField;
+				searchTheme.font = theme.FontRegular;
+				searchTheme.fontSize = theme.FontSizeRegular;
+				InputFieldState search = SearchField.Draw("help", ID_Search, searchTheme, topLeft, new Vector2(ListWidth, SearchHeight), "Search the help", 1);
+				if (search.text != searchText)
 				{
-					Vector2 tabPos = topLeft + Vector2.right * (i * (tabWidth + DefaultButtonSpacing));
-					ButtonTheme tabTheme = i == activePageIndex ? theme.MenuButtonTheme : theme.ButtonTheme;
-					tabTheme.fontSize *= tabFontScale;
-					if (UI.Button(pages[i].Name, tabTheme, tabPos, new Vector2(tabWidth, ButtonHeight), true, false, false, Anchor.TopLeft)) activePageIndex = i;
+					searchText = search.text;
+					UpdateList();
+					UI.GetScrollbarState(ID_List).scrollY = 0;
 				}
 
-				// ---- Text ----
-				Vector2 rowPos = topLeft + Vector2.down * (ButtonHeight + rowHeight);
-				foreach (Line line in pages[activePageIndex].Lines)
-				{
-					if (line.IsHeader)
-					{
-						UI.DrawText(line.Key, theme.FontBold, theme.FontSizeRegular, rowPos, Anchor.TextCentreLeft, headerCol);
-					}
-					else
-					{
-						if (line.Key.Length > 0) DrawKey(line.Key, rowPos);
-						UI.DrawText(line.Text, theme.FontRegular, theme.FontSizeRegular, rowPos + Vector2.right * keyColumnWidth, Anchor.TextCentreLeft, Color.white);
-					}
+				if (search.focused && KeyboardShortcuts.ConfirmShortcutTriggered && ListedTopics.Count > 0) ShowTopic(ListedTopics[0]);
 
-					rowPos += Vector2.down * rowHeight;
+				// ---- The list of topics ----
+				Vector2 listTopLeft = topLeft + Vector2.down * (SearchHeight + 0.6f);
+				ListBounds = Bounds2D.CreateFromTopLeftAndSize(listTopLeft, new Vector2(ListWidth, listTopLeft.y - bottom));
+				if (scrollListToActive)
+				{
+					scrollListToActive = false;
+					ScrollListTo(ActiveTopic);
 				}
 
-				// ---- Close button ----
-				Vector2 buttonPos = topLeft + Vector2.down * (ButtonHeight + contentHeight + DefaultButtonSpacing);
-				bool canChangeKeys = pages[activePageIndex].Name == KeysPageName && UIDrawer.ActiveMenu == UIDrawer.MenuType.Help; // (not from the main menu)
-				float buttonWidth = canChangeKeys ? (totalWidth - DefaultButtonSpacing) / 2 : totalWidth;
+				RowsDrawn.Clear();
+				UI.DrawScrollView(ID_List, ListBounds.TopLeft, ListBounds.Size, Anchor.TopLeft, theme.ScrollTheme, DrawList);
+				if (ListedTopics.Count == 0) UI.DrawText("Nothing found", theme.FontRegular, theme.FontSizeRegular, listTopLeft + new Vector2(1.2f, -1.8f), Anchor.TextCentreLeft, dimCol);
 
+				// ---- The topic ----
+				Vector2 pageTopLeft = topLeft + Vector2.right * (ListWidth + ColumnGap);
+				UI.DrawPanel(pageTopLeft, new Vector2(PageWidth, TitleHeight), theme.ScrollTheme.backgroundCol, Anchor.TopLeft);
+				string group = ActiveTopic.Group.ToUpperInvariant();
+				float groupWidth = UI.CalculateTextSize(group, theme.FontSizeRegular, theme.FontRegular).x;
+				UI.DrawText(group, theme.FontRegular, theme.FontSizeRegular, pageTopLeft + new Vector2(PageWidth - Pad, -TitleHeight / 2), Anchor.TextCentreRight, dimCol);
+				float titleRoom = PageWidth - groupWidth - Pad * 3;
+				float titleSize = theme.FontSizeRegular * 1.3f;
+				titleSize *= Mathf.Min(1, titleRoom / Mathf.Max(0.01f, UI.CalculateTextSize(ActiveTopic.Title, titleSize, theme.FontBold).x));
+				UI.DrawText(ActiveTopic.Title, theme.FontBold, titleSize, pageTopLeft + new Vector2(Pad, -TitleHeight / 2), Anchor.TextCentreLeft, Color.white);
+
+				float buttonsTop = bottom + ButtonHeight;
+				Vector2 pageScrollTopLeft = pageTopLeft + Vector2.down * (TitleHeight + 0.4f);
+				PageBounds = Bounds2D.CreateFromTopLeftAndSize(pageScrollTopLeft, new Vector2(PageWidth, pageScrollTopLeft.y - buttonsTop - DefaultButtonSpacing));
+				UI.DrawScrollView(ID_Page, PageBounds.TopLeft, PageBounds.Size, Anchor.TopLeft, theme.ScrollTheme, DrawPage);
+
+				// ---- Buttons ----
+				Vector2 buttonPos = new(pageTopLeft.x, buttonsTop);
+				bool canChangeKeys = ActiveTopic.Id == KeysTopicId && UIDrawer.ActiveMenu == UIDrawer.MenuType.Help; // (not from the main menu)
+				float buttonWidth = canChangeKeys ? (PageWidth - DefaultButtonSpacing) / 2 : PageWidth;
 				if (canChangeKeys)
 				{
-					bool changeKeys = UI.Button("CHANGE KEYS", theme.ButtonTheme, buttonPos, new Vector2(buttonWidth, ButtonHeight), true, false, false, Anchor.TopLeft);
-					if (changeKeys)
+					if (UI.Button("CHANGE KEYS", theme.ButtonTheme, buttonPos, new Vector2(buttonWidth, ButtonHeight), true, false, false, Anchor.TopLeft))
 					{
 						ShortcutsMenu.OpenedFromPreferences = false;
 						UIDrawer.SetActiveMenu(UIDrawer.MenuType.Shortcuts);
 					}
+
 					buttonPos.x += buttonWidth + DefaultButtonSpacing;
 				}
 
-				bool close = UI.Button("CLOSE", theme.ButtonTheme, buttonPos, new Vector2(buttonWidth, ButtonHeight), true, false, false, Anchor.TopLeft);
+				close = UI.Button("CLOSE", theme.ButtonTheme, buttonPos, new Vector2(buttonWidth, ButtonHeight), true, false, false, Anchor.TopLeft);
 
 				MenuHelper.DrawReservedMenuPanel(panelID, UI.GetCurrentBoundsScope());
-
-				bool closeShortcut = KeyboardShortcuts.CancelShortcutTriggered || KeyboardShortcuts.HelpShortcutTriggered;
-				return close || (closeShortcut && Time.frameCount > openedFrame);
 			}
+
+			bool closeShortcut = KeyboardShortcuts.CancelShortcutTriggered || KeyboardShortcuts.HelpShortcutTriggered;
+			return close || (closeShortcut && Time.frameCount > openedFrame);
 		}
 
-		static void DrawKey(string text, Vector2 pos)
+		// ---- The list ----
+
+		static void DrawList(Vector2 topLeft, float width, bool isLayoutPass)
 		{
-			const float maxWidth = keyColumnWidth - 1;
 			UIThemeDLS theme = ActiveUITheme;
+			ButtonTheme rowTheme = theme.ButtonTheme;
+			rowTheme.font = theme.FontRegular;
+			rowTheme.fontSize = theme.FontSizeRegular;
+			ButtonTheme activeTheme = theme.ChipLibraryChipToggleOn;
+			activeTheme.fontSize = theme.FontSizeRegular;
 
-			// Keys that the player has chosen might be longer than the original ones
-			float width = UI.CalculateTextSize(text, theme.FontSizeRegular, theme.FontRegular).x;
-			float fontSize = theme.FontSizeRegular * Mathf.Min(1, maxWidth / width);
-			UI.DrawText(text, theme.FontRegular, fontSize, pos, Anchor.TextCentreLeft, keyCol);
-		}
+			bool grouped = !IsSearching;
+			string group = null;
+			float y = topLeft.y;
 
-		static Line Header(string text) => new(text, null);
-
-		// Description of one or more commands, in the same order as in the text
-		static Line Keys(string text, params Command[] commands) => new(string.Join(", ", commands.Select(GetKeyNames)), text);
-
-		static string GetKeyNames(Command command)
-		{
-			string names = CommandKeys.GetAllNames(command);
-			return names.Length == 0 ? "-" : names; // (the player might have removed the key)
-		}
-
-		class Page
-		{
-			public readonly string Name;
-			public readonly Line[] Lines;
-
-			public Page(string name, params Line[] lines)
+			foreach (HelpTopics.Topic topic in ListedTopics)
 			{
-				Name = name;
-				Lines = lines;
+				if (grouped && topic.Group != group)
+				{
+					if (group != null) y -= 0.5f;
+					group = topic.Group;
+					UI.DrawText(group.ToUpperInvariant(), theme.FontBold, theme.FontSizeRegular, new Vector2(topLeft.x + 0.4f, y - GroupHeadingHeight / 2), Anchor.TextCentreLeft, headerCol);
+					y -= GroupHeadingHeight;
+				}
+
+				bool active = topic == ActiveTopic;
+				ButtonTheme buttonTheme = active ? activeTheme : rowTheme;
+				string label = Fit(grouped ? ListTitle(topic) : topic.Title, width - 2, buttonTheme.fontSize, buttonTheme.font);
+				// (the first pass only measures, before the list is moved by its scroll bar: it mustn't take the clicks)
+				if (UI.Button(label, buttonTheme, new Vector2(topLeft.x, y), new Vector2(width, TopicRowHeight), true, false, false, Anchor.TopLeft, true, 0.8f, isLayoutPass) && !isLayoutPass) ShowTopic(topic);
+
+				if (!isLayoutPass)
+				{
+					Bounds2D row = UI.PrevBounds;
+					if (row.Top <= ListBounds.Top && row.Bottom >= ListBounds.Bottom) RowsDrawn[topic.Id] = row;
+				}
+
+				y -= TopicRowHeight + TopicRowGap;
 			}
 		}
 
-		readonly struct Line
-		{
-			public readonly string Key;
-			public readonly string Text; // null if this is a header
-			public bool IsHeader => Text == null;
+		// Under its group's heading, "Preferences: LOOK" is just LOOK
+		static string ListTitle(HelpTopics.Topic topic) => topic.Title.StartsWith(topic.Group + ": ") ? topic.Title.Substring(topic.Group.Length + 2) : topic.Title;
 
-			public Line(string key, string text)
+		// Moves the list so that the topic's row can be seen
+		static void ScrollListTo(HelpTopics.Topic target)
+		{
+			bool grouped = !IsSearching;
+			string group = null;
+			float offset = 0;
+			foreach (HelpTopics.Topic topic in ListedTopics)
 			{
-				Key = key;
-				Text = text;
+				if (grouped && topic.Group != group)
+				{
+					if (group != null) offset += 0.5f;
+					group = topic.Group;
+					offset += GroupHeadingHeight;
+				}
+
+				if (topic == target)
+				{
+					ScrollBarState state = UI.GetScrollbarState(ID_List);
+					float view = ListBounds.Height - 2;
+					if (offset < state.scrollY + GroupHeadingHeight) state.scrollY = Mathf.Max(0, offset - GroupHeadingHeight);
+					else if (offset + TopicRowHeight > state.scrollY + view) state.scrollY = offset + TopicRowHeight - view;
+					return;
+				}
+
+				offset += TopicRowHeight + TopicRowGap;
 			}
+		}
+
+		// The text, ending in … if it's too long for the width
+		static string Fit(string text, float width, float fontSize, FontType font)
+		{
+			if (UI.CalculateTextSize(text, fontSize, font).x <= width) return text;
+			int length = text.Length;
+			while (length > 1 && UI.CalculateTextSize(text.Substring(0, length).TrimEnd() + "\u2026", fontSize, font).x > width) length--;
+			return text.Substring(0, length).TrimEnd() + "\u2026";
+		}
+
+		// ---- The page ----
+
+		static void DrawPage(Vector2 topLeft, float width, bool isLayoutPass)
+		{
+			UIThemeDLS theme = ActiveUITheme;
+			float lineHeight = LineHeight;
+			float x = topLeft.x + Pad;
+			float textWidth = width - Pad * 2;
+			float y = topLeft.y - Pad * 0.5f;
+			HelpTopics.Topic topic = ActiveTopic;
+
+			for (int i = 0; i < topic.Blocks.Length; i++)
+			{
+				HelpTopics.Block block = topic.Blocks[i];
+				switch (block.Kind)
+				{
+					case HelpTopics.BlockKind.Heading:
+						if (i > 0) y -= lineHeight * 0.5f;
+						y = DrawLines(Wrap(block.Text, textWidth, theme.FontBold), theme.FontBold, x, y, headerCol) - 0.15f;
+						break;
+					case HelpTopics.BlockKind.Text:
+						if (i > 0 && topic.Blocks[i - 1].Kind is HelpTopics.BlockKind.Item or HelpTopics.BlockKind.Keys) y -= lineHeight * 0.4f;
+						y = DrawLines(Wrap(block.Text, textWidth, theme.FontRegular), theme.FontRegular, x, y, Color.white) - lineHeight * 0.4f;
+						break;
+					case HelpTopics.BlockKind.Item:
+					case HelpTopics.BlockKind.Keys:
+					{
+						float keyBottom = DrawLines(Wrap(block.KeyText, KeyColumnWidth - 1, theme.FontRegular), theme.FontRegular, x, y, keyCol);
+						float textBottom = DrawLines(Wrap(block.Text, textWidth - KeyColumnWidth, theme.FontRegular), theme.FontRegular, x + KeyColumnWidth, y, Color.white);
+						y = Mathf.Min(keyBottom, textBottom) - 0.25f;
+						break;
+					}
+					case HelpTopics.BlockKind.See:
+						y = DrawSeeAlso(block, x, y - lineHeight * 0.4f, textWidth, isLayoutPass);
+						break;
+				}
+			}
+
+			// (a little room under the last line)
+			UI.DrawPanel(new Vector2(x, y), new Vector2(0.01f, Pad), Color.clear, Anchor.TopLeft);
+		}
+
+		// "See also" with a button for each topic, in as many rows as they need
+		static float DrawSeeAlso(HelpTopics.Block block, float x, float y, float textWidth, bool isLayoutPass)
+		{
+			UIThemeDLS theme = ActiveUITheme;
+			float lineHeight = LineHeight;
+			ButtonTheme linkTheme = theme.ButtonTheme;
+			linkTheme.font = theme.FontRegular;
+			linkTheme.fontSize = theme.FontSizeRegular * 0.9f;
+
+			UI.DrawText("See also", theme.FontRegular, theme.FontSizeRegular, new Vector2(x, y - lineHeight / 2), Anchor.TextCentreLeft, dimCol);
+			float left = x + KeyColumnWidth;
+			float right = x + textWidth;
+			float bx = left;
+			foreach (string id in block.TopicIds)
+			{
+				HelpTopics.Topic target = HelpTopics.Find(id);
+				if (target == null) continue;
+				float w = Mathf.Min(right - left, UI.CalculateTextSize(target.Title, linkTheme.fontSize, linkTheme.font).x + 2);
+				if (bx > left && bx + w > right)
+				{
+					bx = left;
+					y -= lineHeight + 0.4f;
+				}
+
+				string label = Fit(target.Title, w - 1.6f, linkTheme.fontSize, linkTheme.font);
+				if (UI.Button(label, linkTheme, new Vector2(bx, y), new Vector2(w, lineHeight), true, false, false, Anchor.TopLeft, false, 0, isLayoutPass) && !isLayoutPass) ShowTopic(target);
+				bx += w + 0.5f;
+			}
+
+			return y - lineHeight - 0.4f;
+		}
+
+		static float LineHeight => ActiveUITheme.FontSizeRegular * 1.45f;
+
+		static float DrawLines(List<string> lines, FontType font, float x, float y, Color col)
+		{
+			float fontSize = ActiveUITheme.FontSizeRegular;
+			float lineHeight = LineHeight;
+			foreach (string line in lines)
+			{
+				UI.DrawText(line, font, fontSize, new Vector2(x, y - lineHeight / 2), Anchor.TextCentreLeft, col);
+				y -= lineHeight;
+			}
+
+			return y;
+		}
+
+		// (wrapping is kept, since every line is measured word by word)
+		static List<string> Wrap(string text, float width, FontType font)
+		{
+			text ??= string.Empty;
+			(string, int, FontType) key = (text, Mathf.RoundToInt(width * 100), font);
+			if (!wrapped.TryGetValue(key, out List<string> lines))
+			{
+				lines = PreferencesMenu.WrapText(text, width, ActiveUITheme.FontSizeRegular, font);
+				wrapped[key] = lines;
+			}
+
+			return lines;
 		}
 	}
 }

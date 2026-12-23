@@ -252,6 +252,13 @@ namespace DLS.Graphics
 			ActiveMenu = type;
 		}
 
+		// Goes back to a menu that was open before, as it was left: unlike SetActiveMenu, the menu isn't told it has been opened, so it doesn't start over
+		public static void ReturnToMenu(MenuType type)
+		{
+			ActiveMenu = type;
+			activeMenuOld = type;
+		}
+
 		public static void Reset()
 		{
 			SetActiveMenu(MenuType.None);

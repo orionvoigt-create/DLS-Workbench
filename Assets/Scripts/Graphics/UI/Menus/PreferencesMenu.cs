@@ -450,6 +450,25 @@ namespace DLS.Graphics
 			return int.TryParse(s, out _);
 		}
 
+		// For the help: what a page is for, and each of its settings with what it does and its choices
+		public static string PageIntro(Page page) => PageIntros[(int)page];
+		public static string PageName(Page page) => PageNames[(int)page];
+
+		public static List<(string label, string explanation, string[] options)> DescribePage(Page page)
+		{
+			// (the labels that show a key are given their plain names for this)
+			(string grid, string minimap, string status) = (showGridLabel, minimapLabel, simStatusLabel);
+			(showGridLabel, minimapLabel, simStatusLabel) = ("Show grid", "Minimap", "Sim status");
+			try
+			{
+				return CreateRows()[page].Select(row => (row.Label(), row.Explanation, row.Options?.Invoke())).ToList();
+			}
+			finally
+			{
+				(showGridLabel, minimapLabel, simStatusLabel) = (grid, minimap, status);
+			}
+		}
+
 		static string CreateLabel(string name, Command command) => name + UI.CreateColouredText("  " + CommandKeys.GetName(command), new Color(1, 1, 1, 0.3f));
 	}
 }

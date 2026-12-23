@@ -17,6 +17,7 @@ namespace DLS.Graphics
 		const bool capitalize = true;
 
 		static MenuScreen activeMenuScreen = MenuScreen.Main;
+		static MenuScreen helpReturnScreen = MenuScreen.Main;
 		static PopupKind activePopup = PopupKind.None;
 
 		static readonly UIHandle ID_ProjectNameInput = new("MainMenu_ProjectNameInputField");
@@ -140,7 +141,13 @@ namespace DLS.Graphics
 					if (CustomThemeMenu.DrawMenu()) OpenPreferences();
 					break;
 				case MenuScreen.Help:
-					if (HelpMenu.DrawContents()) BackToMain();
+					if (HelpMenu.DrawContents())
+					{
+						// (back to the screen it was opened from, as it was: a ? in the preferences keeps the changes not yet confirmed)
+						if (helpReturnScreen == MenuScreen.Main) BackToMain();
+						else activeMenuScreen = helpReturnScreen;
+					}
+
 					break;
 			}
 
@@ -198,11 +205,7 @@ namespace DLS.Graphics
 				OpenPreferences();
 			}
 			else if (buttonIndex == 3) OpenVersions(false);
-			else if (buttonIndex == 4 || KeyboardShortcuts.HelpShortcutTriggered)
-			{
-				activeMenuScreen = MenuScreen.Help;
-				HelpMenu.OnMenuOpened();
-			}
+			else if (buttonIndex == 4 || KeyboardShortcuts.HelpShortcutTriggered) OpenHelp();
 			else if (buttonIndex == 5 || KeyboardShortcuts.MainMenu_QuitShortcutTriggered) // Quit
 			{
 				Quit();
@@ -329,6 +332,16 @@ namespace DLS.Graphics
 			VersionsMenu.OpenedFromPreferences = fromPreferences;
 			VersionsMenu.OnMenuOpened();
 		}
+
+		// Shows the help, from whichever screen of the main menu is open (HelpMenu.OpenAt chooses the topic)
+		public static void OpenHelp()
+		{
+			if (activeMenuScreen != MenuScreen.Help) helpReturnScreen = activeMenuScreen;
+			activeMenuScreen = MenuScreen.Help;
+			HelpMenu.OnMenuOpened();
+		}
+
+		public static bool IsHelpShown => UIDrawer.ActiveMenu == UIDrawer.MenuType.MainMenu && activeMenuScreen == MenuScreen.Help;
 
 		static void OpenPreferences()
 		{
