@@ -1059,32 +1059,42 @@ namespace DLS.Graphics
 		{
 			StopTyping();
 			SaveModifiedChip();
-			switch (choice)
+			// (a folder that can't be written, such as one that's read-only or a file in the way, gets a note instead of nothing)
+			try
 			{
-				case ExportMenu.Choice.Share:
-					ShareChip(chipName);
-					break;
-				case ExportMenu.Choice.Datasheet:
+				switch (choice)
 				{
-					string path = Datasheet.Write(project, chipName);
-					Toast.Show($"The datasheet of {chipName} is in the Datasheets folder");
-					FileReveal.OpenFile(path);
-					break;
+					case ExportMenu.Choice.Share:
+						ShareChip(chipName);
+						break;
+					case ExportMenu.Choice.Datasheet:
+					{
+						string path = Datasheet.Write(project, chipName);
+						Toast.Show($"The datasheet of {chipName} is in the Datasheets folder");
+						FileReveal.OpenFile(path);
+						break;
+					}
+					case ExportMenu.Choice.ShoppingList:
+					{
+						string path = ShoppingList.Write(project, chipName);
+						Toast.Show($"The shopping list of {chipName} is in the {ShoppingList.FolderName} folder");
+						FileReveal.OpenFile(path);
+						break;
+					}
+					case ExportMenu.Choice.Verilog:
+					{
+						string path = VerilogExport.Write(project, chipName);
+						Toast.Show($"The Verilog of {chipName} is in the {VerilogExport.FolderName} folder");
+						FileReveal.ShowFile(path);
+						break;
+					}
 				}
-				case ExportMenu.Choice.ShoppingList:
-				{
-					string path = ShoppingList.Write(project, chipName);
-					Toast.Show($"The shopping list of {chipName} is in the {ShoppingList.FolderName} folder");
-					FileReveal.OpenFile(path);
-					break;
-				}
-				case ExportMenu.Choice.Verilog:
-				{
-					string path = VerilogExport.Write(project, chipName);
-					Toast.Show($"The Verilog of {chipName} is in the {VerilogExport.FolderName} folder");
-					FileReveal.ShowFile(path);
-					break;
-				}
+			}
+			catch (Exception e) when (e is System.IO.IOException || e is UnauthorizedAccessException || e is System.Security.SecurityException)
+			{
+				string what = choice switch { ExportMenu.Choice.Share => "The shared chip", ExportMenu.Choice.Datasheet => "The datasheet", ExportMenu.Choice.ShoppingList => "The shopping list", _ => "The Verilog" };
+				Debug.Log($"{what} of {chipName} couldn't be written: {e}");
+				Toast.Show($"{what} of {chipName} couldn't be written: {e.Message}");
 			}
 		}
 

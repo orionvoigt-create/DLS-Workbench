@@ -119,13 +119,13 @@ namespace DLS.Game
 			{
 				AppendHead();
 				AppendHeader();
-				AppendFeatures();
-				AppendPinout();
-				AppendPinTable();
-				AppendHowItWorks();
-				AppendInside();
-				AppendUsedIn();
-				AppendVersions();
+				Safely("features", "Features", AppendFeatures);
+				Safely("pinout", "Pinout", AppendPinout);
+				Safely("pins", "Pins", AppendPinTable);
+				Safely("how", "How it works", AppendHowItWorks);
+				Safely("inside", "Inside", AppendInside);
+				Safely("used", "Used in", AppendUsedIn);
+				Safely("versions", "Versions", AppendVersions);
 				sb.Append("<footer>Made with DLS Workbench ").Append(Main.ModVersion).Append(" on ").Append(DateTime.Now.ToString("d MMMM yyyy", Inv))
 					.Append(", for Digital Logic Sim by Sebastian Lague.</footer>\n</div>\n</body>\n</html>\n");
 				return sb.ToString();
@@ -189,6 +189,22 @@ footer { margin-top: 18pt; padding-top: 4pt; border-top: 1px solid var(--rule); 
 
 			void Heading(string id, string text, bool longSection = false) => sb.Append(longSection ? "<section class=\"long\">" : "<section>").Append("<h2 id=\"").Append(id).Append("\">").Append(text).Append("</h2>\n");
 			void EndSection() => sb.Append("</section>\n");
+
+			// A section that can't be made (for example, a part inside the chip is missing from the library, so it can't be run)
+			// is left out with a note, and the rest of the page is still made
+			void Safely(string id, string title, Action append)
+			{
+				int start = sb.Length;
+				try { append(); }
+				catch (Exception e)
+				{
+					sb.Length = start;
+					UnityEngine.Debug.Log($"Datasheet of {chip.Name}: {title} left out: {e}");
+					Heading(id, title);
+					Note("This part of the page couldn't be made: the simulator couldn't run the chip by itself (" + e.Message + "). The rest of the page is as usual.");
+					EndSection();
+				}
+			}
 
 			// ---- Features ----
 

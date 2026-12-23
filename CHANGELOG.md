@@ -12,6 +12,8 @@ The fourth of five releases of fixes and polish: datasheets laid out like a real
 - **Chips that remember things** get a **timing diagram**: their saved recording, or else a short run of 10 clock cycles. Numbers made of several pins are drawn as one band with the value in hex.
 - **Made for printing on A4**: page numbers, sections never split across pages, and it fits narrow windows and phones too.
 - NAND and the 3-state buffer have descriptions for their pins.
+- A chip that can't be run by itself (a part inside it is missing from the library) still gets its page, with a note where a section couldn't be made.
+- **EXPORT** says so when a file can't be written (for example, a read-only folder), for SHARE, DATASHEET, SHOPPING LIST and VERILOG alike.
 
 ### Pin descriptions
 - **Right-click an input or output: Description** says what the pin does, in up to 160 letters. It's also in the LABEL & NUMBER menu, where Tab goes from name to number to description.
@@ -23,7 +25,7 @@ The fourth of five releases of fixes and polish: datasheets laid out like a real
 - **The chip's description is shown once**, in full, with **EDIT** to change it (Enter keeps it). Click a pin to rename it, or to describe it in the new **DOES** row.
 - **Three rows of buttons**: USE, OPEN IN TAB, STAR · TRUTH TABLE, OLDER SAVES, SAVE ANSWERS · EXPORT, NEW VERSION, DELETE.
 - **EXPORT** lists SHARE, DATASHEET, SHOPPING LIST and VERILOG, each with a line on what it makes. Escape, BACK or a click elsewhere closes it.
-- For built-in parts, only DATASHEET can be used in EXPORT. While only looking at a chip (VIEW), nothing can be changed from the library.
+- For built-in parts, only DATASHEET can be used in EXPORT. While only looking at a chip (VIEW), the library can't place, test, copy or delete chips; names and descriptions can still be changed.
 
 ### Nothing cut off
 - Every menu was checked at 1280×720, 1600×900, 1920×1080 and 1920×1200. The only text that didn't fit, the help's PROGRAMS tab, now fits: the tab names shrink together when needed.
