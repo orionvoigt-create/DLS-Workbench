@@ -88,11 +88,11 @@ namespace DLS.Game
 		public Color GetColLow() => DrawSettings.ActiveTheme.StateLowCol[(int)Colour];
 		public Color GetColHigh() => DrawSettings.ActiveTheme.StateHighCol[(int)Colour];
 
-		public Color GetStateCol(int bitIndex, bool hover = false, bool canUsePlayerState = true)
+		public Color GetStateCol(int bitIndex, bool hover = false, bool canUsePlayerState = true, PinColour? colour = null)
 		{
 			ulong pinState = (IsSourcePin && canUsePlayerState && IsPlayerSending) ? PlayerInputState : State; // dev input pin uses player state (so it updates even when sim is paused)
 			uint state = PinState.GetBitTristatedValue(pinState, bitIndex);
-			return DrawSettings.GetSignalColour(state, (uint)(ReceivedColour ?? Colour), hover);
+			return DrawSettings.GetSignalColour(state, (uint)(colour ?? ReceivedColour ?? Colour), hover);
 		}
 	}
 }

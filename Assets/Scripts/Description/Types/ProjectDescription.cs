@@ -49,6 +49,10 @@ namespace DLS.Description
 		[JsonProperty(DefaultValueHandling = DefaultValueHandling.Ignore)]
 		public bool Prefs_HideMinimap;
 
+		// Wire colours: 0 = as chosen on the pins, 1 = by job (data, address, control, clock)
+		[JsonProperty(DefaultValueHandling = DefaultValueHandling.Ignore)]
+		public int Prefs_WireColours;
+
 		// List of all player-created chips (in order of creation -- oldest first)
 		public string[] AllCustomChipNames;
 

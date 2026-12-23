@@ -421,9 +421,10 @@ namespace DLS.Game
 
 		Color GetSignalColour(int bitIndex)
 		{
-			if (!HasJoinedSignal) return SourcePin.GetStateCol(bitIndex, false, false);
+			PinColour? job = WireJobs.ByJob ? WireJobs.Colour(WireJobs.Of(this)) : null;
+			if (!HasJoinedSignal) return SourcePin.GetStateCol(bitIndex, false, false, job);
 
-			return DrawSettings.GetSignalColour(PinState.GetBitTristatedValue(JoinedState, bitIndex), (uint)JoinedColour);
+			return DrawSettings.GetSignalColour(PinState.GetBitTristatedValue(JoinedState, bitIndex), (uint)(job ?? JoinedColour));
 		}
 
 		public static Vector2 ClosestPointOnLineSegment(Vector2 p, Vector2 a1, Vector2 a2)

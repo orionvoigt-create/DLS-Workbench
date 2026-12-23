@@ -119,6 +119,7 @@ namespace DLS.Graphics
 
 				if (project.IsLookingInside) ViewedChipsBar.DrawViewedChipsBanner(project, GetTopBarHeight(project) - DrawSettings.InfoBarHeight);
 				Minimap.Draw(project, GetTopBarHeight(project));
+				WireJobKey.Draw(project);
 				if (TabBar.IsVisible(project)) TabBar.DrawBar(project, GetStatusBarHeight(project)); // (last, since this may change what's being viewed)
 				SelectionBarUI.DrawBar(project);
 				UpdatePopup.NotifyIfAvailable();

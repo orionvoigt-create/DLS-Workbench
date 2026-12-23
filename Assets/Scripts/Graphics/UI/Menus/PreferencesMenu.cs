@@ -117,6 +117,8 @@ namespace DLS.Graphics
 		static readonly UIHandle ID_Scrolling = new("PREFS_Scrolling");
 		static readonly UIHandle ID_GateSymbols = new("PREFS_GateSymbols");
 		static readonly string[] GateSymbolOptions = { "Automatic", "By Hand" };
+		static readonly UIHandle ID_WireColours = new("PREFS_WireColours");
+		static readonly string[] WireColourOptions = { "As Chosen", "By Job" };
 		static readonly string[] ScrollingOptions = { "Zooms", "Moves" };
 		static bool originalScrollMovesView;
 
@@ -152,6 +154,7 @@ namespace DLS.Graphics
 				bool hideWireInfo = DrawNextWheel("Wire info", WireInfoOptions, ID_WireInfo) == 1;
 				bool plainWireCrossings = DrawNextWheel("Wire crossings", WireCrossingOptions, ID_WireCrossings) == 1;
 				bool hideMinimap = DrawNextWheel(minimapLabel, MinimapOptions, ID_Minimap) == 1;
+				int wireColours = DrawNextWheel("Wire colours", WireColourOptions, ID_WireColours);
 				float leftColumnBottom = UI.PrevBounds.Bottom;
 
 				// (second column)
@@ -193,6 +196,7 @@ namespace DLS.Graphics
 				project.description.Prefs_HideWireInfo = hideWireInfo;
 				project.description.Prefs_PlainWireCrossings = plainWireCrossings;
 				project.description.Prefs_HideMinimap = hideMinimap;
+				project.description.Prefs_WireColours = wireColours;
 				project.description.Prefs_Snapping = snappingMode;
 				project.description.Prefs_StraightWires = straightWireMode;
 				project.description.Prefs_HideSpeedBar = hideSpeedBar;
@@ -276,6 +280,7 @@ namespace DLS.Graphics
 			UI.GetWheelSelectorState(ID_WireInfo).index = projDesc.Prefs_HideWireInfo ? 1 : 0;
 			UI.GetWheelSelectorState(ID_WireCrossings).index = projDesc.Prefs_PlainWireCrossings ? 1 : 0;
 			UI.GetWheelSelectorState(ID_Minimap).index = projDesc.Prefs_HideMinimap ? 1 : 0;
+			UI.GetWheelSelectorState(ID_WireColours).index = projDesc.Prefs_WireColours == 1 ? 1 : 0;
 			UI.GetWheelSelectorState(ID_Snapping).index = projDesc.Prefs_Snapping;
 			UI.GetWheelSelectorState(ID_StraightWires).index = projDesc.Prefs_StraightWires;
 			UI.GetWheelSelectorState(ID_SimStatus).index = projDesc.Prefs_SimPaused ? 1 : 0;
