@@ -20,7 +20,7 @@ The second of four releases of fixes and polish: moving around with a touchpad o
 - **A bar along the bottom of the board with NAND, AND, OR, XOR, NOR, XNOR and NOT**, from the left. Click one, then click on the board (hold Shift to place more). It can't be changed, and it has no multi-input gates.
 - Each button places **your own chip** for that gate: the one with that name if it works like that gate, or else the one with the shortest name that does. Point at a button to see which chip it is. A gate you haven't made yet is grey, and says how to get it.
 - **▼** folds it to a small GATES tab, and **Preferences > EDITING > Gates bar** hides it.
-- **The seven gates are now only in the Gates folder** (and a bar called Gates), not in other folders such as MPU. This happens once, the first time you open a project with 1.13.0, after a copy of the project is made in "Backup before the gates tidy" next to the Projects folder. If there's no Gates folder, one is made. The example chips' MPU bar no longer has AND, OR and NOT.
+- **The seven gates are now only in the Gates folder** (and a bar called Gates), not in other folders such as MPU. This happens once, the first time you open a project with 1.13.0, after a copy of the project is made in "Backup before the gates tidy" next to the Projects folder. If there's no Gates folder, one is made; if the copy can't be made, nothing is moved and it's tried again next time. The example chips' MPU bar no longer has AND, OR and NOT.
 
 ### The top of the screen and the parts panel
 - **MENU** is now at the left of the tabs, with a ☰ icon, instead of at the top of the parts panel. With many tabs it shrinks to just the icon.
@@ -31,7 +31,7 @@ The second of four releases of fixes and polish: moving around with a touchpad o
 - Shortened tab names end in … too.
 
 ### Fixes
-- Long messages at the bottom of the screen are now broken into lines, and stay a little longer.
+- Long messages at the bottom of the screen are now broken into lines, stay a little longer, and no longer get in the way of clicking what's under them.
 
 ## 1.12.0 (23 December 2026)
 
