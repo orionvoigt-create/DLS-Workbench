@@ -76,7 +76,7 @@ All of them follow the same rules, so that you know what to expect from a chip t
 | Memory | Latches, flip-flops, registers, RAM, ROM, and a stack |
 | Wiring | Splitters, buses, and buffers for sharing a wire |
 | Displays | LEDs, digits and dots |
-| Computer | The [8-Bit MPU](8-bit-mpu.md) and its board |
+| Computer | The [8-Bit MPU](8-bit-mpu.md) and the bigger [8-Bit MPU 2](8-bit-mpu.md#8-bit-mpu-2), each with a board to run programs on |
 
 ### 8-Bit Shifter
 

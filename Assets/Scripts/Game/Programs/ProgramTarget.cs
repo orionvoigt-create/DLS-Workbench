@@ -37,10 +37,12 @@ namespace DLS.Game
 			if (ChipTypeHelper.IsRomType(part.ChipType)) return new ProgramTarget(chip, new[] { part.ID }, part.Description.Name, null);
 			if (part.ChipType != ChipType.Custom) return null;
 
+			// The ROM labelled PROGRAM, wherever it is inside; if none is, the first ROM (the least deep one)
 			ChipLibrary library = project.chipLibrary;
 			Queue<(ChipDescription desc, int[] path)> queue = new();
 			HashSet<string> seen = new(ChipDescription.NameComparer);
 			queue.Enqueue((part.OriginalDescription, new[] { part.ID }));
+			ProgramTarget first = null;
 
 			while (queue.Count > 0)
 			{
@@ -49,8 +51,10 @@ namespace DLS.Game
 
 				foreach (SubChipDescription sub in desc.SubChips)
 				{
-					if (!library.TryGetChipDescription(sub.Name, out ChipDescription subDesc)) continue;
-					if (ChipTypeHelper.IsRomType(subDesc.ChipType)) return new ProgramTarget(chip, path.Append(sub.ID).ToArray(), part.Description.Name, desc.Name);
+					if (!library.TryGetChipDescription(sub.Name, out ChipDescription subDesc) || !ChipTypeHelper.IsRomType(subDesc.ChipType)) continue;
+					ProgramTarget target = new(chip, path.Append(sub.ID).ToArray(), part.Description.Name, desc.Name);
+					if (string.Equals(sub.Label?.Trim(), ProgramLabel, StringComparison.OrdinalIgnoreCase)) return target;
+					first ??= target;
 				}
 
 				foreach (SubChipDescription sub in desc.SubChips)
@@ -59,8 +63,10 @@ namespace DLS.Game
 				}
 			}
 
-			return null;
+			return first;
 		}
+
+		public const string ProgramLabel = "PROGRAM";
 
 		// ---- The ROM and its program ----
 

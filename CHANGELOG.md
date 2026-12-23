@@ -2,6 +2,30 @@
 
 Everything that's different from the original [Digital Logic Sim](https://github.com/SebLague/Digital-Logic-Sim) 2.1.6, newest first.
 
+## 1.9.0 (22 December 2026)
+
+Programs in words, new parts to read and show numbers, and a second processor. Everything here is explained in [Writing programs](docs/programs.md), [Parts for programs](docs/parts.md) and [8-Bit MPU 2](docs/8-bit-mpu.md#8-bit-mpu-2), and on the new PROGRAMS page of the help.
+
+### The MPU window
+- **PROGRAM** in the right-click menu of every chip with a ROM inside it, at any depth, and of a ROM. It opens a window on the right of the board.
+- **ROWS**: every row of the ROM in hex and in words, with a note of your own. The row that's running is lit, and the list follows it.
+- **WORDS**: write the program in INSTRUCTIONS (like `LOAD R1, 5`, with labels, names and comments) or in SIMPLE (like `x = 5`, `repeat 10 times`, `if x is less than y`, `show x`). It's checked as you type, and a mistake names the line and what's wrong. LOAD puts it in the ROM; comments become the notes of the rows.
+- Loading into the MPU on a board saves the MPU, and the board keeps running with the new program.
+- **SAVE** and **OPEN** keep programs as text files in the project's `Programs` folder. **SHOW FOLDER** opens it.
+- **EXAMPLES**: counter, times table, Fibonacci, a lock and a light show for both MPUs, and HELLO and a dice game for MPU 2.
+- **MEMORY**: all the RAM inside the MPU and on the board, live.
+- **RUN, STEP and RESET** buttons, and the MPU's displays (R1, R2, the ROM row) at the top.
+
+### New parts
+- **SWITCHES**, **DIAL** and **NUMBER PAD**: set an 8-bit number with the mouse.
+- **LED BAR**: 8 LEDs for 8 bits.
+- **DICE**: a new random number each time CLK turns on.
+- **TEXT SCREEN**: 20 lines of 40 letters.
+
+### Example chips
+- **8-Bit MPU 2**: four registers, a stack in its 32 bytes of RAM, a shifter, flags, CALL and RETURN, PUSH and POP, and interrupts on the new INT pin. Its instructions are decoded by a ROM of its own (microcode).
+- **MPU Board 2**: MPU 2 with a display, the LED BAR and the TEXT SCREEN to write to, and SWITCHES, DICE, DIAL and NUMBER PAD to read from, and an INT button. It comes with a program that writes HELLO.
+
 ## 1.8.0 (22 December 2026)
 
 Tools for testing circuits and finding faults. Everything here is explained in [Testing and finding faults](docs/testing.md), and on the new TESTING page of the help.

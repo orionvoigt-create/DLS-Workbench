@@ -85,6 +85,7 @@ namespace DLS.Game
 			stage = Stage.Checking;
 			canReplaceGameFiles = Application.platform == RuntimePlatform.WindowsPlayer && UpdateInstaller.CanReplaceGameFiles(GameFolder);
 			string url = latestReleaseUrl;
+			int check = checkNumber; // (a check started before Reset() mustn't overwrite what came after)
 
 			Task.Run(async () =>
 			{
@@ -95,11 +96,14 @@ namespace DLS.Game
 					using HttpResponseMessage response = await client.GetAsync(url, timeout.Token);
 					response.EnsureSuccessStatusCode();
 
-					latestRelease = ParseRelease(await response.Content.ReadAsStringAsync());
-					stage = latestRelease.Version.ToInt() > Main.ModVersion.ToInt() ? Stage.Available : Stage.UpToDate;
+					Release release = ParseRelease(await response.Content.ReadAsStringAsync());
+					if (check != checkNumber) return;
+					latestRelease = release;
+					stage = release.Version.ToInt() > Main.ModVersion.ToInt() ? Stage.Available : Stage.UpToDate;
 				}
 				catch (Exception e)
 				{
+					if (check != checkNumber) return;
 					Debug.Log("Couldn't check for updates: " + e.GetBaseException().Message);
 					stage = Stage.CheckFailed;
 				}
@@ -340,8 +344,11 @@ namespace DLS.Game
 			}
 		}
 
+		static volatile int checkNumber;
+
 		public static void Reset()
 		{
+			checkNumber++;
 			stage = Stage.Idle;
 			latestRelease = null;
 			errorMessage = null;

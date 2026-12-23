@@ -11,7 +11,7 @@ Until version 1.6.0 it was called **Digital Logic Sim: Pinout**.
 Get the latest version from the [Releases page](../../releases/latest):
 
 - **DLS-Workbench-Windows.zip**: the game. Extract it and run `DLS-Workbench.exe`.
-- **Pinout-Chips.zip**: a project with [ready-made chips](docs/library.md#the-example-chips) (gates, adders, ALUs, a shifter, flip-flops, registers, counters, selectors, and a small [8-bit processor](docs/8-bit-mpu.md)).
+- **Pinout-Chips.zip**: a project with [ready-made chips](docs/library.md#the-example-chips) (gates, adders, ALUs, a shifter, flip-flops, registers, counters, selectors, and two small [8-bit processors](docs/8-bit-mpu.md) with boards to run them on).
 
 Windows may warn that the game is from an unknown publisher, because it isn't signed. Choose **More info**, then **Run anyway**.
 
@@ -86,6 +86,15 @@ From version 1.2.0, the main menu tells you when there's a new version and can i
 - **Self-test and COMPARE**: chips are tested again after every save, and you can see what changed since an older save. [How all of this works](docs/testing.md)
 
 ![FAULTS on a small chip](docs/images/testing-faults.png)
+
+### Programs
+- **Write programs in words**: right-click a chip with a ROM inside, like the MPU on its board, and choose PROGRAM. Write instructions such as `LOAD R1, 5`, or lines like `repeat 10 times`, and LOAD puts them in the ROM. Mistakes are explained, line by line.
+- **Watch it run**: the row that's running is lit, there's a note for every row, the registers and all the memory are shown, and RUN, STEP and RESET are buttons.
+- **Programs as files**, and twelve examples to start from. [How to write programs](docs/programs.md)
+- **New parts**: SWITCHES, a DIAL and a NUMBER PAD to set a number, an LED BAR, a DICE that gives random numbers, and a TEXT SCREEN. [The new parts](docs/parts.md)
+- **8-Bit MPU 2**: a bigger processor among the example chips, with four registers, a stack, a shifter and interrupts, on a board with all the new parts. [How it works](docs/8-bit-mpu.md#8-bit-mpu-2)
+
+![Writing a program for MPU Board 2](docs/images/programs-window.png)
 
 ### Safety net
 - **Older saves**: the last 20 saves of every chip are kept.
