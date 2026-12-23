@@ -70,6 +70,7 @@ namespace DLS.Game
 		public Vector2 SelectionBoxSize => Maths.Abs(SelectionBoxStartPos - InputHelper.MousePosWorld);
 
 		public bool HasControl => !UIDrawer.InInputBlockingMenu() && project.CanEditViewedChip;
+		bool CanSwitchInputs => !UIDrawer.InInputBlockingMenu() && (project.CanEditViewedChip || project.IsViewingPage); // (an opened chip in VIEW can't be changed, but its inputs can be switched)
 
 		// Cannot interact with elements when other elements are being moved, in a menu, or drawing a selection box
 		bool CanInteract => !IsMovingSelection && !UIDrawer.InInputBlockingMenu() && !IsCreatingSelectionBox && !InteractionState.MouseIsOverUI;
@@ -86,10 +87,11 @@ namespace DLS.Game
 		public bool IsMovingElementOrWire => IsMovingSelection || isMovingWireEditPoint;
 		public bool CanInteractWithPin => CanInteract;
 		public bool CanInteractWithPinHandle => CanInteract && !IsCreatingWire && Project.ActiveProject.CanEditViewedChip;
-		public bool CanInteractWithPinStateDisplay => CanInteractWithPinHandle && !project.IsLookingInside; // (otherwise, the inputs come from the outer chip)
+		public bool CanInteractWithPinStateDisplay => CanInteract && !IsCreatingWire && !project.IsLookingInside && (project.CanEditViewedChip || project.IsViewingPage); // (looking inside, the inputs come from the outer chip; an opened chip in VIEW can't be changed, but its inputs can be switched)
 
 		// While looking inside of a chip (without editing it), its inputs can be held at a value of the player's own
-		public bool CanHoldInputs => CanInteract && project.IsLookingInside && !project.CanEditViewedChip && !IsCreatingWire;
+		// Looking inside of a chip only looks (since 1.14.0): its inputs come from the outer chip. To switch them, OPEN the chip instead.
+		public bool CanHoldInputs => false;
 
 		// Click on an input while viewing: hold it on, then off, then give it back to the outer chip. With several bits, a click toggles one of them.
 		public void CycleHeldInput(DevPinInstance devPin, int bitIndex)
@@ -249,7 +251,7 @@ namespace DLS.Game
 
 		public void ToggleDevPinState(DevPinInstance devPin, int bitIndex)
 		{
-			if (!HasControl) return;
+			if (!CanSwitchInputs) return;
 
 			if (devPin.IsButton) PressButton(devPin);
 			else devPin.ToggleState(bitIndex);
@@ -281,7 +283,7 @@ namespace DLS.Game
 
 		public void ToggleDevPinDirection(DevPinInstance devPin)
 		{
-			if (HasControl) devPin.ToggleDirection();
+			if (CanSwitchInputs) devPin.ToggleDirection();
 		}
 
 		void HandleKeyboardInput()

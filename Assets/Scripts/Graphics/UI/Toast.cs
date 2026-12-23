@@ -13,6 +13,7 @@ namespace DLS.Graphics
 		const float FadeDuration = 0.4f;
 
 		static string message;
+		public static string Message => message; // (what's shown now, if anything)
 		static float startTime;
 		static float duration;
 

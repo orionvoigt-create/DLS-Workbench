@@ -5,15 +5,15 @@ Since version 1.11.0 you can scroll down into a chip and through the chips insid
 ## Zoom into chips
 Turn it on in **Preferences > EDITING**: **Zoom into chips: On**. It's off until you turn it on, so that zooming in on a big chip to wire its pins doesn't open it by surprise.
 
-With it on, keep scrolling in on one of your chips. When it fills most of the screen, it opens where it is: its inside takes the place of its body, still running, and you can keep scrolling in on a chip inside that. MPU Board 2 opens into the 8-Bit MPU 2, which opens into the 8-Bit ALU, then the 1-Bit ALU, the 1-Bit Adder, and the XOR, down to its NAND gates. Built-in parts like NAND are the end.
+With it on, keep scrolling in on one of your chips. When it fills most of the screen, you're looking inside it where it is (as with VIEW, not OPEN): its inside takes the place of its body, still running, and you can keep scrolling in on a chip inside that. MPU Board 2 opens into the 8-Bit MPU 2, which opens into the 8-Bit ALU, then the 1-Bit ALU, the 1-Bit Adder, and the XOR, down to its NAND gates. Built-in parts like NAND are the end.
 
 ![Scrolling into MPU Board 2: the 8-Bit MPU 2, then its 8-Bit ALU, then a 1-Bit ALU](images/zoom-into-chips.png)
 
-Scroll out and you go back out the same way, one chip at a time. The bar at the top shows where you are (Viewing: 8-Bit ALU), and **Back** works as it always has.
+Scroll out and you go back out the same way, one chip at a time. The bar at the top shows where you are (Looking inside: 8-Bit MPU 2 › 8-Bit ALU), and **Back** works as it always has.
 
 A few things to know:
 - Everything keeps running while you're inside: the board goes on writing HELLO while you look at an adder.
-- A chip you're **editing** with changes that aren't saved stays open when you scroll out, with the note "Save or undo your changes to go back out".
+- Inside, you only look: to switch a chip's inputs or change it, right-click it and choose **Open**.
 - Nothing opens while you're dragging a part or drawing a wire.
 - You can zoom out further than before (four times as far), because the inside of a big chip can be 30 times the size of its body.
 

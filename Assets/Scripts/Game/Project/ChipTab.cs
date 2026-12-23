@@ -25,6 +25,11 @@ namespace DLS.Game
 		// Show the player that there are unsaved changes?
 		public bool HasUnsavedMark;
 
+		// A page: a chip opened with OPEN from a chip in this tab (or from another page), shown on its own and running by itself.
+		// Pages aren't in the tab bar and aren't saved as open tabs. Null for a tab.
+		public ChipTab OpenedFrom;
+		public bool IsPage => OpenedFrom != null;
+
 		// When the simulation of this chip should pause by itself
 		public readonly List<StopCondition> StopConditions = new();
 

@@ -6,7 +6,7 @@ Everything here can be undone with **Ctrl+Z**. All of the keys can be changed un
 
 ![Three open chips with a tab for each](images/tabs.png)
 
-Every chip that you open from the library gets its own **tab** at the top. A dot means that it has unsaved changes. The tab bar is always there, so you can always see which chip you're editing. **MENU** is at its left, and **+** at its end starts an empty chip. With many tabs, their names end in … and MENU shrinks to its ☰ icon.
+Every chip that you open with **OPEN IN TAB** (in the library, the parts panel, or the right-click menu of a chip) gets its own **tab** at the top. A dot means that it has unsaved changes. The tab bar is always there, so you can always see which chip you're editing. **MENU** is at its left, and **+** at its end starts an empty chip. With many tabs, their names end in … and MENU shrinks to its ☰ icon.
 
 - **Ctrl+Tab** goes to the next one, and **Ctrl+Shift+Tab** to the one before.
 - **Ctrl+W**, the cross, or a click with the middle mouse button closes a tab. You're asked first if there's anything to save.
@@ -89,15 +89,30 @@ Since there's a bar for them, the seven gates are kept only in the **Gates** fol
 
 This happens only once for each project: you can put a gate back anywhere you like afterwards, and it stays there. Nothing is deleted: the chips themselves stay in your library.
 
+## Opening a chip
+
+![A latch opened from the board it's on, with the bar for VIEW, EDIT and BACK](images/open-page.png)
+
+Right-click a chip of your own on the board and choose **Open**. It gets a page of its own, without the tabs, so that you can try it out and change it by itself:
+
+- **It starts from what it's doing right now**: its inputs, and what it remembers (flip-flops, registers, RAM, the clock). From then on it runs by itself. The board waits, and is just as it was when you come back.
+- The bar at the top shows where you are, such as *MPU Board › 8-bit MPU › ALU*, with **VIEW | EDIT** and **BACK** at the right. The simulation bar (pause, step, speed) stays.
+- **VIEW** (where it starts): switch its inputs, press its buttons, turn its dials. It can't be changed, and the parts panel and gates bar are hidden. **Escape** is BACK.
+- **EDIT**: the parts panel and gates bar come back and you can change anything. **SAVE** shows up after the first change, and saves the chip with the same name (**Ctrl+S** too). Every copy of the chip gets the change, wherever it's used.
+- **Before saving a change that reaches the chips it's used in**, such as a pin that's removed, renamed, gets a different number of bits, or a new one, a notice lists what will change and where (for example "Pin R removed: 1 wire goes, in Latch board"), and chips whose saved answers would stop matching. **CONTINUE** saves, **CANCEL** goes back to editing.
+
+![The notice before saving a change that reaches other chips](images/save-notice.png)
+
+- **VIEW** or **BACK** with unsaved changes asks first: SAVE, DON'T SAVE or CANCEL. Quitting asks about them too.
+- **Open** works on the page too, for a chip inside it: each level gets its own page, and **BACK** goes up one.
+- On a page there are no tabs, so the keys for tabs (Ctrl+Tab, Ctrl+W) and new chips do nothing. **OPEN IN TAB** is the old way of opening a chip: it gets a tab, and starts from nothing.
+
 ## Looking inside a chip
 
-![Holding an input of a 1-bit adder while looking inside it](images/view-held.png)
+Right-click a chip and choose **View** to look inside it while it's running, as part of the board: what you see inside is what the chip on the board is doing. The bar at the top says *Looking inside: Latch*, with **Back** (or **Escape**) to come out. **Zoom into chips** (Preferences > EDITING) does the same when you scroll in on a chip.
 
-Right-click a chip and choose **View** to look inside while it's running.
-
-- **Click an input's light** to hold it on, then off, and a third time to give it back to the outer chip. Held inputs have an orange ring, and only this one chip on the board gets the held value. With a wide input, a click changes one bit, and a right-click lets go of it. Leaving the chip lets go of everything.
-- **Right-click** works there too, with everything that doesn't change the chip: PINOUT, VIEW (to look deeper), and SHOW CONTENTS for a ROM.
-- **Edit** at the top lets you change the chip there, with its real inputs still coming from outside. **Save** changes every copy of that chip, and **Back** without saving throws the changes away.
+- It only looks: the inputs inside come from the board, and nothing can be changed. To switch its inputs or change it, **Open** it instead. (Before 1.14.0, VIEW had an Edit button and could hold inputs; OPEN now does both.)
+- **Right-click** works there too, with everything that doesn't change the chip: PINOUT, VIEW (to look deeper), RECORD, TRACE, and SHOW CONTENTS for a ROM.
 
 ## Notes and areas
 
