@@ -1,0 +1,6 @@
+{
+	"about": "Known problems of each version of DLS Workbench, shown in VERSIONS in the game (from 1.12.0 on). Add a line when a release turns out to have a problem.",
+	"problems": {
+		"1.9.0": "Chips with SWITCHES, DIAL, NUMBER PAD, LED BAR, DICE or TEXT SCREEN on them aren't drawn properly. Fixed in 1.10.0."
+	}
+}

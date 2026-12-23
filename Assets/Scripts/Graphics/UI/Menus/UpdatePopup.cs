@@ -17,8 +17,8 @@ namespace DLS.Graphics
 
 		static bool hasNotified;
 
-		// (can be ready to install here if the download finished at the same moment as it was cancelled)
-		public static bool IsUpdateAvailable => GameUpdater.CurrentStage is GameUpdater.Stage.Available or GameUpdater.Stage.ReadyToInstall;
+		// (can be ready to install here if the download finished at the same moment as it was cancelled. An older version chosen in VERSIONS isn't offered as an update.)
+		public static bool IsUpdateAvailable => GameUpdater.TargetIsNewer && GameUpdater.CurrentStage is GameUpdater.Stage.Available or GameUpdater.Stage.ReadyToInstall;
 
 		// While a project is open, the update can be found in the menu. Let the player know about that once.
 		public static void NotifyIfAvailable()
@@ -67,13 +67,18 @@ namespace DLS.Graphics
 
 				if (stage == GameUpdater.Stage.Available)
 				{
-					DrawLine($"Version {GameUpdater.NewVersionName}", headerCol, true);
+					bool older = !GameUpdater.TargetIsNewer;
+					DrawLine($"Version {GameUpdater.NewVersionName}" + (older ? " (older than this one)" : string.Empty), headerCol, true);
 					DrawLine($"You have version {Main.ModVersion}.", Color.white);
 					DrawLine($"The game will download {ToMegabytes(GameUpdater.DownloadSize)} MB, close, and open again by itself.", Color.white);
 					DrawLine("Your projects and settings stay the way they are.", Color.white);
 
-					int button = MenuHelper.DrawButtonTriplet("LATER", "WHAT'S NEW", "UPDATE", textPos, width, false);
-					if (button == 0 || KeyboardShortcuts.CancelShortcutTriggered) close = true;
+					int button = MenuHelper.DrawButtonTriplet("LATER", "WHAT'S NEW", older ? "INSTALL" : "UPDATE", textPos, width, false);
+					if (button == 0 || KeyboardShortcuts.CancelShortcutTriggered)
+					{
+						GameUpdater.ForgetTarget();
+						close = true;
+					}
 					else if (button == 1) Application.OpenURL(GameUpdater.NewVersionPageUrl);
 					else if (button == 2) GameUpdater.DownloadInBackground();
 				}
@@ -106,6 +111,7 @@ namespace DLS.Graphics
 					if (button == 0 || KeyboardShortcuts.CancelShortcutTriggered)
 					{
 						GameUpdater.DismissFailure();
+						GameUpdater.ForgetTarget();
 						close = true;
 					}
 				}

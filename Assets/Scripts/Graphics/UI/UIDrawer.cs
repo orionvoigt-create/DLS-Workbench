@@ -36,7 +36,8 @@ namespace DLS.Graphics
 			StopWhen,
 			TruthTable,
 			CustomTheme,
-			TableChip
+			TableChip,
+			Versions
 		}
 
 		static MenuType activeMenuOld;
@@ -99,6 +100,17 @@ namespace DLS.Graphics
 					SetActiveMenu(MenuType.Shortcuts);
 				}
 				else if (result == PreferencesMenu.Result.OpenCustomTheme) SetActiveMenu(MenuType.CustomTheme);
+				else if (result == PreferencesMenu.Result.OpenVersions)
+				{
+					VersionsMenu.OpenedFromPreferences = true;
+					SetActiveMenu(MenuType.Versions);
+				}
+			}
+			else if (menuToDraw == MenuType.Versions)
+			{
+				VersionsMenu.Result result = VersionsMenu.DrawMenu();
+				if (result == VersionsMenu.Result.Closed) SetActiveMenu(VersionsMenu.OpenedFromPreferences ? MenuType.Preferences : MenuType.None);
+				else if (result == VersionsMenu.Result.Installing) SetActiveMenu(MenuType.Update);
 			}
 			else if (menuToDraw == MenuType.PinRename) PinEditMenu.DrawMenu();
 			else if (menuToDraw == MenuType.RebindKeyChip) RebindKeyChipMenu.DrawMenu();
@@ -182,6 +194,7 @@ namespace DLS.Graphics
 				else if (ActiveMenu == MenuType.PinRename) PinEditMenu.OnMenuOpened();
 				else if (ActiveMenu == MenuType.Preferences) PreferencesMenu.OnMenuOpened(Project.ActiveProject);
 				else if (ActiveMenu == MenuType.CustomTheme) CustomThemeMenu.OnMenuOpened();
+				else if (ActiveMenu == MenuType.Versions) VersionsMenu.OnMenuOpened();
 				else if (ActiveMenu == MenuType.TableChip) TableChipMenu.OnMenuOpened();
 				else if (ActiveMenu == MenuType.MainMenu) MainMenu.OnMenuOpened();
 				else if (ActiveMenu == MenuType.RebindKeyChip) RebindKeyChipMenu.OnMenuOpened();

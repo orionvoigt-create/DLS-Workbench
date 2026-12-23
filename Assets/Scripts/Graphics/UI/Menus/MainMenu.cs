@@ -68,7 +68,7 @@ namespace DLS.Graphics
 			Simulator.UpdateInPausedState();
 			
 			// (Preferences and the menus opened from it handle Escape themselves: it cancels their changes)
-			bool screenHandlesEscape = activeMenuScreen is MenuScreen.Preferences or MenuScreen.Shortcuts or MenuScreen.CustomTheme;
+			bool screenHandlesEscape = activeMenuScreen is MenuScreen.Preferences or MenuScreen.Shortcuts or MenuScreen.CustomTheme or MenuScreen.Versions;
 			if (KeyboardShortcuts.CancelShortcutTriggered && activePopup == PopupKind.None && !screenHandlesEscape)
 			{
 				BackToMain();
@@ -112,6 +112,23 @@ namespace DLS.Graphics
 					{
 						activeMenuScreen = MenuScreen.CustomTheme;
 						CustomThemeMenu.OnMenuOpened();
+					}
+					else if (result == PreferencesMenu.Result.OpenVersions) OpenVersions(true);
+
+					break;
+				}
+				case MenuScreen.Versions:
+				{
+					VersionsMenu.Result result = VersionsMenu.DrawMenu();
+					if (result == VersionsMenu.Result.Closed)
+					{
+						if (VersionsMenu.OpenedFromPreferences) OpenPreferences();
+						else BackToMain();
+					}
+					else if (result == VersionsMenu.Result.Installing)
+					{
+						BackToMain();
+						activePopup = PopupKind.Update;
 					}
 
 					break;
@@ -180,7 +197,7 @@ namespace DLS.Graphics
 				PreferencesMenu.OpenAtPage(PreferencesMenu.Page.Window);
 				OpenPreferences();
 			}
-			else if (buttonIndex == 3) OpenVersions();
+			else if (buttonIndex == 3) OpenVersions(false);
 			else if (buttonIndex == 4 || KeyboardShortcuts.HelpShortcutTriggered)
 			{
 				activeMenuScreen = MenuScreen.Help;
@@ -306,9 +323,11 @@ namespace DLS.Graphics
 
 		const float ListTopAboveCentre = 8.5f;
 
-		static void OpenVersions()
+		static void OpenVersions(bool fromPreferences)
 		{
-			// (the VERSIONS page comes next)
+			activeMenuScreen = MenuScreen.Versions;
+			VersionsMenu.OpenedFromPreferences = fromPreferences;
+			VersionsMenu.OnMenuOpened();
 		}
 
 		static void OpenPreferences()
@@ -461,6 +480,7 @@ namespace DLS.Graphics
 			Preferences,
 			Shortcuts,
 			CustomTheme,
+			Versions,
 			Help
 		}
 

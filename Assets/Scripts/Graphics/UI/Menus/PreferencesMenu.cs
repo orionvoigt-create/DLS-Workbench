@@ -262,6 +262,7 @@ namespace DLS.Graphics
 				case Page.Updates:
 					UI.DrawText($"Installed: DLS Workbench {Main.ModVersion} (a mod of Digital Logic Sim {Main.DLSVersion})", theme.FontRegular, theme.FontSizeRegular, rowPos + Vector2.down * (RowHeight / 2), Anchor.TextCentreLeft, dimCol);
 					rowPos.y -= RowHeight + RowSpacing;
+					if (DrawWideButton("VERSIONS", ref rowPos, "Every version from 1.7.0 on: what's in each one, known problems, and INSTALL to change to it (also to an older one).", ref explanation)) request = Result.OpenVersions;
 					break;
 				case Page.Keyboard:
 					foreach ((string name, Command command) in KeyboardSummary)
@@ -366,12 +367,23 @@ namespace DLS.Graphics
 			foreach (string word in text.Split(' '))
 			{
 				string candidate = line.Length == 0 ? word : line + " " + word;
-				if (line.Length > 0 && UI.CalculateTextSize(candidate, fontSize, font).x > width)
+				if (UI.CalculateTextSize(candidate, fontSize, font).x <= width)
 				{
-					lines.Add(line);
-					line = word;
+					line = candidate;
+					continue;
 				}
-				else line = candidate;
+
+				if (line.Length > 0) lines.Add(line);
+				line = word;
+
+				// A word too long for a line by itself (such as a folder path) is broken where it has to be
+				while (line.Length > 1 && UI.CalculateTextSize(line, fontSize, font).x > width)
+				{
+					int fit = line.Length - 1;
+					while (fit > 1 && UI.CalculateTextSize(line.Substring(0, fit), fontSize, font).x > width) fit--;
+					lines.Add(line.Substring(0, fit));
+					line = line.Substring(fit);
+				}
 			}
 
 			if (line.Length > 0) lines.Add(line);
