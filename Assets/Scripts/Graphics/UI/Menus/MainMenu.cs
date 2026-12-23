@@ -91,7 +91,7 @@ namespace DLS.Graphics
 				UI.DrawText("WORKBENCH", FontType.Born2bSporty, titleFontSize * 0.4f, UI.Centre + Vector2.up * (titleHeight - 11.5f), Anchor.CentreTop, shadowCol); // (the name of this mod)
 			}
 
-			DrawVersionInfo();
+			if (activeMenuScreen != MenuScreen.Help) DrawVersionInfo(); // (the help covers the whole screen, and text would show through it)
 
 			switch (activeMenuScreen)
 			{

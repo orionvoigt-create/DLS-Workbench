@@ -24,6 +24,7 @@ The last of five releases of fixes and polish: the game now explains every featu
 
 ### Fixes
 - In the main menu, Escape in the help goes back to the screen it was opened from. Before, it always went to the main screen.
+- In the main menu, the line at the bottom (who made the game, and the version) no longer shows through the help.
 
 ## 1.15.0 (23 December 2026)
 
