@@ -341,8 +341,8 @@ namespace DLS.Game
 
 		void UpdateViewedChipsString()
 		{
-			string action = CanEditViewedChip ? "Editing: " : "Viewing: ";
-			viewedChipsString = IsLookingInside ? action + string.Join(" > ", activeTab.Chips.Skip(1).Select(c => c.ChipName)) : string.Empty;
+			string action = CanEditViewedChip ? "Editing: " : "Looking inside: ";
+			viewedChipsString = IsLookingInside ? action + string.Join(" \u203a ", activeTab.Chips.Skip(1).Select(c => c.ChipName)) : string.Empty;
 		}
 
 

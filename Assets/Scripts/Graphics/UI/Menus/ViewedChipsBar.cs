@@ -7,7 +7,8 @@ using static DLS.Graphics.DrawSettings;
 
 namespace DLS.Graphics
 {
-	// Displayed while looking inside of a chip
+	// Displayed while looking inside of a chip (VIEW, or zooming into it): the inside runs live as part of the outer chip, and is only looked at.
+	// (to change a chip or switch its inputs, OPEN it: see PageBar)
 	public static class ViewedChipsBar
 	{
 		const float pad = 0.75f;
@@ -28,12 +29,11 @@ namespace DLS.Graphics
 			bool ignoreInputs = ContextMenu.HasFocus();
 
 			bool backButtonPressed = DrawButton("Back");
-			bool otherButtonPressed = DrawButton(isEditing ? "Save" : "Edit");
+			bool saveButtonPressed = isEditing && DrawButton("Save"); // (only if it's being edited some other way, such as bringing back an older save)
 
 			// (while editing, escape is used for cancelling things instead)
 			if (backButtonPressed || (!isEditing && KeyboardShortcuts.CancelShortcutTriggered)) GoBack(project);
-			else if (otherButtonPressed && isEditing) UIDrawer.SetActiveMenu(UIDrawer.MenuType.ChipSave);
-			else if (otherButtonPressed) StartEditing(project);
+			else if (saveButtonPressed) UIDrawer.SetActiveMenu(UIDrawer.MenuType.ChipSave);
 
 			bool DrawButton(string text)
 			{
@@ -41,18 +41,6 @@ namespace DLS.Graphics
 				buttonCentreRight.x -= buttonSize.x + pad / 2;
 				return isPressed;
 			}
-		}
-
-		static void StartEditing(Project project)
-		{
-			project.StartEditingViewedChip();
-
-			string name = project.ViewedChip.ChipName;
-			int otherUses = project.chipLibrary.GetDirectParentChips(name).Count(c => c.Name != project.RootChip.ChipName);
-			bool isBeingEditedElsewhere = project.Tabs.SelectMany(t => t.EditedChips).Any(c => c != project.ViewedChip && c.ChipName == name && c.HasUnsavedContent);
-
-			if (isBeingEditedElsewhere) Toast.Show($"{name} already has other unsaved changes in a different tab");
-			else Toast.Show(otherUses == 0 ? $"Saving will change every {name} in this chip" : $"Saving will change every {name}, also in {otherUses} other chip{(otherUses == 1 ? "" : "s")}");
 		}
 
 		static void GoBack(Project project)

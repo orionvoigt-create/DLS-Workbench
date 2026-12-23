@@ -90,7 +90,8 @@ namespace DLS.Game
 		public bool CanInteractWithPinStateDisplay => CanInteract && !IsCreatingWire && !project.IsLookingInside && (project.CanEditViewedChip || project.IsViewingPage); // (looking inside, the inputs come from the outer chip; an opened chip in VIEW can't be changed, but its inputs can be switched)
 
 		// While looking inside of a chip (without editing it), its inputs can be held at a value of the player's own
-		public bool CanHoldInputs => CanInteract && project.IsLookingInside && !project.CanEditViewedChip && !IsCreatingWire;
+		// Looking inside of a chip only looks (since 1.14.0): its inputs come from the outer chip. To switch them, OPEN the chip instead.
+		public bool CanHoldInputs => false;
 
 		// Click on an input while viewing: hold it on, then off, then give it back to the outer chip. With several bits, a click toggles one of them.
 		public void CycleHeldInput(DevPinInstance devPin, int bitIndex)
