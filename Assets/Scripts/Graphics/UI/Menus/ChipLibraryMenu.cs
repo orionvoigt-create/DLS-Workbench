@@ -1009,6 +1009,14 @@ namespace DLS.Graphics
 				Toast.Show($"The shopping list of {chipName} is in the {ShoppingList.FolderName} folder");
 				FileReveal.OpenFile(path);
 			}
+			else if (extrasButtonIndex == 1) // Verilog
+			{
+				StopTyping();
+				SaveModifiedChip();
+				string path = VerilogExport.Write(project, chipName);
+				Toast.Show($"The Verilog of {chipName} is in the {VerilogExport.FolderName} folder");
+				FileReveal.ShowFile(path);
+			}
 			else if (shareButtonIndex == 2) // new version
 			{
 				StopTyping();
