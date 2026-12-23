@@ -32,6 +32,7 @@ namespace DLS.Graphics
 			FormatButtonString("New Project"),
 			FormatButtonString("Open Project"),
 			FormatButtonString("Preferences"),
+			FormatButtonString("Versions"),
 			FormatButtonString("Help"),
 			FormatButtonString("Quit")
 		};
@@ -179,12 +180,13 @@ namespace DLS.Graphics
 				PreferencesMenu.OpenAtPage(PreferencesMenu.Page.Window);
 				OpenPreferences();
 			}
-			else if (buttonIndex == 3 || KeyboardShortcuts.HelpShortcutTriggered)
+			else if (buttonIndex == 3) OpenVersions();
+			else if (buttonIndex == 4 || KeyboardShortcuts.HelpShortcutTriggered)
 			{
 				activeMenuScreen = MenuScreen.Help;
 				HelpMenu.OnMenuOpened();
 			}
-			else if (buttonIndex == 4 || KeyboardShortcuts.MainMenu_QuitShortcutTriggered) // Quit
+			else if (buttonIndex == 5 || KeyboardShortcuts.MainMenu_QuitShortcutTriggered) // Quit
 			{
 				Quit();
 			}
@@ -209,10 +211,13 @@ namespace DLS.Graphics
 			const int openButtonIndex = 4;
 			DrawSettings.UIThemeDLS theme = DrawSettings.ActiveUITheme;
 
-			Vector2 pos = UI.Centre + new Vector2(0, -1);
-			Vector2 size = new(68, 32);
+			// (the list starts below the title, and is grey inside so that it stands out from the menu behind it)
+			Vector2 pos = UI.Centre + new Vector2(0, ListTopAboveCentre);
+			Vector2 size = new(68, 24);
+			ScrollViewTheme listTheme = theme.ScrollTheme;
+			listTheme.backgroundCol = ColHelper.MakeCol255(62, 62, 70);
 
-			UI.DrawScrollView(ID_ProjectsScrollView, pos, size, Anchor.Centre, theme.ScrollTheme, loadProjectScrollViewDrawer);
+			UI.DrawScrollView(ID_ProjectsScrollView, pos, size, Anchor.CentreTop, listTheme, loadProjectScrollViewDrawer);
 			ButtonTheme buttonTheme = DrawSettings.ActiveUITheme.MainMenuButtonTheme;
 
 			bool projectSelected = selectedProjectIndex >= 0 && selectedProjectIndex < allProjectDescriptions.Length;
@@ -298,6 +303,13 @@ namespace DLS.Graphics
 			activePopup = PopupKind.None;
 		}
 
+
+		const float ListTopAboveCentre = 8.5f;
+
+		static void OpenVersions()
+		{
+			// (the VERSIONS page comes next)
+		}
 
 		static void OpenPreferences()
 		{
