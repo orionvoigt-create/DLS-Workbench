@@ -27,7 +27,7 @@ namespace DLS.Graphics
 
 		static AppSettings Settings => Main.ActiveAppSettings;
 
-		public static bool IsShown(Project project) => !Settings.HideGatesBar && UIDrawer.ActiveMenu != UIDrawer.MenuType.ChipCustomization;
+		public static bool IsShown(Project project) => !Settings.HideGatesBar && UIDrawer.ActiveMenu != UIDrawer.MenuType.ChipCustomization && !project.IsViewingPage;
 
 		// How much of the bottom of the board it takes (nothing while it's collapsed to its tab)
 		public static float GetHeight(Project project) => IsShown(project) && !Settings.GatesBarCollapsed ? Height : 0;

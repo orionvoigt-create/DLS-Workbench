@@ -37,6 +37,14 @@ namespace DLS.Game
 		readonly List<ChipTab> tabs = new(); // all chips that are open
 		ChipTab activeTab;
 		public IReadOnlyList<ChipTab> Tabs => tabs;
+
+		// ---- Opened chips (OPEN): pages on top of the tab they were opened from; the top one is the active tab ----
+		readonly List<ChipTab> pages = new();
+		public IReadOnlyList<ChipTab> Pages => pages; // (the first one was opened from a tab)
+		public bool IsOnPage => pages.Count > 0;
+		public bool IsViewingPage => IsOnPage && !activeTab.RootChip.CanEdit; // (VIEW: it runs, its inputs can be switched, but it can't be changed)
+		public ChipTab BoardTab => IsOnPage ? pages[0].OpenedFrom : activeTab; // (the tab that the pages were opened from)
+		public IEnumerable<ChipTab> AllTabs => tabs.Concat(pages);
 		public ChipTab ActiveTab => activeTab;
 		public Stack<DevChipInstance> chipViewStack => activeTab.ViewStack;
 
@@ -175,7 +183,7 @@ namespace DLS.Game
 			if (Time.unscaledTime > nextUnsavedMarksUpdateTime)
 			{
 				nextUnsavedMarksUpdateTime = Time.unscaledTime + UpdateUnsavedMarksInterval;
-				foreach (ChipTab tab in tabs) tab.HasUnsavedMark = tab.EditedChips.Any(c => c.HasUnsavedContent);
+				foreach (ChipTab tab in AllTabs) tab.HasUnsavedMark = tab.EditedChips.Any(c => c.HasUnsavedContent);
 			}
 
 			if (debug_runSimMainThread)
@@ -319,7 +327,7 @@ namespace DLS.Game
 
 				if (KeyboardShortcuts.NextTabShortcutTriggered) SwitchToNeighbouringTab(1);
 				if (KeyboardShortcuts.PreviousTabShortcutTriggered) SwitchToNeighbouringTab(-1);
-				if (KeyboardShortcuts.CloseTabShortcutTriggered) TabBar.CloseTab(this, activeTab);
+				if (KeyboardShortcuts.CloseTabShortcutTriggered && !IsOnPage) TabBar.CloseTab(this, activeTab); // (an opened chip is left with BACK)
 
 				if (KeyboardShortcuts.TogglePinNamesShortcutTriggered)
 				{
@@ -419,7 +427,7 @@ namespace DLS.Game
 		{
 			DevChipInstance savedChip = ViewedChip;
 
-			foreach (ChipTab tab in tabs)
+			foreach (ChipTab tab in AllTabs)
 			{
 				foreach (DevChipInstance chip in tab.Chips.ToArray())
 				{
@@ -452,7 +460,7 @@ namespace DLS.Game
 		// Chips that were changed and saved by something other than editing them (SWITCH ALL): show the new versions wherever they're open
 		public void NotifyChipsSavedElsewhere(ICollection<ChipDescription> saved)
 		{
-			foreach (ChipTab tab in tabs)
+			foreach (ChipTab tab in AllTabs)
 			{
 				foreach (DevChipInstance chip in tab.Chips.ToArray())
 				{
@@ -497,7 +505,7 @@ namespace DLS.Game
 		{
 			Rename(chip);
 
-			foreach (DevChipInstance devChip in tabs.SelectMany(t => t.Chips))
+			foreach (DevChipInstance devChip in AllTabs.SelectMany(t => t.Chips))
 			{
 				// Chip is open for editing (or viewing)
 				if (devChip.LastSavedDescription != null && devChip.LastSavedDescription.NameMatch(chip.Name))
@@ -540,7 +548,7 @@ namespace DLS.Game
 		public bool ActiveChipHasUnsavedChanges() => HasUnsavedChanges(ViewedChip);
 
 		// All open chips with changes that would be lost if the project was closed now
-		public DevChipInstance[] GetUnsavedChips() => tabs.SelectMany(GetUnsavedChips).ToArray();
+		public DevChipInstance[] GetUnsavedChips() => AllTabs.SelectMany(GetUnsavedChips).ToArray();
 
 		public DevChipInstance[] GetUnsavedChips(ChipTab tab) => tab.EditedChips.Where(HasUnsavedChanges).ToArray();
 
@@ -619,7 +627,7 @@ namespace DLS.Game
 			if (UIDrawer.ActiveMenu == UIDrawer.MenuType.Recovery) return; // player hasn't decided yet what to do with what's in the file
 
 			// The chip that the player is looking at comes first
-			DevChipInstance[] unsavedChips = tabs.OrderBy(t => t != activeTab).SelectMany(t => t.EditedChips.Reverse()).Where(c => c.HasUnsavedContent).ToArray();
+			DevChipInstance[] unsavedChips = AllTabs.OrderBy(t => t != activeTab).SelectMany(t => t.EditedChips.Reverse()).Where(c => c.HasUnsavedContent).ToArray();
 
 			long contentHash = 17;
 			foreach (DevChipInstance chip in unsavedChips) contentHash = contentHash * 31 + ChipContentHash.Calculate(chip);
@@ -636,7 +644,7 @@ namespace DLS.Game
 		// Would the given chip end up inside of itself if it was placed in the target chip? This only looks at chips that are open and haven't been saved yet.
 		public bool WillContainChip(string chipName, DevChipInstance target)
 		{
-			if (tabs.Count < 2 && activeTab?.IsLookingInside != true) return false;
+			if (tabs.Count + pages.Count < 2 && activeTab?.IsLookingInside != true) return false;
 
 			if (futureParentsFrame != Time.frameCount || futureParentsTarget != target)
 			{
@@ -658,7 +666,7 @@ namespace DLS.Game
 			{
 				hasFoundMore = false;
 
-				foreach (DevChipInstance chip in tabs.SelectMany(t => t.EditedChips))
+				foreach (DevChipInstance chip in AllTabs.SelectMany(t => t.EditedChips))
 				{
 					if (chip == target || chip.LastSavedDescription == null || parents.Contains(chip.ChipName)) continue;
 					if (!chip.GetSubchips().Any(s => s.Description.NameMatch(target.ChipName) || parents.Contains(s.Description.Name))) continue;
@@ -724,6 +732,7 @@ namespace DLS.Game
 		// Go to the tab where the given chip is open, or open it in a new one
 		public void OpenInTab(string chipName)
 		{
+			if (IsOnPage) return;
 			ChipTab tab = FindTab(chipName);
 
 			if (tab != null)
@@ -747,6 +756,7 @@ namespace DLS.Game
 
 		public void OpenBlankChipInTab()
 		{
+			if (IsOnPage) return;
 			ChipTab emptyTab = tabs.Find(t => t.IsEmpty);
 			if (emptyTab != null) ActivateTab(emptyTab);
 			else CreateBlankDevChip(true);
@@ -754,11 +764,16 @@ namespace DLS.Game
 
 		public void ActivateTab(ChipTab tab)
 		{
-			if (tab == activeTab) return;
+			if (tab == activeTab || IsOnPage) return; // (on an opened chip's page, there are no tabs to go to: BACK first)
+			SwitchTo(tab);
+		}
 
+		void SwitchTo(ChipTab tab, Action whileSimulationWaits = null)
+		{
 			controller?.CancelEverything();
 			WhileSimulationWaits(() =>
 			{
+				whileSimulationWaits?.Invoke();
 				activeTab = tab;
 				if (tab.NeedsNewSimulation) tab.RebuildSimulation();
 			});
@@ -769,14 +784,133 @@ namespace DLS.Game
 			SimWatch.Clear();
 		}
 
+		// ---- Opened chips ----
+
+		// OPEN: the chip on a page of its own, in VIEW. It starts as a copy of the part at this moment (its inputs and what it remembers), then runs by itself; the board waits.
+		public void OpenPage(SubChipInstance part)
+		{
+			if (part == null || !chipLibrary.TryGetChipDescription(part.Description.Name, out ChipDescription description) || chipLibrary.IsBuiltinChip(description.Name)) return;
+
+			Toast.Reset();
+			(DevChipInstance chip, _) = DevChipInstance.LoadFromDescriptionTest(description, chipLibrary);
+			chip.SetSimChip(Simulator.BuildSimChip(chip.LastSavedDescription ?? description, chipLibrary));
+			chip.CanEdit = false;
+			chip.NotifyNothingUnsaved();
+			chip.UndoController.RecordPropertyChanges();
+
+			ChipTab page = new(this, chip) { OpenedFrom = activeTab };
+			SimChip source = ViewedChip.SimChip.GetSubChipFromID(part.ID);
+			pages.Add(page);
+
+			SwitchTo(page, () =>
+			{
+				if (source == null) return;
+				chip.SimChip.CopyStateFrom(source);
+				Simulator.ReleaseHeldInputs(chip.SimChip); // (held inputs belong to the board)
+
+				foreach (DevPinInstance input in chip.GetInputPins())
+				{
+					SimPin from = source.InputPins.FirstOrDefault(p => p.ID == input.ID);
+					if (from != null) input.Pin.PlayerInputState = from.State;
+				}
+			});
+		}
+
+		// Go back to what the page was opened from. Note: unsaved changes on the page are thrown away
+		public void LeavePage()
+		{
+			if (!IsOnPage) return;
+
+			Toast.Reset();
+			ChipTab page = pages[pages.Count - 1];
+			pages.RemoveAt(pages.Count - 1);
+			SwitchTo(page.OpenedFrom);
+			UpdateUnsavedWork(false);
+		}
+
+		// BACK on a page (asks about unsaved changes first)
+		public void GoBackFromPage()
+		{
+			if (!IsOnPage) return;
+			while (IsLookingInside) ReturnToPreviousViewedChip();
+
+			DevChipInstance chip = activeTab.RootChip;
+			if (chip.CanEdit && HasUnsavedChanges(chip)) UnsavedChangesPopup.OpenPopup(UnsavedChangesPopup.DescribeUnsavedChips(new[] { chip }), () => SaveOpenedChip(LeavePage), LeavePage);
+			else LeavePage();
+		}
+
+		// VIEW or EDIT on a page. Going back to VIEW with unsaved changes asks first (DON'T SAVE puts the chip back as it was saved)
+		public void SetPageEditing(bool edit)
+		{
+			if (!IsOnPage) return;
+			DevChipInstance chip = activeTab.RootChip;
+			if (edit == chip.CanEdit) return;
+			while (IsLookingInside) ReturnToPreviousViewedChip();
+			controller.CancelEverything();
+
+			if (edit)
+			{
+				chip.CanEdit = true;
+				chip.UndoController.RecordPropertyChanges();
+				UpdateViewedChipsString();
+
+				string name = chip.ChipName;
+				int uses = chipLibrary.GetDirectParentChips(name).Length;
+				bool changedElsewhere = AllTabs.Where(t => t != activeTab).SelectMany(t => t.EditedChips).Any(c => ChipDescription.NameMatch(c.ChipName, name) && c.HasUnsavedContent);
+				Toast.Show(changedElsewhere ? $"{name} already has other unsaved changes in a different tab" : $"Saving will change every {name} (it's used in {uses} chip{(uses == 1 ? "" : "s")})");
+				return;
+			}
+
+			if (HasUnsavedChanges(chip))
+			{
+				UnsavedChangesPopup.OpenPopup(UnsavedChangesPopup.DescribeUnsavedChips(new[] { chip }), () => SaveOpenedChip(() => SetPageEditing(false)), () =>
+				{
+					WhileSimulationWaits(() =>
+					{
+						chip.UpdateTo(chip.LastSavedDescription);
+						activeTab.RebuildSimulation();
+					});
+					chip.NotifyNothingUnsaved();
+					SetPageEditing(false);
+				});
+				return;
+			}
+
+			Toast.Reset();
+			chip.CanEdit = false;
+			UpdateViewedChipsString();
+		}
+
+		// SAVE on a page: when the change reaches the chips it's used in, a notice says what and where first (CONTINUE or CANCEL). Either way, the page stays in EDIT.
+		public void SaveOpenedChip(Action afterSaving = null)
+		{
+			if (!IsOnPage || !activeTab.RootChip.CanEdit) return;
+			while (IsLookingInside) ReturnToPreviousViewedChip();
+
+			DevChipInstance chip = activeTab.RootChip;
+			ChipDescription after = DescriptionCreator.CreateChipDescription(chip);
+			List<string> effects = SaveEffects.Describe(this, chip.LastSavedDescription, after);
+
+			if (effects.Count == 0) SaveNow();
+			else SaveNoticeMenu.Open(effects, SaveNow);
+
+			void SaveNow()
+			{
+				SaveFromDescription(DescriptionCreator.CreateChipDescription(chip));
+				afterSaving?.Invoke();
+			}
+		}
+
 		void SwitchToNeighbouringTab(int offset)
 		{
+			if (IsOnPage) return;
 			ActivateTab(tabs[(tabs.IndexOf(activeTab) + offset + tabs.Count) % tabs.Count]);
 		}
 
 		// Note: unsaved changes are thrown away
 		public void CloseTab(ChipTab tab)
 		{
+			if (IsOnPage) return;
 			if (tabs.Count == 1)
 			{
 				CreateBlankDevChip();
@@ -792,6 +926,7 @@ namespace DLS.Game
 		// Note: unless a new tab is used, the chip that's currently open is closed (and its unsaved changes are thrown away)
 		public void CreateBlankDevChip(bool inNewTab = false)
 		{
+			if (IsOnPage) return;
 			DevChipInstance devChip = new();
 			devChip.SetSimChip(new SimChip());
 			SetNewActiveDevChip(devChip, inNewTab);
@@ -799,6 +934,7 @@ namespace DLS.Game
 
 		public void LoadDevChipOrCreateNewIfDoesntExist(string chipName, bool inNewTab = false)
 		{
+			if (IsOnPage) return;
 			if (chipLibrary.TryGetChipDescription(chipName, out ChipDescription description))
 			{
 				(DevChipInstance devChip, bool anyElementFailedToLoad) = DevChipInstance.LoadFromDescriptionTest(description, chipLibrary);
@@ -905,7 +1041,7 @@ namespace DLS.Game
 			Saver.SaveChip(holder, description.ProjectName);
 			chipLibrary.NotifyChipSaved(holder);
 
-			foreach (ChipTab tab in tabs)
+			foreach (ChipTab tab in AllTabs)
 			{
 				foreach (DevChipInstance chip in tab.Chips)
 				{
@@ -967,7 +1103,7 @@ namespace DLS.Game
 
 		public void DeleteChip(string chipToDeleteName)
 		{
-			foreach (DevChipInstance chip in tabs.SelectMany(t => t.Chips))
+			foreach (DevChipInstance chip in AllTabs.SelectMany(t => t.Chips))
 			{
 				// if the deleted chip has been placed in an open chip, clear its undo history as it may now be invalid
 				// (Todo: maybe handle more gracefully...)

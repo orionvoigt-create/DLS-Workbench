@@ -66,6 +66,7 @@ namespace DLS.Graphics
 
 		public static float GetWidth(Project project)
 		{
+			if (project.IsViewingPage) return 0; // (an opened chip in VIEW only runs: nothing to place)
 			if (IsHidden(project)) return HiddenWidth;
 			float width = project.description.Prefs_PartsPanelWidth;
 			return width <= 0 ? DefaultWidth : Mathf.Clamp(width, MinWidth, MaxWidth);
@@ -95,6 +96,7 @@ namespace DLS.Graphics
 
 		public static void Draw(Project project, bool inOtherMenu)
 		{
+			if (project.IsViewingPage) return;
 			drawnProject = project;
 			lastDrawFrame = Time.frameCount;
 			HoveredChip = null;

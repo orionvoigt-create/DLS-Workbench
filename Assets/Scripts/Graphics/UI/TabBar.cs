@@ -39,7 +39,7 @@ namespace DLS.Graphics
 		static DisplayedName[] displayedNames = Array.Empty<DisplayedName>();
 
 		// Always shown, so that it's clear which chip is being edited
-		public static bool IsVisible(Project project) => true;
+		public static bool IsVisible(Project project) => !project.IsOnPage; // (an opened chip has its own bar instead: see PageBar)
 
 		public static Bounds2D MenuButtonBounds { get; private set; }
 		public static Bounds2D NewChipButtonBounds { get; private set; }
@@ -197,7 +197,7 @@ namespace DLS.Graphics
 			UI.DrawLine(centre - otherDiagonal, centre + otherDiagonal, thickness, col);
 		}
 
-		static string GetName(Project project, ChipTab tab)
+		public static string GetName(Project project, ChipTab tab)
 		{
 			string name = tab.RootChip.ChipName;
 			if (!string.IsNullOrEmpty(name)) return name;

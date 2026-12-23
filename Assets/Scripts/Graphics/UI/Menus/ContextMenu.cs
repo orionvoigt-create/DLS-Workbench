@@ -32,7 +32,8 @@ namespace DLS.Graphics
 
 
 		static readonly MenuEntry deleteEntry = new(Format("DELETE"), Delete, CanDelete);
-		static readonly MenuEntry openChipEntry = new(Format("OPEN"), OpenChip, CanOpenChip);
+		static readonly MenuEntry openChipEntry = new(Format("OPEN IN TAB"), OpenChip, CanOpenChip); // (a chip from a list: it has no state, so it goes in a tab of its own)
+		static readonly MenuEntry openPageEntry = new(Format("OPEN"), OpenPage, CanOpenPage); // (a part on the board: on a page of its own, starting from what it's doing now)
 		static readonly MenuEntry pinoutEntry = new(Format("PINOUT"), ShowPinout, CanShowPinout);
 		static readonly MenuEntry labelChipEntry = new(Format("LABEL"), OpenChipLabelPopup, CanLabelChip);
 		static readonly MenuEntry rotateEntry = new(Format("ROTATE"), () => Controller.Turn(false), CanEditCurrentChip);
@@ -43,6 +44,7 @@ namespace DLS.Graphics
 		static readonly MenuEntry[] entries_customSubchip =
 		{
 			new(Format("VIEW"), EnterViewMode, CanEnterViewMode),
+			openPageEntry,
 			openChipEntry,
 			pinoutEntry,
 			new(Format("TRUTH TABLE"), () => TruthTableMenu.Open(((SubChipInstance)interactionContext).OriginalDescription, false), () => true),
@@ -748,7 +750,11 @@ namespace DLS.Graphics
 			Project.ActiveProject.OpenInTab(interactionContextName);
 		}
 
-		static bool CanOpenChip() => IsCustomChip();
+		static bool CanOpenChip() => IsCustomChip() && !Project.ActiveProject.IsOnPage; // (an opened chip's page has no tabs: BACK first)
+
+		static void OpenPage() => Project.ActiveProject.OpenPage(interactionContext as SubChipInstance);
+
+		static bool CanOpenPage() => IsCustomChip() && interactionContext is SubChipInstance;
 
 		static void ShowPinout() => ChipLibraryMenu.OpenAtChip(interactionContextName);
 

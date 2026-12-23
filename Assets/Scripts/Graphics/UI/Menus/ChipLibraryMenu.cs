@@ -46,7 +46,7 @@ namespace DLS.Graphics
 		static readonly UIHandle ID_SharedScrollbar = new("ChipLibrary_SharedScrollbar");
 
 		static readonly string[] tabNames = { "FOLDERS", "STARRED", "CHECK" };
-		static readonly string[] buttonNames_chip = { "USE", "OPEN", "STAR" };
+		static readonly string[] buttonNames_chip = { "USE", "OPEN IN TAB", "STAR" };
 		static readonly string[] buttonNames_chipFile = { "OLDER SAVES", "TRUTH TABLE", "DELETE" };
 		static readonly string[] buttonNames_chipShare = { "SHARE", "DATASHEET", "NEW VERSION" };
 		static readonly string[] buttonNames_chipShareVersion = { "SHARE", "DATASHEET", "NEW VERSION", "SWITCH ALL" };
@@ -939,19 +939,19 @@ namespace DLS.Graphics
 			bool isStarred = project.description.IsStarred(chipName, false);
 			buttonNames_chip[2] = GetStarButtonName(isStarred);
 			interactableStates[0] = chipExists && project.ViewedChip.CanAddSubchip(chipName) && !IsLookOnly;
-			interactableStates[1] = chipExists && !isBuiltin;
+			interactableStates[1] = chipExists && !isBuiltin && !project.IsOnPage; // (an opened chip's page has no tabs: BACK first)
 			interactableStates[2] = true;
 			int buttonIndex = DrawButtons(buttonNames_chip, topLeft, width, Anchor.TopLeft, true);
 
-			interactableStates[0] = chipExists && !isBuiltin && OlderSaves.Any(chipName, project.description.ProjectName) && !IsLookOnly;
+			interactableStates[0] = chipExists && !isBuiltin && OlderSaves.Any(chipName, project.description.ProjectName) && !IsLookOnly && !project.IsOnPage;
 			interactableStates[1] = chipExists && !isBuiltin;
-			interactableStates[2] = chipExists && !isBuiltin && !IsLookOnly;
+			interactableStates[2] = chipExists && !isBuiltin && !IsLookOnly && !project.IsOnPage;
 			int fileButtonIndex = DrawButtons(buttonNames_chipFile, topLeft + Vector2.down * (ButtonHeight + DefaultButtonSpacing), width, Anchor.TopLeft, true);
 
 			bool isVersion = chipExists && ChipVersions.IsVersion(project.chipLibrary.GetChipDescription(chipName));
 			interactableStates[0] = chipExists && !isBuiltin;
 			interactableStates[1] = chipExists;
-			interactableStates[2] = chipExists && !isBuiltin && !IsLookOnly;
+			interactableStates[2] = chipExists && !isBuiltin && !IsLookOnly && !project.IsOnPage; // (a new version opens in a tab)
 			interactableStates[3] = !IsLookOnly;
 			int shareButtonIndex = DrawButtons(isVersion ? buttonNames_chipShareVersion : buttonNames_chipShare, topLeft + Vector2.down * (ButtonHeight + DefaultButtonSpacing) * 2, width, Anchor.TopLeft, true);
 

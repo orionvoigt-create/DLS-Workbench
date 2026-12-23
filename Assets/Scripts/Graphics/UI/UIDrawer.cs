@@ -38,7 +38,8 @@ namespace DLS.Graphics
 			TruthTable,
 			CustomTheme,
 			TableChip,
-			Versions
+			Versions,
+			SaveNotice
 		}
 
 		static MenuType activeMenuOld;
@@ -132,6 +133,7 @@ namespace DLS.Graphics
 			else if (menuToDraw == MenuType.RebindKeyChip) RebindKeyChipMenu.DrawMenu();
 			else if (menuToDraw == MenuType.RomEdit) RomEditMenu.DrawMenu();
 			else if (menuToDraw == MenuType.UnsavedChanges) UnsavedChangesPopup.DrawMenu();
+			else if (menuToDraw == MenuType.SaveNotice) SaveNoticeMenu.DrawMenu();
 			else if (menuToDraw == MenuType.Search) SearchPopup.DrawMenu();
 			else if (menuToDraw == MenuType.ChipLabelPopup) ChipLabelMenu.DrawMenu();
 			else if (menuToDraw == MenuType.PulseEdit) PulseEditMenu.DrawMenu();
@@ -169,6 +171,7 @@ namespace DLS.Graphics
 				Minimap.Draw(project, GetTopBarHeight(project));
 				WireJobKey.Draw(project);
 				if (TabBar.IsVisible(project)) TabBar.DrawBar(project, GetStatusBarHeight(project)); // (last, since this may change what's being viewed)
+				else if (project.IsOnPage) PageBar.Draw(project, GetStatusBarHeight(project));
 				SelectionBarUI.DrawBar(project);
 				UpdatePopup.NotifyIfAvailable();
 				Toast.Draw(EditArea.GetBounds(project), SelectionBarUI.GetOccupiedHeight(project));
@@ -183,6 +186,7 @@ namespace DLS.Graphics
 		{
 			float height = GetStatusBarHeight(project);
 			if (TabBar.IsVisible(project)) height += TabBar.Height;
+			else if (project.IsOnPage) height += PageBar.Height;
 			if (project.IsLookingInside) height += DrawSettings.InfoBarHeight;
 			return height;
 		}

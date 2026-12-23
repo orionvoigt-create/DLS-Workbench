@@ -91,6 +91,7 @@ namespace DLS.Graphics
 				for (int i = 0; i < menuButtonNames.Length; i++)
 				{
 					bool buttonEnabled = MenuButtonsAndShortcutsEnabled || i is QuitButtonIndex or OptionsButtonIndex or HelpButtonIndex;
+					if (i is NewChipButtonIndex && Project.ActiveProject.IsOnPage) buttonEnabled = false; // (an opened chip's page has no tabs: BACK first)
 					string text = menuButtonNames[i];
 					if (UI.Button(text, theme, pos, size, buttonEnabled, false, false, Anchor.TopLeft))
 					{
@@ -121,7 +122,11 @@ namespace DLS.Graphics
 			void ButtonPressed(int i)
 			{
 				if (i == NewChipButtonIndex) CreateNewChip();
-				else if (i == SaveChipButtonIndex) OpenSaveMenu();
+				else if (i == SaveChipButtonIndex)
+				{
+					if (Project.ActiveProject.IsOnPage) Project.ActiveProject.SaveOpenedChip(); // (saved where it is, with no new name)
+					else OpenSaveMenu();
+				}
 				else if (i == FindChipButtonIndex) OpenSearchMenu();
 				else if (i == OptionsButtonIndex) OpenPreferencesMenu();
 				else if (i == HelpButtonIndex) UIDrawer.SetActiveMenu(UIDrawer.MenuType.Help);
@@ -170,8 +175,14 @@ namespace DLS.Graphics
 		{
 			if (MenuButtonsAndShortcutsEnabled)
 			{
+				Project project = Project.ActiveProject;
 				if (KeyboardShortcuts.CreateNewChipShortcutTriggered) CreateNewChip();
-				if (KeyboardShortcuts.SaveShortcutTriggered) OpenSaveMenu();
+				if (KeyboardShortcuts.SaveShortcutTriggered)
+				{
+					// (an opened chip is saved where it is, with no new name: SAVE on its bar)
+					if (!project.IsOnPage) OpenSaveMenu();
+					else if (!project.IsViewingPage) project.SaveOpenedChip();
+				}
 				if (KeyboardShortcuts.LibraryShortcutTriggered) OpenLibraryMenu();
 			}
 
