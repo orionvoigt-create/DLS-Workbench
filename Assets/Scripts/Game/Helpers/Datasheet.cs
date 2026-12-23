@@ -277,10 +277,10 @@ svg { display: block; margin: 8pt auto; }
 
 		static string Plain(string text) => new(text.Select(c => StyledChar.Parse(c, out _)).ToArray());
 
-		static string Escape(string text) => text.Replace("&", "&amp;").Replace("<", "&lt;").Replace(">", "&gt;").Replace("\"", "&quot;");
+		public static string Escape(string text) => text.Replace("&", "&amp;").Replace("<", "&lt;").Replace(">", "&gt;").Replace("\"", "&quot;");
 
 		// Bars become a line over the letters, and small numbers are written small
-		static string Styled(string text) => StyledText(text, false);
+		public static string Styled(string text) => StyledText(text, false);
 		static string StyledSvg(string text) => StyledText(text, true);
 
 		static string StyledText(string text, bool svg)

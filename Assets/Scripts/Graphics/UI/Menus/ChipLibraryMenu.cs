@@ -50,6 +50,7 @@ namespace DLS.Graphics
 		static readonly string[] buttonNames_chipFile = { "OLDER SAVES", "TRUTH TABLE", "DELETE" };
 		static readonly string[] buttonNames_chipShare = { "SHARE", "DATASHEET", "NEW VERSION" };
 		static readonly string[] buttonNames_chipShareVersion = { "SHARE", "DATASHEET", "NEW VERSION", "SWITCH ALL" };
+		static readonly string[] buttonNames_chipExtras = { "SHOPPING LIST", "VERILOG" };
 		static readonly string[] buttonNames_shared = { "BACK", "ADD", "SHOW FOLDER" };
 		static readonly string[] buttonNames_folder = { "NEW SUBFOLDER", "RENAME" };
 		static readonly string[] buttonNames_folderStar = { "STAR", "DELETE" };
@@ -548,7 +549,7 @@ namespace DLS.Graphics
 
 				// Buttons are placed at the bottom, and the pinout gets all the space that's left over
 				const float notesHeight = 6.6f;
-				float controlsHeight = ButtonHeight * 3 + DefaultButtonSpacing * 2 + (isBuiltin ? 0 : ButtonHeight + DefaultButtonSpacing);
+				float controlsHeight = ButtonHeight * 4 + DefaultButtonSpacing * 3 + (isBuiltin ? 0 : ButtonHeight + DefaultButtonSpacing);
 				bool canLabel = CanLabel(chip);
 				float notesSectionHeight = canLabel ? notesHeight + ButtonHeight + SectionSpacing * 2 : 0;
 				Bounds2D pinoutBounds = new(content.Min + Vector2.up * (controlsHeight + SectionSpacing * 1.5f + notesSectionHeight), new Vector2(content.Right, topLeft.y));
@@ -561,7 +562,7 @@ namespace DLS.Graphics
 				MenuHelper.DrawText("This chip could not be found.", topLeft, Anchor.TopLeft, dimTextCol);
 			}
 
-			Vector2 buttonsTopLeft = content.BottomLeft + Vector2.up * (ButtonHeight * 3 + DefaultButtonSpacing * 2);
+			Vector2 buttonsTopLeft = content.BottomLeft + Vector2.up * (ButtonHeight * 4 + DefaultButtonSpacing * 3);
 			DrawChipButtons(chipName, isBuiltin, chip != null, buttonsTopLeft, content.Width);
 			if (!isBuiltin && chip != null) DrawSelfTestStrip(chip, buttonsTopLeft + Vector2.up * (ButtonHeight + DefaultButtonSpacing), content.Width);
 		}
@@ -954,6 +955,11 @@ namespace DLS.Graphics
 			interactableStates[3] = !IsLookOnly;
 			int shareButtonIndex = DrawButtons(isVersion ? buttonNames_chipShareVersion : buttonNames_chipShare, topLeft + Vector2.down * (ButtonHeight + DefaultButtonSpacing) * 2, width, Anchor.TopLeft, true);
 
+			// (these work on what a chip of your own is made of)
+			interactableStates[0] = chipExists && !isBuiltin;
+			interactableStates[1] = chipExists && !isBuiltin;
+			int extrasButtonIndex = DrawButtons(buttonNames_chipExtras, topLeft + Vector2.down * (ButtonHeight + DefaultButtonSpacing) * 3, width, Anchor.TopLeft, true);
+
 			if (buttonIndex == 0) // use
 			{
 				project.controller.StartPlacing(project.chipLibrary.GetChipDescription(chipName));
@@ -993,6 +999,14 @@ namespace DLS.Graphics
 				SaveModifiedChip();
 				string path = Datasheet.Write(project, chipName);
 				Toast.Show($"The datasheet of {chipName} is in the Datasheets folder");
+				FileReveal.OpenFile(path);
+			}
+			else if (extrasButtonIndex == 0) // shopping list
+			{
+				StopTyping();
+				SaveModifiedChip();
+				string path = ShoppingList.Write(project, chipName);
+				Toast.Show($"The shopping list of {chipName} is in the {ShoppingList.FolderName} folder");
 				FileReveal.OpenFile(path);
 			}
 			else if (shareButtonIndex == 2) // new version
