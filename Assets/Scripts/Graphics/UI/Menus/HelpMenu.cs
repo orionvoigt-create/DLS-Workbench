@@ -42,7 +42,7 @@ namespace DLS.Graphics
 		public static Bounds2D ListBounds { get; private set; }
 		public static Bounds2D PageBounds { get; private set; }
 		public static float PageScrollY => UI.GetScrollbarState(ID_Page).scrollY;
-		public static bool GuidesHidden => false;
+		public static bool GuidesHidden => Main.ActiveAppSettings.HelpGuidesOff; // (PREFERENCES, HELP)
 		public static bool IsOpen => UIDrawer.ActiveMenu == UIDrawer.MenuType.Help || MainMenu.IsHelpShown;
 
 		static string searchText = string.Empty;
@@ -321,14 +321,16 @@ namespace DLS.Graphics
 			linkTheme.font = theme.FontRegular;
 			linkTheme.fontSize = theme.FontSizeRegular * 0.9f;
 
+			// (no links to guides while they're turned off, except from another guide)
+			List<HelpTopics.Topic> targets = block.TopicIds.Select(HelpTopics.Find).Where(t => t != null && !(t.IsGuide && GuidesHidden && ActiveTopic is { IsGuide: false })).ToList();
+			if (targets.Count == 0) return y + lineHeight * 0.4f;
+
 			UI.DrawText("See also", theme.FontRegular, theme.FontSizeRegular, new Vector2(x, y - lineHeight / 2), Anchor.TextCentreLeft, dimCol);
 			float left = x + KeyColumnWidth;
 			float right = x + textWidth;
 			float bx = left;
-			foreach (string id in block.TopicIds)
+			foreach (HelpTopics.Topic target in targets)
 			{
-				HelpTopics.Topic target = HelpTopics.Find(id);
-				if (target == null) continue;
 				float w = Mathf.Min(right - left, UI.CalculateTextSize(target.Title, linkTheme.fontSize, linkTheme.font).x + 2);
 				if (bx > left && bx + w > right)
 				{

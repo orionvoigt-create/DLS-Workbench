@@ -99,6 +99,7 @@ namespace DLS.Graphics
 			// ---- Header ----
 			Vector2 headerLeft = new(PanelBounds.Left + Pad, height - HeaderHeight / 2);
 			UI.DrawText(Title, theme.FontBold, theme.FontSizeRegular, headerLeft, Anchor.TextCentreLeft, ColHelper.MakeCol(0.6f));
+			float helpWidth = HelpButton.Draw(new Vector2(PanelBounds.Right - Pad - 4.5f - Pad, height - Pad), "recorder", HeaderHeight - Pad * 2, theme.ChipButton, ignoreInputs);
 			if (UI.Button(CloseText, theme.ChipButton, new Vector2(PanelBounds.Right - Pad, height - Pad), new Vector2(4.5f, HeaderHeight - Pad * 2), true, false, false, Anchor.TopRight, ignoreInputs: ignoreInputs))
 			{
 				Close();
@@ -106,7 +107,7 @@ namespace DLS.Graphics
 			}
 
 			DrawRewind(project, new Vector2(headerLeft.x + UI.CalculateTextSize(Title, theme.FontSizeRegular, theme.FontBold).x + 1.5f, headerLeft.y), ignoreInputs);
-			DrawStopConditions(project, new Vector2(PanelBounds.Right - Pad - 5, height - HeaderHeight / 2), ignoreInputs);
+			DrawStopConditions(project, new Vector2(PanelBounds.Right - Pad - 5 - (helpWidth > 0 ? helpWidth + Pad : 0), height - HeaderHeight / 2), ignoreInputs);
 			HandleResizing(ignoreInputs);
 
 			// ---- Rows ----

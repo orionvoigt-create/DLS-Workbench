@@ -26,7 +26,8 @@ This help has a topic for every feature. Pick one on the left, or type in the se
 - CAPITALS :: Names in capitals are buttons and menu entries, as they're called in the game. (The right-click menu writes them in small letters.)
 - On GitHub :: The same text, as Features A to Z and Guides, with pictures in the docs.
 - {Help} :: Opens and closes this help.
-> first-chip, moving-around, screen, keys
+- Turning them off :: Hints, ? buttons, guides and tips each have a setting: PREFERENCES, HELP.
+> first-chip, moving-around, screen, keys, tips
 
 @ first-chip | Getting started | Your first chip | start new make build tutorial beginner
 A chip is a circuit that you save, so that you can use it as a part in other chips. Here is the whole way round, once.
@@ -123,6 +124,40 @@ A project is a set of chips that you build together, with its own library and pr
 - OPEN PROJECT :: The list of your projects. Pick one, then OPEN. DUPLICATE makes a copy, RENAME gives it another name, DELETE removes it (you're asked first).
 - Chips from elsewhere :: To use chips from another project, SHARE them there and ADD SHARED CHIP here.
 > share, saves, first-chip
+
+@ tips | Getting started | Tips | tips tricks hints ideas
+One of these is shown under the buttons of the main menu, a different one each time.
+
+Rest the mouse on a button for a moment to see what it does.
+
+Right-click anything to see what you can do with it.
+
+{Help} opens the help, on the board and in the main menu.
+
+{FindChip} finds a chip by its name, to place it.
+
+Every key can be changed: PREFERENCES, KEYBOARD, CHANGE KEYS.
+
+RECORD, on a wire's right-click menu, draws its signal over time.
+
+STOP WHEN pauses the moment a signal becomes what you choose.
+
+REWIND, in the top bar, lets you go back step by step.
+
+FAULTS, in the top bar, lists what looks wrong in a chip.
+
+EXPLAIN, on a chip's right-click menu, says what each output does.
+
+MAKE CHIP turns the parts you selected into a chip of their own.
+
+OLDER SAVES, on a chip's library page, has its last 20 saves.
+
+The guides in the help show how to build registers, counters, buses and more.
+
+Hold Shift while placing a part to place several of it.
+
+{Undo} undoes and {Redo} redoes, also for names, colours and the contents of a ROM.
+> welcome, keys
 
 @ screen | The editor | What's on the screen | layout overview parts interface board where
 - The top bar :: PAUSE, STEP, TICK, the speed, the CLOCK speed, REWIND and FAULTS.
@@ -725,6 +760,11 @@ Preferences: WIRES, Wire colours: BY JOB colours wires by what they carry.
 %prefs Keyboard
 - CHANGE KEYS :: Every command. Click its key, then press the new one. DONE goes back.
 > keys
+
+@ prefs-help | Preferences | Preferences: HELP | help hints tooltips question mark buttons guides tips turn off
+%prefs Help
+- OPEN THE HELP :: This help, at the start.
+> welcome, tips
 
 @ guide-clock-edge | Guides | Clocks and edges | guide flip flop latch edge rising clock timing memory remember sequential
 Everything that remembers something should change on the clock, at the same moment, so that the rest of the circuit always reads values that have settled. This guide builds that from NAND up.

@@ -481,6 +481,7 @@ namespace DLS.Graphics
 			// Title
 			float top = PanelBounds.Top;
 			UI.DrawText("PROGRAM: " + target.PartName.ToUpper(), theme.FontBold, theme.FontSizeRegular, new Vector2(left + 0.5f, top - HeaderHeight / 2), Anchor.TextCentreLeft, ColHelper.MakeCol(0.7f));
+			HelpButton.Draw(new Vector2(PanelBounds.Right - Pad - 4.5f - Pad, top - Pad), "program-window", HeaderHeight - Pad * 2, theme.ChipButton, frameIgnoreInputs);
 			if (UI.Button("CLOSE", theme.ChipButton, new Vector2(PanelBounds.Right - Pad, top - Pad), new Vector2(4.5f, HeaderHeight - Pad * 2), true, false, false, Anchor.TopRight, ignoreInputs: frameIgnoreInputs))
 			{
 				Close();

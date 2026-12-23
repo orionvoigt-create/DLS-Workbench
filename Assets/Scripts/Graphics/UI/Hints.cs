@@ -47,6 +47,17 @@ namespace DLS.Graphics
 			if (hoveredFrame == Time.frameCount && UI.MouseInsideBounds(UI.PrevBounds)) hoveredText = null;
 		}
 
+		// For a button drawn just now whose hint isn't in the help (the ? buttons)
+		public static void ThisOne(string hint)
+		{
+			if (hoveredFrame != Time.frameCount || !UI.MouseInsideBounds(UI.PrevBounds)) return;
+			ownHint = hint;
+			ownHintFrame = Time.frameCount;
+		}
+
+		static string ownHint;
+		static int ownHintFrame = -1;
+
 		// Called once a frame, after everything else is drawn
 		public static void Draw()
 		{
@@ -62,16 +73,18 @@ namespace DLS.Graphics
 
 			if (resting == null || Time.time - restingSince < Delay) return;
 
-			string hint = For(hoveredText);
+			string hint = ownHintFrame == Time.frameCount ? ownHint : For(hoveredText, hoveredBounds.Centre);
 			if (hint == null) return;
 			Shown = hint;
 			DrawBox(hint, hoveredBounds);
 		}
 
-		// What a button with this name does, in the open menu (null if the help doesn't say)
-		public static string For(string buttonText)
+		// What a button with this name does, in the open menu (null if the help doesn't say). At: where it is, in UI space.
+		public static string For(string buttonText) => For(buttonText, new Vector2(-1, -1));
+
+		public static string For(string buttonText, Vector2 at)
 		{
-			string[] topics = TopicsForOpenMenu();
+			string[] topics = TopicsForOpenMenu(at);
 			if (topics.Length == 0) return null;
 			bool rightClickMenu = ContextMenu.IsOpen; // (its entries are written in small letters; everywhere else buttons are in capitals, and names that people chose aren't)
 
@@ -90,14 +103,17 @@ namespace DLS.Graphics
 			return hint;
 		}
 
-		// The topics whose lines are the hints for the menu that's open
-		static string[] TopicsForOpenMenu()
+		// The topics whose lines are the hints for the menu that's open (on the board: for the panel that the button is in)
+		static string[] TopicsForOpenMenu(Vector2 at)
 		{
 			if (ContextMenu.IsOpen) return new[] { "right-click" };
 
 			return UIDrawer.ActiveMenu switch
 			{
-				UIDrawer.MenuType.None => new[] { "screen", "top-bar", "tabs", "parts-panel", "gates-bar", "program-window", "recorder", "faults", "rewind" },
+				UIDrawer.MenuType.None when MpuWindow.IsOn && MpuWindow.PanelBounds.PointInBounds(at) => new[] { "program-window" },
+				UIDrawer.MenuType.None when FaultsPanel.IsOn && FaultsPanel.PanelBounds.PointInBounds(at) => new[] { "faults" },
+				UIDrawer.MenuType.None when RecorderPanel.IsOpen && RecorderPanel.PanelBounds.PointInBounds(at) => new[] { "recorder", "rewind" },
+				UIDrawer.MenuType.None => new[] { "screen", "top-bar", "tabs", "parts-panel", "gates-bar", "rewind" },
 				UIDrawer.MenuType.BottomBarMenuPopup => new[] { "menu" },
 				UIDrawer.MenuType.ChipLibrary => new[] { "chip-page", "library", "folders-bars", "share", "label-check", "versions-of-chip", "compare", "self-test" },
 				UIDrawer.MenuType.ChipSave or UIDrawer.MenuType.ChipSaveIn => new[] { "saving" },

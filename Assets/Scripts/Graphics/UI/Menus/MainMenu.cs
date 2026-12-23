@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using DLS.Description;
 using DLS.Game;
@@ -68,8 +69,8 @@ namespace DLS.Graphics
 		{
 			Simulator.UpdateInPausedState();
 			
-			// (Preferences and the menus opened from it handle Escape themselves: it cancels their changes)
-			bool screenHandlesEscape = activeMenuScreen is MenuScreen.Preferences or MenuScreen.Shortcuts or MenuScreen.CustomTheme or MenuScreen.Versions;
+			// (Preferences and the menus opened from it handle Escape themselves: it cancels their changes. The help goes back to where it was opened from.)
+			bool screenHandlesEscape = activeMenuScreen is MenuScreen.Preferences or MenuScreen.Shortcuts or MenuScreen.CustomTheme or MenuScreen.Versions or MenuScreen.Help;
 			if (KeyboardShortcuts.CancelShortcutTriggered && activePopup == PopupKind.None && !screenHandlesEscape)
 			{
 				BackToMain();
@@ -176,6 +177,34 @@ namespace DLS.Graphics
 			activeMenuScreen = MenuScreen.Main;
 			activePopup = PopupKind.None;
 			selectedProjectIndex = -1;
+			NextTip();
+		}
+
+		// ---- A tip under the buttons: a different one each time the main menu opens (PREFERENCES, HELP turns them off) ----
+		static int tipIndex = -1;
+
+		static void NextTip()
+		{
+			int count = HelpTopics.Tips.Count;
+			if (count == 0) return;
+			tipIndex = tipIndex < 0 ? (int)(System.DateTime.Now.Ticks / 10_000_000 % count) : (tipIndex + 1) % count;
+		}
+
+		static void DrawTip(DrawSettings.UIThemeDLS theme)
+		{
+			IReadOnlyList<string> tips = HelpTopics.Tips;
+			if (Main.ActiveAppSettings.HelpTipsOff || tips.Count == 0 || GameUpdater.LastUpdateMessage != null) return;
+			if (tipIndex < 0 || tipIndex >= tips.Count) NextTip();
+
+			float fontSize = theme.FontSizeRegular;
+			List<string> lines = PreferencesMenu.WrapText("Tip: " + tips[tipIndex], 80, fontSize, theme.FontRegular);
+			float lineHeight = fontSize * 1.35f;
+			float y = 9.2f;
+			foreach (string line in lines.Take(2))
+			{
+				UI.DrawText(line, theme.FontRegular, fontSize, new Vector2(UI.Centre.x, y), Anchor.TextCentre, new Color(1, 1, 1, 0.55f));
+				y -= lineHeight;
+			}
 		}
 
 		static void DrawMainScreen()
@@ -214,6 +243,8 @@ namespace DLS.Graphics
 			{
 				activePopup = PopupKind.Update;
 			}
+
+			DrawTip(theme);
 
 			if (GameUpdater.LastUpdateMessage != null)
 			{

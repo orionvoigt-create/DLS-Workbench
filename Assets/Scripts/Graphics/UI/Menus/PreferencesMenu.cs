@@ -20,7 +20,7 @@ namespace DLS.Graphics
 		public const int DisplayMode_OnHover = 1;
 		public const int DisplayMode_TabToggle = 2;
 
-		public enum Page { Look, Wires, Editing, Moving, Simulation, Window, Updates, Keyboard }
+		public enum Page { Look, Wires, Editing, Moving, Simulation, Window, Updates, Keyboard, Help }
 
 		// What the menu asks for when it closes
 		public enum Result { None, Closed, OpenShortcuts, OpenCustomTheme, OpenVersions }
@@ -45,7 +45,10 @@ namespace DLS.Graphics
 		static readonly Color headerCol = new(0.46f, 1, 0.54f);
 		static readonly Color dimCol = new(1, 1, 1, 0.55f);
 
-		static readonly string[] PageNames = { "LOOK", "WIRES", "EDITING", "MOVING AROUND", "SIMULATION", "WINDOW", "UPDATES", "KEYBOARD" };
+		static readonly string[] PageNames = { "LOOK", "WIRES", "EDITING", "MOVING AROUND", "SIMULATION", "WINDOW", "UPDATES", "KEYBOARD", "HELP" };
+
+		// The help's topic about each page (for its ? button)
+		static readonly string[] PageTopics = { "prefs-look", "prefs-wires", "prefs-editing", "prefs-moving", "prefs-simulation", "prefs-window", "prefs-updates", "prefs-keyboard", "prefs-help" };
 
 		static readonly string[] PageIntros =
 		{
@@ -56,7 +59,8 @@ namespace DLS.Graphics
 			"How this project's chips run. Each project has its own, because these change what its chips do.",
 			"The game's window. Changes here are made when you press CONFIRM.",
 			"New versions of DLS Workbench, from GitHub.",
-			"Every command has a key, and every key can be changed. Keys are the same in every project."
+			"Every command has a key, and every key can be changed. Keys are the same in every project.",
+			"Help in the game: hints, ? buttons, guides and tips."
 		};
 
 		// ---- Options ----
@@ -191,7 +195,14 @@ namespace DLS.Graphics
 			{
 				new("Check for updates", "ON START looks for a new version when the game starts, and offers it in the main menu. NEVER doesn't go online.", UpdateOptions, () => B(S.DisableUpdateCheck), v => S.DisableUpdateCheck = v == 1)
 			},
-			[Page.Keyboard] = Array.Empty<Row>()
+			[Page.Keyboard] = Array.Empty<Row>(),
+			[Page.Help] = new Row[]
+			{
+				new("Hints", "Rest the mouse on a button for a moment, and a box says what it does.", OffOn, () => B(!S.HelpHintsOff), v => S.HelpHintsOff = v == 0),
+				new("? buttons", "A ? at the top right of many menus, which opens the help at the topic for that menu.", ShowHide, () => B(S.HelpButtonsOff), v => S.HelpButtonsOff = v == 1),
+				new("Guides", "The guides in the help: how to go about building kinds of things, such as a counter or a bus.", ShowHide, () => B(S.HelpGuidesOff), v => S.HelpGuidesOff = v == 1),
+				new("Tips", "A tip under the buttons of the main menu, a different one each time.", ShowHide, () => B(S.HelpTipsOff), v => S.HelpTipsOff = v == 1)
+			}
 		};
 
 		public static void OnMenuOpened(Project project)
@@ -239,8 +250,10 @@ namespace DLS.Graphics
 			bool perProject = ActivePage == Page.Simulation;
 			Vector2 headerPos = contentTopLeft + Vector2.down * (PageButtonHeight / 2);
 			UI.DrawText(PageNames[(int)ActivePage], theme.FontBold, theme.FontSizeRegular, headerPos, Anchor.TextCentreLeft, headerCol);
-			string scope = perProject ? project == null ? "NO PROJECT OPEN" : "THIS PROJECT: " + project.description.ProjectName.ToUpper() : ActivePage is Page.Window or Page.Updates or Page.Keyboard ? "THE GAME" : "EVERY PROJECT";
-			UI.DrawText(scope, theme.FontRegular, theme.FontSizeRegular, new Vector2(contentRight, headerPos.y), Anchor.TextCentreRight, dimCol);
+			string scope = perProject ? project == null ? "NO PROJECT OPEN" : "THIS PROJECT: " + project.description.ProjectName.ToUpper() : ActivePage is Page.Window or Page.Updates or Page.Keyboard or Page.Help ? "THE GAME" : "EVERY PROJECT";
+			float helpWidth = HelpButton.Draw(new Vector2(contentRight, contentTopLeft.y), PageTopics[(int)ActivePage], PageButtonHeight);
+			if (helpWidth > 0 && UI.MouseInsideBounds(UI.PrevBounds)) explanation = "The help about this page.";
+			UI.DrawText(scope, theme.FontRegular, theme.FontSizeRegular, new Vector2(contentRight - (helpWidth > 0 ? helpWidth + 0.8f : 0), headerPos.y), Anchor.TextCentreRight, dimCol);
 
 			Vector2 rowPos = contentTopLeft + Vector2.down * HeaderHeight;
 
@@ -281,6 +294,9 @@ namespace DLS.Graphics
 					}
 
 					if (DrawWideButton("CHANGE KEYS", ref rowPos, "Every command, with its key. Click a key to change it.", ref explanation)) request = Result.OpenShortcuts;
+					break;
+				case Page.Help:
+					if (DrawWideButton("OPEN THE HELP", ref rowPos, $"A topic for every feature, and guides. Also {CommandKeys.GetName(Command.Help)} on the board and in the main menu.", ref explanation)) HelpMenu.OpenAt(HelpMenu.StartTopicId);
 					break;
 			}
 

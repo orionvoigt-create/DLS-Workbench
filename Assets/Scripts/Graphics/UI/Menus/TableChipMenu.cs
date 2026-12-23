@@ -121,6 +121,7 @@ namespace DLS.Graphics
 				Vector2 tableLeft = topLeft + Vector2.right * (width - tableWidth) / 2;
 
 				UI.DrawText("Chip from table", theme.FontBold, theme.FontSizeRegular, topLeft + Vector2.down * 1, Anchor.TextCentreLeft, titleCol);
+				HelpButton.Draw(topLeft + Vector2.right * width, "chip-from-table", 2);
 				Vector2 pos = topLeft + Vector2.down * 2.4f;
 
 				// Name

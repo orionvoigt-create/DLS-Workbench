@@ -71,10 +71,33 @@ namespace DLS.Graphics
 
 		// Mistakes in the text, such as a link to a topic that isn't there (the tests check there are none)
 		public static readonly List<string> Problems = new();
-		public static IReadOnlyList<Topic> All => all ??= Build();
+		static int builtForKeys = -1;
 
-		// Made again each time the help opens: the keys are part of the text, and they can be changed
-		public static void Refresh() => all = Build();
+		// (made again when the keys change: they're part of the text)
+		public static IReadOnlyList<Topic> All
+		{
+			get
+			{
+				if (all == null || builtForKeys != CommandKeys.Version)
+				{
+					builtForKeys = CommandKeys.Version;
+					all = Build();
+				}
+
+				return all;
+			}
+		}
+
+		// Made again each time the help opens
+		public static void Refresh()
+		{
+			builtForKeys = CommandKeys.Version;
+			all = Build();
+		}
+
+		// The paragraphs of the Tips topic, for the main menu
+		public const string TipsTopicId = "tips";
+		public static IReadOnlyList<string> Tips => Find(TipsTopicId)?.Blocks.Where(b => b.Kind == BlockKind.Text).Select(b => b.Text).ToList() ?? new List<string>();
 
 		public static Topic Find(string id) => id == null ? null : All.FirstOrDefault(t => t.Id == id);
 

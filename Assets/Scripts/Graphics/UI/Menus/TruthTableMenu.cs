@@ -80,6 +80,7 @@ namespace DLS.Graphics
 				UIThemeDLS theme = ActiveUITheme;
 				Vector2 topLeft = UI.Centre + new Vector2(-listSize.x / 2, listSize.y / 2 + 1);
 				UI.DrawText("Truth table of " + chipName, theme.FontBold, theme.FontSizeRegular, topLeft + Vector2.up * 3.5f, Anchor.TextCentreLeft, new Color(0.46f, 1, 0.54f));
+				HelpButton.Draw(topLeft + new Vector2(listSize.x, 2.4f), "truth-table", 2);
 
 				// Tabs (the one that's shown is highlighted)
 				Vector2 tabPos = topLeft + Vector2.up * 2.4f;
