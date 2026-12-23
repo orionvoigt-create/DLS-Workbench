@@ -43,7 +43,7 @@ From version 1.2.0, the main menu tells you when there's a new version and can i
 - **Parts panel on the left**, instead of the bar at the bottom: LIBRARY, a search box, a tab for each bar of starred chips and one for the whole library, folders that open in place, and the pinout of the chip under the mouse. Drag a chip out of it or click it.
 - **A gates bar** at the bottom of the board with NAND, AND, OR, XOR, NOR, XNOR and NOT, from your own chips, ready to place.
 - **Folders inside folders.**
-- **A datasheet page for every chip**, with its pinout, a numbered pin list, a description and notes for each pin.
+- **A datasheet for every chip**, laid out like a real IC's: features, a pinout with buses, what every pin does, a truth table or a timing diagram, what's inside and where it's used. Ready to print. Every pin can have a description.
 - **SAVE IN**: choose the folder for a chip when you save it.
 - **Drag chips and folders** to where you want them.
 - **Several bars** of starred chips, such as one for gates and one for memory. Press B to change bars.

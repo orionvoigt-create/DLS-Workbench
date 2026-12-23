@@ -2,6 +2,33 @@
 
 Everything that's different from the original [Digital Logic Sim](https://github.com/SebLague/Digital-Logic-Sim) 2.1.6, newest first.
 
+## 1.15.0 (23 December 2026)
+
+The fourth of five releases of fixes and polish: datasheets laid out like a real chip's, a description for every pin, a clearer chip page in the library, and no text cut off anywhere. Explained in [Sharing chips](docs/sharing.md#datasheet), [The library](docs/library.md#a-chips-page) and [Names and wires](docs/names-and-wires.md#what-a-pin-does).
+
+### Datasheets
+- **Laid out like a real IC's**: the name and what it does, **features** (pins, buses, clock, pins that work while off, NAND gates all the way down, saved answers, version), the **pinout** with brackets for the pins of one number, the **pins** with what each one does, **how it works**, what's **inside**, which chips it's **used in**, and its **versions**.
+- **How it works** shows the full truth table up to 5 input bits, and 16 example rows (numbers in hex) for more, instead of nothing over 10 bits.
+- **Chips that remember things** get a **timing diagram**: their saved recording, or else a short run of 10 clock cycles. Numbers made of several pins are drawn as one band with the value in hex.
+- **Made for printing on A4**: page numbers, sections never split across pages, and it fits narrow windows and phones too.
+- NAND and the 3-state buffer have descriptions for their pins.
+
+### Pin descriptions
+- **Right-click an input or output: Description** says what the pin does, in up to 160 letters. It's also in the LABEL & NUMBER menu, where Tab goes from name to number to description.
+- Shown in the library under each pin, in datasheets, and when you point at a pin.
+- **Projects from before**: pins whose names say what they do (CLK, EN, RESET, D0, Q3 and so on) get a description the first time the project is opened, after a copy of the project is made. Your own descriptions are never changed. Every pin of the example chips is described.
+
+### The library's chip page
+- **A bigger pinout**, and the pins with their descriptions next to it.
+- **The chip's description is shown once**, in full, with **EDIT** to change it (Enter keeps it). Click a pin to rename it, or to describe it in the new **DOES** row.
+- **Three rows of buttons**: USE, OPEN IN TAB, STAR · TRUTH TABLE, OLDER SAVES, SAVE ANSWERS · EXPORT, NEW VERSION, DELETE.
+- **EXPORT** lists SHARE, DATASHEET, SHOPPING LIST and VERILOG, each with a line on what it makes. Escape, BACK or a click elsewhere closes it.
+- For built-in parts, only DATASHEET can be used in EXPORT. While only looking at a chip (VIEW), nothing can be changed from the library.
+
+### Nothing cut off
+- Every menu was checked at 1280×720, 1600×900, 1920×1080 and 1920×1200. The only text that didn't fit, the help's PROGRAMS tab, now fits: the tab names shrink together when needed.
+- Help lines for pin descriptions, the chip page and EXPORT.
+
 ## 1.14.0 (23 December 2026)
 
 The third of four releases of fixes and polish: a chip on the board can be opened on a page of its own, to try it out or change it, and VIEW goes back to only looking. Explained in [Building and changing circuits](docs/editing.md#opening-a-chip).

@@ -1,11 +1,13 @@
 # Sharing chips
 
-Since version 1.10.0 a chip can travel as one file, get a datasheet to print, and have a new version that you can try out before the chips that use it switch to it. All of this is on the third row of buttons in the library, under the chip.
+Since version 1.10.0 a chip can travel as one file, get a datasheet to print, and have a new version that you can try out before the chips that use it switch to it. SHARE and DATASHEET are under **EXPORT** on a chip's page in the library, and NEW VERSION is next to it. (Before 1.15.0 they were buttons of their own.)
 
-![A chip's page in the library, with SHARE, DATASHEET, NEW VERSION and SWITCH ALL](images/versions-library.png)
+![EXPORT on a chip's page in the library: SHARE, DATASHEET, SHOPPING LIST and VERILOG, each with what it makes](images/library-export.png)
+
+EXPORT's list takes the place of the buttons. **Escape**, **BACK** or a click anywhere else closes it. SHOPPING LIST and VERILOG are [in Extras](extras.md#shopping-list).
 
 ## SHARE
-Open the library (Ctrl+L), pick one of your own chips and press **SHARE**. The game writes one file, `<chip name>.dlschip`, with the chip and every chip of yours inside it, at any depth. Built-in parts aren't in the file, because every copy of the game has them. ROM contents, notes, programs and descriptions go along, because they're part of the chips.
+Open the library (Ctrl+L), pick one of your own chips and press **EXPORT**, then **SHARE**. The game writes one file, `<chip name>.dlschip`, with the chip and every chip of yours inside it, at any depth. Built-in parts aren't in the file, because every copy of the game has them. ROM contents, notes, programs and descriptions go along, because they're part of the chips.
 
 The file goes in the `Shared Chips` folder, next to `Projects`, and Explorer opens with it selected, ready to send to someone:
 
@@ -33,18 +35,25 @@ Adding the same file again adds nothing. To take shared chips out again, DELETE 
 A file that isn't a shared chip, or is damaged, gets "That file isn't a shared chip". A file from a newer version of DLS Workbench that uses a part this version doesn't have gets "This chip needs DLS Workbench 1.x or newer", and nothing is added.
 
 ## DATASHEET
-**DATASHEET** writes a page about the chip, like the datasheet of a real IC, and opens it in your browser. Print it from there, or save it as a PDF. It's in the `Datasheets` folder of the project.
+**EXPORT > DATASHEET** writes a page about the chip, laid out like the datasheet of a real IC, and opens it in your browser. It's in the `Datasheets` folder of the project. Print it from the browser, or save it as a PDF: it's made for A4 pages, with page numbers, and a section is never split across two pages.
 
-![The datasheet of the 1-Bit Adder](images/datasheet.png)
+![The top of the datasheet of the 4-Bit Counter: its features, pinout and pins](images/datasheet.png)
 
-The page has:
-- **The name, the description**, and the version of the game it was made with.
-- **The pinout**: the chip as the library draws it, with every pin numbered and named. Bars are drawn over names and subscripts are small, as in the game.
-- **The pins**: number, name, in or out, and how many bits.
-- **The truth table**: what comes out for every input, the same as TRUTH TABLE in the right-click menu. It's left out, with the reason, when the chip has more than 10 input bits (that would be over 2,000 rows), or when it remembers things, like a register or anything with RAM or ROM inside, because then the outputs don't only depend on the inputs.
-- **Inside**: how many of each part are directly inside, and how many of each built-in part it's made of all the way down, starting with NAND gates.
+From the top:
+- **The name and what it does**: the first sentence of the chip's description (EDIT on its page in the library). Built-in parts have a sentence of their own.
+- **Features**: how many pins, which pins make up a number (a bus, such as D0–D3), wide pins, whether it remembers things, its clock input, pins that work while off (a bar over the name), how many NAND gates it's made of all the way down, whether it has saved answers, its version, and how many other chips use it.
+- **Pinout**: the chip with every pin numbered and named, as in the game. Brackets mark the pins of one number.
+- **Pins**: number, name, in or out, bits, and the pin's description. The pins of one number share a row, like *1–4 · D3–D0 · The value to load, 4 bits (D0 is the lowest)*. Pins without a description have a note saying how to give them one.
+- **How it works**: the rest of the description, and then one of these:
+  - For a chip that doesn't remember anything, its **truth table**: every row, up to 5 input bits; 16 example rows for more, with the pins of a number shown together in hex.
+  - For a chip that remembers things (a flip-flop, a register, a counter), a **timing diagram**: its saved answers if they're a recording, or else a short run of 10 clock cycles with its clear pins used at the start. Pins of one number are shown as one band with the value in hex.
+- **Inside**: the parts directly inside it, and the built-in parts it's made of all the way down.
+- **Used in**: the chips that use it, and how many times.
+- **Versions**: its other versions, if it has any.
 
-Built-in parts have DATASHEET too, with the pinout and the pins (and a truth table for NAND). The page has no scripts and no links to the internet, so it's safe to send to anyone.
+![The timing diagram of the 4-Bit Counter: cleared in the first cycle, then counting up](images/datasheet-timing.png)
+
+Built-in parts have DATASHEET too. The page has no scripts and no links to the internet, so it's safe to send to anyone.
 
 ## Versions of a chip
 Say your MPU and several boards use `4-Bit Counter`, and you want to change how it works without breaking them while you try.
