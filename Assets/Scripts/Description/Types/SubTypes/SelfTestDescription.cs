@@ -1,3 +1,6 @@
+using Newtonsoft.Json.Linq;
+using Newtonsoft.Json;
+using System.Collections.Generic;
 namespace DLS.Description
 {
 	// What a chip is supposed to do, saved by the player with SAVE ANSWERS, so that it can be checked again after other chips have changed.
@@ -5,6 +8,9 @@ namespace DLS.Description
 	// comes out at each step while the inputs are played back from a recording ("recording").
 	public class SelfTestDescription
 	{
+		// Anything in the file that this version doesn't know about (written by a newer version), kept so that it's still there when that version opens it again
+		[JsonExtensionData] public Dictionary<string, JToken> Unknown;
+
 		public string Kind; // "table" or "recording"
 		public int[] InputIDs;
 		public int[] OutputIDs;

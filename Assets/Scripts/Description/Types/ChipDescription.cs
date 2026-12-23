@@ -1,3 +1,5 @@
+using Newtonsoft.Json.Linq;
+using System.Collections.Generic;
 using System;
 using Newtonsoft.Json;
 using UnityEngine;
@@ -6,6 +8,9 @@ namespace DLS.Description
 {
 	public class ChipDescription
 	{
+		// Anything in the file that this version doesn't know about (written by a newer version), kept so that it's still there when that version opens it again
+		[JsonExtensionData] public Dictionary<string, JToken> Unknown;
+
 		// ---- Name Comparison ----
 		public const StringComparison NameComparison = StringComparison.OrdinalIgnoreCase;
 		public static readonly StringComparer NameComparer = StringComparer.OrdinalIgnoreCase;

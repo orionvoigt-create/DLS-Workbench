@@ -1,3 +1,5 @@
+using Newtonsoft.Json.Linq;
+using System.Collections.Generic;
 using Newtonsoft.Json;
 using UnityEngine;
 
@@ -5,6 +7,9 @@ namespace DLS.Description
 {
 	public struct PinDescription
 	{
+		// Anything in the file that this version doesn't know about (written by a newer version), kept so that it's still there when that version opens it again
+		[JsonExtensionData] public Dictionary<string, JToken> Unknown;
+
 		public string Name;
 		public int ID;
 		public Vector2 Position;
@@ -46,6 +51,7 @@ namespace DLS.Description
 
 		public PinDescription(string name, int id, Vector2 position, PinBitCount bitCount, PinColour colour, PinValueDisplayMode valueDisplayMode)
 		{
+			Unknown = null;
 			Name = name;
 			ID = id;
 			Position = position;

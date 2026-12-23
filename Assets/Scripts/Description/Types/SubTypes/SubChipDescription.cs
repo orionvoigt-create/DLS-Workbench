@@ -1,3 +1,5 @@
+using Newtonsoft.Json.Linq;
+using System.Collections.Generic;
 using Newtonsoft.Json;
 using UnityEngine;
 
@@ -5,6 +7,9 @@ namespace DLS.Description
 {
 	public struct SubChipDescription
 	{
+		// Anything in the file that this version doesn't know about (written by a newer version), kept so that it's still there when that version opens it again
+		[JsonExtensionData] public Dictionary<string, JToken> Unknown;
+
 		public string Name;
 		public int ID; // Unique within parent chip. ID > 0
 		public string Label;
@@ -51,6 +56,7 @@ namespace DLS.Description
 
 		public SubChipDescription(string name, int id, string label, Vector2 position, OutputPinColourInfo[] outputPinColInfo, uint[] internalData = null)
 		{
+			Unknown = null;
 			Name = name;
 			ID = id;
 			Label = label;

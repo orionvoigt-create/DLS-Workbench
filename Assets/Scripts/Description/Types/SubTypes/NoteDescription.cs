@@ -1,3 +1,5 @@
+using Newtonsoft.Json.Linq;
+using System.Collections.Generic;
 using Newtonsoft.Json;
 using UnityEngine;
 
@@ -7,6 +9,9 @@ namespace DLS.Description
 	// (doesn't have any effect on the circuit)
 	public struct NoteDescription
 	{
+		// Anything in the file that this version doesn't know about (written by a newer version), kept so that it's still there when that version opens it again
+		[JsonExtensionData] public Dictionary<string, JToken> Unknown;
+
 		public int ID;
 		public string Text;
 		public Vector2 Position; // centre
@@ -27,6 +32,9 @@ namespace DLS.Description
 
 	public class ProbeDescription
 	{
+		// Anything in the file that this version doesn't know about (written by a newer version), kept so that it's still there when that version opens it again
+		[JsonExtensionData] public Dictionary<string, JToken> Unknown;
+
 		public PinAddress Source; // the pin that sends the signal
 		public int Bits;
 		public ProbeFormat Format;

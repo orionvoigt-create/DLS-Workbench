@@ -1,3 +1,4 @@
+using Newtonsoft.Json.Linq;
 using System;
 using System.Collections.Generic;
 using Newtonsoft.Json;
@@ -6,6 +7,9 @@ namespace DLS.Description
 {
 	public struct ProjectDescription
 	{
+		// Anything in the file that this version doesn't know about (written by a newer version), kept so that it's still there when that version opens it again
+		[JsonExtensionData] public Dictionary<string, JToken> Unknown;
+
 		public string ProjectName;
 		public string DLSVersion_LastSaved;
 		public string DLSVersion_EarliestCompatible;
@@ -93,6 +97,9 @@ namespace DLS.Description
 
 	public struct StarredItem
 	{
+		// Anything in the file that this version doesn't know about (written by a newer version), kept so that it's still there when that version opens it again
+		[JsonExtensionData] public Dictionary<string, JToken> Unknown;
+
 		public string Name;
 		public bool IsCollection;
 
@@ -138,6 +145,9 @@ namespace DLS.Description
 
 	public class ChipCollection
 	{
+		// Anything in the file that this version doesn't know about (written by a newer version), kept so that it's still there when that version opens it again
+		[JsonExtensionData] public Dictionary<string, JToken> Unknown;
+
 		public readonly List<string> Chips;
 		[JsonIgnore] string displayName_closed;
 		[JsonIgnore] string displayName_empty;

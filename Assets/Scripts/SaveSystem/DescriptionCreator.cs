@@ -32,7 +32,36 @@ namespace DLS.SaveSystem
 			desc.VersionOf = hasSavedDesc ? descOld.VersionOf : null;
 			desc.Version = hasSavedDesc ? descOld.Version : 0;
 			desc.ChipType = ChipType.Custom;
+			if (hasSavedDesc) KeepUnknownData(descOld, desc);
 			return desc;
+		}
+
+		// Data written by a newer version of the game stays with the chip, and with each part, pin and wire that's still there
+		static void KeepUnknownData(ChipDescription descOld, ChipDescription desc)
+		{
+			desc.Unknown = descOld.Unknown;
+
+			if (descOld.SubChips != null)
+			{
+				for (int i = 0; i < desc.SubChips.Length; i++)
+				{
+					foreach (SubChipDescription old in descOld.SubChips)
+					{
+						if (old.ID == desc.SubChips[i].ID && old.Unknown != null) desc.SubChips[i].Unknown = old.Unknown;
+					}
+				}
+			}
+
+			if (descOld.Wires != null)
+			{
+				for (int i = 0; i < desc.Wires.Length; i++)
+				{
+					foreach (WireDescription old in descOld.Wires)
+					{
+						if (old.Unknown != null && PinAddress.Equals(old.SourcePinAddress, desc.Wires[i].SourcePinAddress) && PinAddress.Equals(old.TargetPinAddress, desc.Wires[i].TargetPinAddress)) desc.Wires[i].Unknown = old.Unknown;
+					}
+				}
+			}
 		}
 
 		// Create a description with only the things that affect how the pins are arranged around the edge of the chip
@@ -61,7 +90,7 @@ namespace DLS.SaveSystem
 			return desc;
 		}
 
-		// Pin notes are set from the library menu, so (like size, colour, etc.) they only exist in the saved description
+		// Pin notes are set from the library menu, so (like size, colour, etc.) they only exist in the saved description (and so does anything a newer version has added to the pin)
 		static void CopyPinNotes(PinDescription[] source, PinDescription[] target)
 		{
 			if (source == null) return;
@@ -70,7 +99,11 @@ namespace DLS.SaveSystem
 			{
 				foreach (PinDescription sourcePin in source)
 				{
-					if (sourcePin.ID == target[i].ID) target[i].Notes = sourcePin.Notes;
+					if (sourcePin.ID == target[i].ID)
+					{
+						target[i].Notes = sourcePin.Notes;
+						target[i].Unknown = sourcePin.Unknown;
+					}
 				}
 			}
 		}
