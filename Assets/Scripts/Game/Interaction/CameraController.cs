@@ -69,6 +69,12 @@ namespace DLS.Game
 			camera.backgroundColor = DrawSettings.ActiveTheme.BackgroundCol;
 		}
 
+		// (when the theme changes)
+		public static void UpdateBackground()
+		{
+			if (camera != null) camera.backgroundColor = DrawSettings.ActiveTheme.BackgroundCol;
+		}
+
 		public static void Update()
 		{
 			ViewState newActiveViewState = GetActiveViewState();

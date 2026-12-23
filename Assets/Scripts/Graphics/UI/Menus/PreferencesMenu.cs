@@ -118,6 +118,8 @@ namespace DLS.Graphics
 		static readonly UIHandle ID_GateSymbols = new("PREFS_GateSymbols");
 		static readonly string[] GateSymbolOptions = { "Automatic", "By Hand" };
 		static readonly UIHandle ID_WireColours = new("PREFS_WireColours");
+		static readonly UIHandle ID_Theme = new("PREFS_Theme");
+		static AppSettings originalAppSettings;
 		static readonly string[] WireColourOptions = { "As Chosen", "By Job" };
 		static readonly string[] ScrollingOptions = { "Zooms", "Moves" };
 		static bool originalScrollMovesView;
@@ -155,6 +157,12 @@ namespace DLS.Graphics
 				bool plainWireCrossings = DrawNextWheel("Wire crossings", WireCrossingOptions, ID_WireCrossings) == 1;
 				bool hideMinimap = DrawNextWheel(minimapLabel, MinimapOptions, ID_Minimap) == 1;
 				int wireColours = DrawNextWheel("Wire colours", WireColourOptions, ID_WireColours);
+				int themeIndex = DrawNextWheel("Theme", ThemePresets.Names, ID_Theme);
+				if (themeIndex != Main.ActiveAppSettings.Theme)
+				{
+					Main.ActiveAppSettings.Theme = themeIndex;
+					ThemePresets.Apply(Main.ActiveAppSettings);
+				}
 				float leftColumnBottom = UI.PrevBounds.Bottom;
 
 				// (second column)
@@ -175,7 +183,10 @@ namespace DLS.Graphics
 
 				// Keys belong to the game instead of the project, so these have a separate menu
 				Vector2 shortcutsButtonTopLeft = new(topLeft.x, Mathf.Min(leftColumnBottom, UI.PrevBounds.Bottom) - entrySpacing * 4);
-				bool openShortcuts = UI.Button("KEYBOARD SHORTCUTS", theme.ButtonTheme, shortcutsButtonTopLeft, new Vector2(menuWidth, DrawSettings.ButtonHeight), true, false, false, Anchor.TopLeft);
+				bool customTheme = themeIndex == (int)ThemeName.Custom;
+				float shortcutsButtonWidth = customTheme ? (menuWidth - columnSpacing) / 2 : menuWidth;
+				bool openShortcuts = UI.Button("KEYBOARD SHORTCUTS", theme.ButtonTheme, shortcutsButtonTopLeft, new Vector2(shortcutsButtonWidth, DrawSettings.ButtonHeight), true, false, false, Anchor.TopLeft);
+				bool openCustomTheme = customTheme && UI.Button("EDIT CUSTOM THEME", theme.ButtonTheme, shortcutsButtonTopLeft + Vector2.right * (shortcutsButtonWidth + columnSpacing), new Vector2(shortcutsButtonWidth, DrawSettings.ButtonHeight), true, false, false, Anchor.TopLeft);
 
 				// Draw cancel/confirm buttons
 				Vector2 buttonTopLeft = new(topLeft.x, UI.PrevBounds.Bottom + DrawSettings.DefaultButtonSpacing * 2);
@@ -213,14 +224,16 @@ namespace DLS.Graphics
 					// Restore original description
 					project.description = originalProjectDesc;
 					Main.ActiveAppSettings.ScrollMovesView = originalScrollMovesView;
+					Main.ActiveAppSettings.Theme = originalAppSettings.Theme;
+					ThemePresets.Apply(Main.ActiveAppSettings);
 					UIDrawer.SetActiveMenu(UIDrawer.MenuType.None);
 				}
-				else if (result == MenuHelper.CancelConfirmResult.Confirm || openShortcuts)
+				else if (result == MenuHelper.CancelConfirmResult.Confirm || openShortcuts || openCustomTheme)
 				{
 					// Save changes
 					project.UpdateAndSaveProjectDescription(project.description);
-					if (Main.ActiveAppSettings.ScrollMovesView != originalScrollMovesView) Saver.SaveAppSettings(Main.ActiveAppSettings);
-					UIDrawer.SetActiveMenu(openShortcuts ? UIDrawer.MenuType.Shortcuts : UIDrawer.MenuType.None);
+					if (Main.ActiveAppSettings.ScrollMovesView != originalScrollMovesView || Main.ActiveAppSettings.Theme != originalAppSettings.Theme) Saver.SaveAppSettings(Main.ActiveAppSettings);
+					UIDrawer.SetActiveMenu(openShortcuts ? UIDrawer.MenuType.Shortcuts : openCustomTheme ? UIDrawer.MenuType.CustomTheme : UIDrawer.MenuType.None);
 				}
 			}
 
@@ -255,6 +268,7 @@ namespace DLS.Graphics
 		{
 			originalProjectDesc = Project.ActiveProject.description;
 			originalScrollMovesView = Main.ActiveAppSettings.ScrollMovesView;
+			originalAppSettings = Main.ActiveAppSettings;
 
 			showGridLabel = CreateLabel("Show grid", Command.ToggleGrid);
 			minimapLabel = CreateLabel("Minimap", Command.ToggleMinimap);
@@ -281,6 +295,7 @@ namespace DLS.Graphics
 			UI.GetWheelSelectorState(ID_WireCrossings).index = projDesc.Prefs_PlainWireCrossings ? 1 : 0;
 			UI.GetWheelSelectorState(ID_Minimap).index = projDesc.Prefs_HideMinimap ? 1 : 0;
 			UI.GetWheelSelectorState(ID_WireColours).index = projDesc.Prefs_WireColours == 1 ? 1 : 0;
+			UI.GetWheelSelectorState(ID_Theme).index = Mathf.Clamp(Main.ActiveAppSettings.Theme, 0, ThemePresets.Names.Length - 1);
 			UI.GetWheelSelectorState(ID_Snapping).index = projDesc.Prefs_Snapping;
 			UI.GetWheelSelectorState(ID_StraightWires).index = projDesc.Prefs_StraightWires;
 			UI.GetWheelSelectorState(ID_SimStatus).index = projDesc.Prefs_SimPaused ? 1 : 0;

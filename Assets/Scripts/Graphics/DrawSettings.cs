@@ -73,12 +73,26 @@ namespace DLS.Graphics
 			};
 		}
 
+		// Every wire in the colour of the custom theme
+		public static Color GetOneWireColour(uint tristatedValue)
+		{
+			return tristatedValue switch
+			{
+				PinState.LogicDisconnected => ActiveTheme.StateDisconnectedCol,
+				PinState.LogicUnknown => ActiveTheme.StateUnknownCol,
+				PinState.LogicHigh => ActiveTheme.OneWireOn,
+				_ => ActiveTheme.OneWireOff
+			};
+		}
+
 		public static Color GetStateColour(bool isHigh, uint index, bool hover = false)
 		{
 			index = (uint)Mathf.Min(index, ActiveTheme.StateHighCol.Length - 1); // clamp just to be safe...
 			if (!isHigh && hover) return ActiveTheme.StateHoverCol[index];
 			return isHigh ? ActiveTheme.StateHighCol[index] : ActiveTheme.StateLowCol[index];
 		}
+
+		public static ThemeDLS CreateDarkTheme() => CreateTheme();
 
 		static ThemeDLS CreateTheme()
 		{
@@ -266,6 +280,10 @@ namespace DLS.Graphics
 			public Color[] StateHighCol;
 			public Color[] StateHoverCol;
 			public Color[] StateLowCol;
+			// (custom theme: every wire in one colour)
+			public bool OneWireColour;
+			public Color OneWireOn;
+			public Color OneWireOff;
 		}
 
 		public class UIThemeDLS

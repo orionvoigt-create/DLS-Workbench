@@ -34,7 +34,8 @@ namespace DLS.Graphics
 			PartBits,
 			ClockSpeed,
 			StopWhen,
-			TruthTable
+			TruthTable,
+			CustomTheme
 		}
 
 		static MenuType activeMenuOld;
@@ -106,6 +107,7 @@ namespace DLS.Graphics
 			else if (menuToDraw == MenuType.ClockSpeed) ClockSpeedMenu.DrawMenu();
 			else if (menuToDraw == MenuType.StopWhen) StopWhenMenu.DrawMenu();
 			else if (menuToDraw == MenuType.TruthTable) TruthTableMenu.DrawMenu();
+			else if (menuToDraw == MenuType.CustomTheme) CustomThemeMenu.DrawMenu();
 			else if (menuToDraw == MenuType.Update)
 			{
 				if (UpdatePopup.Draw()) SetActiveMenu(MenuType.None);
@@ -161,6 +163,7 @@ namespace DLS.Graphics
 				else if (ActiveMenu == MenuType.ChipCustomization) ChipCustomizationMenu.OnMenuOpened();
 				else if (ActiveMenu == MenuType.PinRename) PinEditMenu.OnMenuOpened();
 				else if (ActiveMenu == MenuType.Preferences) PreferencesMenu.OnMenuOpened();
+				else if (ActiveMenu == MenuType.CustomTheme) CustomThemeMenu.OnMenuOpened();
 				else if (ActiveMenu == MenuType.MainMenu) MainMenu.OnMenuOpened();
 				else if (ActiveMenu == MenuType.RebindKeyChip) RebindKeyChipMenu.OnMenuOpened();
 				else if (ActiveMenu == MenuType.RomEdit) RomEditMenu.OnMenuOpened();
