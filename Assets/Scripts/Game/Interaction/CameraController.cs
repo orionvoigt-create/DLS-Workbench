@@ -16,7 +16,7 @@ namespace DLS.Game
 
 		static readonly float zoomSpeed = 1f;
 		static readonly bool zoomToMouse = true;
-		public static readonly Vector2 zoomRange = new(0.2f, 64);
+		public static readonly Vector2 zoomRange = new(0.2f, 256); // (far enough out to show the inside of a large chip where its small body was, when zooming into chips)
 		static Camera camera;
 		static Transform camT;
 		static bool isMovingCamera;
@@ -248,6 +248,7 @@ namespace DLS.Game
 				Vector2 mouseWorldPosAfterPanning = camera.ScreenToWorldPoint(mouseScreenPos);
 				float zoomPrev = activeView.OrthoSize;
 				float targetZoom = zoomPrev;
+				bool scrollZoomed = false;
 
 				if (isDragZoomingCamera)
 				{
@@ -275,6 +276,7 @@ namespace DLS.Game
 					{
 						float deltaZoom = -scroll.y * zoomPrev * zoomSpeed * 0.1f;
 						targetZoom = zoomPrev + deltaZoom;
+						scrollZoomed = scroll.y != 0;
 					}
 				}
 
@@ -291,6 +293,9 @@ namespace DLS.Game
 						MovePosition(mouseWorldPosAfterPanning - mouseWorldPosAfterZoom);
 					}
 				}
+
+				// (scrolling may open the chip under the mouse, or leave the one that's open)
+				if (scrollZoomed) ChipZoom.AfterZoom(camera.ScreenToWorldPoint(mouseScreenPos), zoomPrev, targetZoom);
 
 
 				// Alt-left mouse drag zoom
@@ -379,6 +384,30 @@ namespace DLS.Game
 		// Calculate view params to fit given chip into screen (or as much as possible within max zoom setting)
 		public static ViewState GetViewForChip(DevChipInstance viewedChip)
 		{
+			Bounds2D bounds = ContentBounds(viewedChip);
+
+			ViewState view = new();
+			if (Mathf.Max(bounds.Size.x, bounds.Size.y) < DrawSettings.GridSize) return view;
+
+			// Set cam orthoSize to fit contents of chip on screen
+			const float uiScreenHeight = UI.Width * 9 / 16f;
+			Bounds2D area = EditArea.GetBounds(Project.ActiveProject);
+			float visibleHeightT = area.Height / uiScreenHeight;
+			float visibleWidthT = area.Width / UI.Width;
+			view.OrthoSize = Mathf.Max(bounds.Height / visibleHeightT, bounds.Width / visibleWidthT * 9 / 16f) * 0.5f;
+			view.OrthoSize += view.OrthoSize * 0.1f; // Padding
+			const float minSize = 3.5f; // (so that small chips aren't shown enormously large)
+			view.OrthoSize = Mathf.Clamp(view.OrthoSize, minSize, zoomRange.y);
+
+			// Move cam from bounds centre to account for the parts of the screen that are covered by the panel and bars
+			float worldUnitsPerUIUnit = view.OrthoSize * 2 / uiScreenHeight;
+			view.Pos = bounds.Centre - (area.Centre - new Vector2(UI.Width, uiScreenHeight) / 2) * worldUnitsPerUIUnit;
+			return view;
+		}
+
+		// Everything in the chip: its parts, pins and wires
+		public static Bounds2D ContentBounds(DevChipInstance viewedChip)
+		{
 			Bounds2D bounds = Bounds2D.CreateEmpty();
 			bool pinLabelsVisible = Project.ActiveProject.AlwaysDrawDevPinLabels;
 			if (pinLabelsVisible) viewedChip.UpdatePinNumbers();
@@ -403,23 +432,7 @@ namespace DLS.Game
 				}
 			}
 
-			ViewState view = new();
-			if (Mathf.Max(bounds.Size.x, bounds.Size.y) < DrawSettings.GridSize) return view;
-
-			// Set cam orthoSize to fit contents of chip on screen
-			const float uiScreenHeight = UI.Width * 9 / 16f;
-			Bounds2D area = EditArea.GetBounds(Project.ActiveProject);
-			float visibleHeightT = area.Height / uiScreenHeight;
-			float visibleWidthT = area.Width / UI.Width;
-			view.OrthoSize = Mathf.Max(bounds.Height / visibleHeightT, bounds.Width / visibleWidthT * 9 / 16f) * 0.5f;
-			view.OrthoSize += view.OrthoSize * 0.1f; // Padding
-			const float minSize = 3.5f; // (so that small chips aren't shown enormously large)
-			view.OrthoSize = Mathf.Clamp(view.OrthoSize, minSize, zoomRange.y);
-
-			// Move cam from bounds centre to account for the parts of the screen that are covered by the panel and bars
-			float worldUnitsPerUIUnit = view.OrthoSize * 2 / uiScreenHeight;
-			view.Pos = bounds.Centre - (area.Centre - new Vector2(UI.Width, uiScreenHeight) / 2) * worldUnitsPerUIUnit;
-			return view;
+			return bounds;
 		}
 
 		// Get the part of the chip that was visible when the player last looked at it (null if they haven't)
@@ -428,6 +441,16 @@ namespace DLS.Game
 		public static void SetLastView(string chipName, Vector2 pos, float orthoSize)
 		{
 			chipViewStateLookup[chipName] = new ViewState { Pos = pos, OrthoSize = Mathf.Clamp(orthoSize, zoomRange.x, zoomRange.y) };
+		}
+
+		// Show the chip that's being viewed from the given place, straight away
+		public static void SetViewOfViewedChip(Vector2 pos, float orthoSize)
+		{
+			ViewState view = new() { Pos = pos, OrthoSize = Mathf.Clamp(orthoSize, zoomRange.x, zoomRange.y) };
+			chipViewStateLookup[GetChipKey(Project.ActiveProject)] = view;
+			flightView = null;
+			activeView = view;
+			UpdateCameraState();
 		}
 
 		public static void NotifyChipNameChanged(string nameNew)

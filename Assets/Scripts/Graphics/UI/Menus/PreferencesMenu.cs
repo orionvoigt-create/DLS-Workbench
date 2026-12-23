@@ -115,6 +115,8 @@ namespace DLS.Graphics
 		static readonly UIHandle ID_SameEveryRun = new("PREFS_SameEveryRun");
 		static readonly UIHandle ID_ClockSpeedInput = new("PREFS_ClockSpeed");
 		static readonly UIHandle ID_Scrolling = new("PREFS_Scrolling");
+		static readonly UIHandle ID_ZoomInto = new("PREFS_ZoomInto");
+		static readonly string[] ZoomIntoOptions = { "Off", "On" };
 		static readonly UIHandle ID_GateSymbols = new("PREFS_GateSymbols");
 		static readonly string[] GateSymbolOptions = { "Automatic", "By Hand" };
 		static readonly UIHandle ID_WireColours = new("PREFS_WireColours");
@@ -171,6 +173,7 @@ namespace DLS.Graphics
 				int snappingMode = DrawNextWheel("Snap to grid", SnappingOptions, ID_Snapping);
 				int straightWireMode = DrawNextWheel("Straight wires", StraightWireOptions, ID_StraightWires);
 				bool scrollMovesView = DrawNextWheel("Scrolling", ScrollingOptions, ID_Scrolling) == 1;
+				bool zoomIntoChips = DrawNextWheel("Zoom into chips", ZoomIntoOptions, ID_ZoomInto) == 1;
 				bool noAutoGateShapes = DrawNextWheel("Gate symbols", GateSymbolOptions, ID_GateSymbols) == 1;
 
 				DrawHeader("SIMULATION:");
@@ -217,6 +220,7 @@ namespace DLS.Graphics
 				project.description.Prefs_SimPaused = pauseSim;
 				project.description.Prefs_NoAutoGateShapes = noAutoGateShapes;
 				Main.ActiveAppSettings.ScrollMovesView = scrollMovesView; // (belongs to the game rather than the project)
+				Main.ActiveAppSettings.ZoomIntoChips = zoomIntoChips;
 
 				// Cancel / Confirm
 				if (result == MenuHelper.CancelConfirmResult.Cancel)
@@ -224,6 +228,7 @@ namespace DLS.Graphics
 					// Restore original description
 					project.description = originalProjectDesc;
 					Main.ActiveAppSettings.ScrollMovesView = originalScrollMovesView;
+					Main.ActiveAppSettings.ZoomIntoChips = originalAppSettings.ZoomIntoChips;
 					Main.ActiveAppSettings.Theme = originalAppSettings.Theme;
 					ThemePresets.Apply(Main.ActiveAppSettings);
 					UIDrawer.SetActiveMenu(UIDrawer.MenuType.None);
@@ -232,7 +237,7 @@ namespace DLS.Graphics
 				{
 					// Save changes
 					project.UpdateAndSaveProjectDescription(project.description);
-					if (Main.ActiveAppSettings.ScrollMovesView != originalScrollMovesView || Main.ActiveAppSettings.Theme != originalAppSettings.Theme) Saver.SaveAppSettings(Main.ActiveAppSettings);
+					if (Main.ActiveAppSettings.ScrollMovesView != originalScrollMovesView || Main.ActiveAppSettings.ZoomIntoChips != originalAppSettings.ZoomIntoChips || Main.ActiveAppSettings.Theme != originalAppSettings.Theme) Saver.SaveAppSettings(Main.ActiveAppSettings);
 					UIDrawer.SetActiveMenu(openShortcuts ? UIDrawer.MenuType.Shortcuts : openCustomTheme ? UIDrawer.MenuType.CustomTheme : UIDrawer.MenuType.None);
 				}
 			}
@@ -303,6 +308,7 @@ namespace DLS.Graphics
 			UI.GetWheelSelectorState(ID_UnwiredInputs).index = projDesc.Prefs_SimUnwiredIsZero ? 1 : 0;
 			UI.GetWheelSelectorState(ID_SameEveryRun).index = projDesc.Prefs_SimSameEveryRun ? 1 : 0;
 			UI.GetWheelSelectorState(ID_Scrolling).index = Main.ActiveAppSettings.ScrollMovesView ? 1 : 0;
+			UI.GetWheelSelectorState(ID_ZoomInto).index = Main.ActiveAppSettings.ZoomIntoChips ? 1 : 0;
 			UI.GetWheelSelectorState(ID_GateSymbols).index = projDesc.Prefs_NoAutoGateShapes ? 1 : 0;
 			// -- Input fields
 			UI.GetInputFieldState(ID_ClockSpeedInput).SetText(projDesc.Prefs_SimStepsPerClockTick + "", false);
