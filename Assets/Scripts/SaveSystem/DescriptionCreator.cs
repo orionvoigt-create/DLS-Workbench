@@ -93,6 +93,9 @@ namespace DLS.SaveSystem
 			);
 
 			description.ProgramName = string.IsNullOrWhiteSpace(subChip.ProgramName) ? null : subChip.ProgramName;
+			description.ProgramSource = string.IsNullOrWhiteSpace(subChip.ProgramSource) ? null : subChip.ProgramSource;
+			description.ProgramLanguage = description.ProgramSource == null ? null : subChip.ProgramLanguage;
+			description.RowNotes = subChip.RowNotes == null || subChip.RowNotes.Length == 0 ? null : (RowNote[])subChip.RowNotes.Clone();
 			description.Turns = subChip.Orientation.Turns;
 			description.IsMirrored = subChip.Orientation.IsMirrored;
 			description.FoldedPins = subChip.FoldedPins;

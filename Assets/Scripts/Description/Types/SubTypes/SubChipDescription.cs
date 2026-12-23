@@ -22,6 +22,17 @@ namespace DLS.Description
 		[JsonProperty(NullValueHandling = NullValueHandling.Ignore)]
 		public string ProgramName;
 
+		// A program in words that was loaded into a ROM, and its language (INSTRUCTIONS or SIMPLE), so that it can be shown again (null if there isn't one)
+		[JsonProperty(NullValueHandling = NullValueHandling.Ignore)]
+		public string ProgramSource;
+
+		[JsonProperty(NullValueHandling = NullValueHandling.Ignore)]
+		public string ProgramLanguage;
+
+		// Notes beside the rows of a ROM (null if there are none)
+		[JsonProperty(NullValueHandling = NullValueHandling.Ignore)]
+		public RowNote[] RowNotes;
+
 		// IDs of pins that the player has marked as not being used (null if there are none)
 		[JsonProperty(NullValueHandling = NullValueHandling.Ignore)]
 		public int[] UnusedPins;
@@ -47,10 +58,26 @@ namespace DLS.Description
 			OutputPinColourInfo = outputPinColInfo;
 			InternalData = internalData;
 			ProgramName = null;
+			ProgramSource = null;
+			ProgramLanguage = null;
+			RowNotes = null;
 			UnusedPins = null;
 			FoldedPins = null;
 			Turns = 0;
 			IsMirrored = false;
+		}
+	}
+
+	// A note beside a row of a ROM
+	public struct RowNote
+	{
+		public int Row;
+		public string Text;
+
+		public RowNote(int row, string text)
+		{
+			Row = row;
+			Text = text;
 		}
 	}
 

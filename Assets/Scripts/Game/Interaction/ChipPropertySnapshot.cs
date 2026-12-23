@@ -62,7 +62,7 @@ namespace DLS.Game
 
 		public static bool HasSameProperties(SubChipDescription a, SubChipDescription b)
 		{
-			return a.Label == b.Label && a.ProgramName == b.ProgramName && a.Turns == b.Turns && a.IsMirrored == b.IsMirrored && HasSameElements(a.UnusedPins, b.UnusedPins) && HasSameElements(a.InternalData, b.InternalData) && HasSameElements(a.OutputPinColourInfo, b.OutputPinColourInfo);
+			return a.Label == b.Label && a.ProgramName == b.ProgramName && a.ProgramSource == b.ProgramSource && a.ProgramLanguage == b.ProgramLanguage && HasSameElements(a.RowNotes, b.RowNotes) && a.Turns == b.Turns && a.IsMirrored == b.IsMirrored && HasSameElements(a.UnusedPins, b.UnusedPins) && HasSameElements(a.InternalData, b.InternalData) && HasSameElements(a.OutputPinColourInfo, b.OutputPinColourInfo);
 		}
 
 		static bool HasSameElements<T>(T[] a, T[] b)

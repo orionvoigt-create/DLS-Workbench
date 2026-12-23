@@ -48,6 +48,7 @@ namespace DLS.Graphics
 		public static void Toggle(Project project)
 		{
 			IsOn = !IsOn;
+			if (IsOn) MpuWindow.Close(); // (only one of them is docked at the right at a time)
 			RaceWatch.Library = project.chipLibrary;
 			RaceWatch.Clear();
 			RaceWatch.Enabled = IsOn;

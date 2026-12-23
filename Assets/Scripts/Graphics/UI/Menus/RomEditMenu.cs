@@ -347,6 +347,7 @@ namespace DLS.Graphics
 			{
 				string displayString = UI.GetInputFieldState(IDS_inputRow[i]).text;
 				TryParseDisplayStringToUInt(displayString, dataDisplayMode, ActiveRomDataBitCount, out uint newValue);
+				if (romChip.InternalData[i] != newValue) romChip.ProgramSource = romChip.ProgramLanguage = null; // (a program in words that was loaded no longer matches)
 				romChip.InternalData[i] = newValue;
 			}
 

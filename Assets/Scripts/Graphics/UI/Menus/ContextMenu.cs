@@ -285,6 +285,10 @@ namespace DLS.Graphics
 
 						activeContextMenuEntries = WithFoldEntries(activeContextMenuEntries, new[] { subChip });
 
+						// PROGRAM opens the MPU window, for a ROM and for every chip with a ROM inside of it
+						ProgramTarget programTarget = ProgramTarget.Find(Project.ActiveProject, subChip);
+						if (programTarget != null) activeContextMenuEntries = activeContextMenuEntries.Prepend(new MenuEntry(Format("PROGRAM"), () => MpuWindow.Open(Project.ActiveProject, programTarget), () => true)).ToArray();
+
 						Project.ActiveProject.controller.Select(interactionContext as IMoveable, false);
 					}
 					else if (openDevPinContextMenu)

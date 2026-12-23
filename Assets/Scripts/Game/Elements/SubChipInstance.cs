@@ -30,6 +30,9 @@ namespace DLS.Game
 		public string activationKeyString; // input char for the 'key chip' type (stored as string to avoid allocating when drawing)
 		public string Label;
 		public string ProgramName; // name of the program that's stored in a ROM (may be null)
+		public string ProgramSource; // the program in words that was loaded into a ROM, and its language (may be null)
+		public string ProgramLanguage;
+		public RowNote[] RowNotes; // notes beside the rows of a ROM (may be null)
 
 		public SubChipInstance(ChipDescription description, SubChipDescription subChipDesc)
 		{
@@ -42,6 +45,9 @@ namespace DLS.Game
 			ID = subChipDesc.ID;
 			Label = subChipDesc.Label;
 			ProgramName = subChipDesc.ProgramName;
+			ProgramSource = subChipDesc.ProgramSource;
+			ProgramLanguage = subChipDesc.ProgramLanguage;
+			RowNotes = subChipDesc.RowNotes;
 			IsBus = ChipTypeHelper.IsBusType(ChipType);
 			Orientation = new Orientation(subChipDesc.Turns, subChipDesc.IsMirrored);
 			MultiLineName = CreateMultiLineName(description.Name);
@@ -309,6 +315,14 @@ namespace DLS.Game
 			hasher.Add(Description.Name);
 			hasher.Add(Label);
 			hasher.Add(ProgramName);
+			hasher.Add(ProgramSource);
+			hasher.Add(ProgramLanguage);
+			foreach (RowNote note in RowNotes ?? Array.Empty<RowNote>())
+			{
+				hasher.Add(note.Row);
+				hasher.Add(note.Text);
+			}
+
 			hasher.Add(Orientation.Turns);
 			hasher.Add(Orientation.IsMirrored);
 
@@ -341,6 +355,9 @@ namespace DLS.Game
 		{
 			Label = desc.Label;
 			ProgramName = desc.ProgramName;
+			ProgramSource = desc.ProgramSource;
+			ProgramLanguage = desc.ProgramLanguage;
+			RowNotes = desc.RowNotes;
 			LoadOutputPinColours(desc.OutputPinColourInfo);
 			LoadUnusedPins(desc.UnusedPins);
 			SetOrientation(new Orientation(desc.Turns, desc.IsMirrored));

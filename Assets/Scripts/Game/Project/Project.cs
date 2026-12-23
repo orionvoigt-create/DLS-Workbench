@@ -872,6 +872,70 @@ namespace DLS.Game
 			Simulator.NotifyDataChanged();
 		}
 
+		// A program has been loaded into a ROM inside of a saved chip (like the MPU on a board): save that chip, and give the program to everything
+		// that shows it. The simulation that's running takes the new rows straight away, without starting again.
+		public void SaveRomInSavedChip(string holderName, int romID, uint[] rows, string source, string language, RowNote[] notes)
+		{
+			ChipDescription holder = chipLibrary.GetChipDescription(holderName);
+			int index = Array.FindIndex(holder.SubChips, s => s.ID == romID);
+			if (index < 0) return;
+			SetProgram(ref holder.SubChips[index]);
+			Saver.SaveChip(holder, description.ProjectName);
+			chipLibrary.NotifyChipSaved(holder);
+
+			foreach (ChipTab tab in tabs)
+			{
+				foreach (DevChipInstance chip in tab.Chips)
+				{
+					// The chip is open somewhere: the ROM in it gets the program too (without counting as a change)
+					if (chip.LastSavedDescription?.NameMatch(holderName) != true) continue;
+					if (chip.LastSavedDescription != holder)
+					{
+						int savedIndex = Array.FindIndex(chip.LastSavedDescription.SubChips, s => s.ID == romID);
+						if (savedIndex >= 0) SetProgram(ref chip.LastSavedDescription.SubChips[savedIndex]);
+					}
+
+					if (chip.TryGetSubChipByID(romID, out SubChipInstance rom))
+					{
+						bool hadChanges = chip.HasUnsavedContent;
+						Array.Copy(rows, rom.InternalData, Math.Min(rows.Length, rom.InternalData.Length));
+						rom.ProgramSource = source;
+						rom.ProgramLanguage = language;
+						rom.RowNotes = notes;
+						if (!hadChanges) chip.NotifyNothingUnsaved();
+					}
+				}
+
+				if (tab != activeTab && (ChipContainsSubChipDirectly(tab.RootChip, holderName) || ChipContainsSubchipIndirectly(tab.RootChip, holderName) || tab.RootChip.ChipName == holderName)) tab.NeedsNewSimulation = true;
+			}
+
+			if (rootSimChip != null) WhileSimulationWaits(() => GiveRomsTheProgram(rootSimChip));
+			UpdateUnsavedWork(false);
+			SelfTest.RetestAll(chipLibrary);
+
+			void SetProgram(ref SubChipDescription romDesc)
+			{
+				romDesc.InternalData = (uint[])rows.Clone();
+				romDesc.ProgramSource = source;
+				romDesc.ProgramLanguage = source == null ? null : language;
+				romDesc.RowNotes = notes == null || notes.Length == 0 ? null : notes;
+			}
+
+			void GiveRomsTheProgram(SimChip simChip)
+			{
+				if (simChip.Description != null && simChip.Description.NameMatch(holderName))
+				{
+					(bool found, SimChip rom) = simChip.TryGetSubChipFromID(romID);
+					if (found) rom.UpdateInternalState(rows);
+				}
+
+				foreach (SimChip sub in simChip.SubChips)
+				{
+					if (!sub.IsBuiltin) GiveRomsTheProgram(sub);
+				}
+			}
+		}
+
 		public void NotifyLEDColourChanged(SubChipInstance ledChip, uint colIndex)
 		{
 			SimChip simChip = ViewedSimChip.GetSubChipFromID(ledChip.ID);
