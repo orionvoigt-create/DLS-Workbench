@@ -21,7 +21,7 @@ namespace DLS.Graphics
 		const int MaxFolderNameLength = 24;
 		const int MaxBarNameLength = 16;
 		const int MaxChipNotesLength = 160;
-		const int MaxPinNotesLength = 80;
+		public const int MaxPinNotesLength = 80;
 
 		const float ListPanelWidth = 34.5f;
 		const float RowHeight = 2;
@@ -46,11 +46,12 @@ namespace DLS.Graphics
 		static readonly UIHandle ID_SharedScrollbar = new("ChipLibrary_SharedScrollbar");
 
 		static readonly string[] tabNames = { "FOLDERS", "STARRED", "CHECK" };
+		// A chip's page: using it, checking it, and everything else (SHARE, DATASHEET, SHOPPING LIST and VERILOG are under EXPORT)
 		static readonly string[] buttonNames_chip = { "USE", "OPEN IN TAB", "STAR" };
-		static readonly string[] buttonNames_chipFile = { "OLDER SAVES", "TRUTH TABLE", "DELETE" };
-		static readonly string[] buttonNames_chipShare = { "SHARE", "DATASHEET", "NEW VERSION" };
-		static readonly string[] buttonNames_chipShareVersion = { "SHARE", "DATASHEET", "NEW VERSION", "SWITCH ALL" };
-		static readonly string[] buttonNames_chipExtras = { "SHOPPING LIST", "VERILOG" };
+		static readonly string[] buttonNames_chipCheck = { "TRUTH TABLE", "OLDER SAVES", "SAVE ANSWERS" };
+		static readonly string[] buttonNames_chipMore = { "EXPORT", "NEW VERSION", "DELETE" };
+		static readonly string[] buttonNames_chipMoreVersion = { "EXPORT", "NEW VERSION", "SWITCH ALL", "DELETE" };
+		const int ChipButtonRows = 3;
 		static readonly string[] buttonNames_shared = { "BACK", "ADD", "SHOW FOLDER" };
 		static readonly string[] buttonNames_folder = { "NEW SUBFOLDER", "RENAME" };
 		static readonly string[] buttonNames_folderStar = { "STAR", "DELETE" };
@@ -120,6 +121,7 @@ namespace DLS.Graphics
 		static bool inputsNeedRefresh;
 		static bool focusPinNameInput;
 		static bool focusNotesInput;
+		static bool editingChipNotes; // (the chip's description is shown as text until EDIT is pressed)
 		static ChipDescription chipWithUnsavedChanges;
 
 		// Files in the Shared Chips folder (for ADD SHARED CHIP)
@@ -176,6 +178,7 @@ namespace DLS.Graphics
 			if (KeyboardShortcuts.CancelShortcutTriggered || (KeyboardShortcuts.LibraryShortcutTriggered && !wasOpenedThisFrame))
 			{
 				if (dragger.IsDragging) dragger.Cancel();
+				else if (ExportMenu.IsOpen) ExportMenu.Close();
 				else if (mode != Mode.Browse) mode = Mode.Browse;
 				else if (wasTyping) StopTyping();
 				else ExitLibrary();
@@ -547,33 +550,44 @@ namespace DLS.Graphics
 			{
 				SetDisplayedChip(chip);
 
-				// Buttons are placed at the bottom, and the pinout gets all the space that's left over
-				const float notesHeight = 6.6f;
-				float controlsHeight = ButtonHeight * 4 + DefaultButtonSpacing * 3 + (isBuiltin ? 0 : ButtonHeight + DefaultButtonSpacing);
+				// From the bottom: the buttons, the self-test line, the description; the pinout gets all the space that's left over
 				bool canLabel = CanLabel(chip);
-				float notesSectionHeight = canLabel ? notesHeight + ButtonHeight + SectionSpacing * 2 : 0;
-				Bounds2D pinoutBounds = new(content.Min + Vector2.up * (controlsHeight + SectionSpacing * 1.5f + notesSectionHeight), new Vector2(content.Right, topLeft.y));
+				float notesSectionHeight = canLabel ? NotesHeight + SectionSpacing : 0;
+				Bounds2D pinoutBounds = new(content.Min + Vector2.up * (ChipControlsHeight + SectionSpacing + notesSectionHeight), new Vector2(content.Right, topLeft.y));
 
 				DrawPinout(pinoutBounds);
-				if (canLabel) DrawNotes(pinoutBounds.BottomLeft + Vector2.down * SectionSpacing, new Vector2(content.Width, notesHeight));
+				if (canLabel) DrawNotes(pinoutBounds.BottomLeft + Vector2.down * SectionSpacing, new Vector2(content.Width, NotesHeight));
 			}
 			else
 			{
 				MenuHelper.DrawText("This chip could not be found.", topLeft, Anchor.TopLeft, dimTextCol);
 			}
 
-			Vector2 buttonsTopLeft = content.BottomLeft + Vector2.up * (ButtonHeight * 4 + DefaultButtonSpacing * 3);
+			// The buttons (or, after EXPORT, the kinds of file it can be written as, in the same place)
+			Bounds2D controls = new(content.Min, new Vector2(content.Right, content.Bottom + ChipControlsHeight));
+			if (ExportMenu.IsOpen && chip != null)
+			{
+				ExportMenu.Choice choice = ExportMenu.Draw(controls, isBuiltin);
+				if (choice != ExportMenu.Choice.None) Export(chipName, choice);
+				return;
+			}
+
+			Vector2 buttonsTopLeft = content.BottomLeft + Vector2.up * (ButtonHeight * ChipButtonRows + DefaultButtonSpacing * (ChipButtonRows - 1));
 			DrawChipButtons(chipName, isBuiltin, chip != null, buttonsTopLeft, content.Width);
 			if (!isBuiltin && chip != null) DrawSelfTestStrip(chip, buttonsTopLeft + Vector2.up * (ButtonHeight + DefaultButtonSpacing), content.Width);
 		}
+
+		// The rows of buttons and the self-test line above them
+		const float ChipControlsHeight = ButtonHeight * (ChipButtonRows + 1) + DefaultButtonSpacing * ChipButtonRows;
+		const float NotesHeight = 6.6f;
 
 		// ---- Self-test ----
 
 		// What the chip's saved answers say, and a button for saving new ones
 		static void DrawSelfTestStrip(ChipDescription chip, Vector2 topLeft, float width)
 		{
-			const float buttonWidth = 17;
-			UI.DrawPanel(topLeft, new Vector2(width - buttonWidth - DefaultButtonSpacing, ButtonHeight), sectionBackgroundCol, Anchor.TopLeft);
+			// (SAVE ANSWERS is with the other buttons since 1.15.0, so the line has the whole width)
+			UI.DrawPanel(topLeft, new Vector2(width, ButtonHeight), sectionBackgroundCol, Anchor.TopLeft);
 
 			SelfTest.State state = chip.SelfTest == null ? SelfTest.State.Unknown : SelfTest.Status(chip.Name);
 			(string text, Color col) = state switch
@@ -592,7 +606,7 @@ namespace DLS.Graphics
 			}
 
 			// Long text (such as what's different) goes on two smaller lines, and is cut short if even that isn't enough
-			float textWidth = width - buttonWidth - DefaultButtonSpacing - 1.5f - (textPos.x - topLeft.x);
+			float textWidth = width - 1.5f - (textPos.x - topLeft.x);
 			float fontSize = ActiveUITheme.FontSizeRegular;
 			if (TextWidth(text, fontSize) <= textWidth) UI.DrawText(text, ActiveUITheme.FontRegular, fontSize, textPos, Anchor.TextCentreLeft, col);
 			else
@@ -604,12 +618,6 @@ namespace DLS.Graphics
 				UI.DrawText(lines[1], ActiveUITheme.FontRegular, fontSize, textPos + Vector2.down * lineGap / 2, Anchor.TextCentreLeft, col);
 			}
 
-			ButtonTheme theme = ActiveUITheme.ButtonTheme;
-			if (UI.Button("SAVE ANSWERS", theme, topLeft + Vector2.right * width, new Vector2(buttonWidth, ButtonHeight), !IsLookOnly, false, false, Anchor.TopRight))
-			{
-				string message = SelfTest.SaveAnswers(project, chip.Name);
-				Toast.Show(message);
-			}
 		}
 
 		static float TextWidth(string text, float fontSize) => UI.CalculateTextSize(text, fontSize, ActiveUITheme.FontRegular).x;
@@ -707,23 +715,11 @@ namespace DLS.Graphics
 			UI.OverridePreviousBounds(rowBounds);
 		}
 
-		// Text describing what the chip does, and an input field for editing it (or the name and notes of the selected pin)
+		// What the chip does, shown once as wrapped text with EDIT next to it (EDIT turns it into a field to type in; Enter or a click elsewhere keeps it).
+		// With a pin picked: the pin's label on one line and what it does on the next.
 		static void DrawNotes(Vector2 topLeft, Vector2 size)
 		{
-			UI.DrawPanel(topLeft, size, sectionBackgroundCol, Anchor.TopLeft);
-			Vector2 textTopLeft = topLeft + new Vector2(1, -0.8f);
-			if (displayedNotes == null) MenuHelper.DrawText("No description yet", textTopLeft, Anchor.TopLeft, dimTextCol);
-			else MenuHelper.DrawText(displayedNotes, textTopLeft, Anchor.TopLeft, Color.white);
-
-			// Label
 			bool isPinSelected = selectedPinIndex != -1;
-			float labelWidth = isPinSelected ? 8 : 13;
-			Vector2 inputTopLeft = topLeft + Vector2.down * (size.y + SectionSpacing);
-			string label = isPinSelected ? "PIN " + diagram.PinNumbers[selectedPinIndex] : "DESCRIPTION";
-			MenuHelper.DrawLeftAlignTextWithBackground(label, inputTopLeft, new Vector2(labelWidth, ButtonHeight), Anchor.TopLeft, isPinSelected ? pinNumberCol : titleTextCol, titleBackgroundCol, true);
-			inputTopLeft.x += labelWidth;
-
-			// Input fields
 			InputFieldState nameInput = UI.GetInputFieldState(ID_PinNameInput);
 			InputFieldState notesInput = UI.GetInputFieldState(ID_NotesInput);
 			if (inputsNeedRefresh)
@@ -738,15 +734,21 @@ namespace DLS.Graphics
 			inputTheme.fontSize = ActiveUITheme.FontSizeRegular;
 			inputTheme.defaultTextCol = ColHelper.MakeCol(0.35f);
 
+			UI.DrawPanel(topLeft, size, sectionBackgroundCol, Anchor.TopLeft);
+			const float editWidth = 8;
+			const float labelWidth = 8;
+
 			if (isPinSelected)
 			{
-				const float nameInputWidth = 19;
-				UI.InputField(ID_PinNameInput, inputTheme, inputTopLeft, new Vector2(nameInputWidth, ButtonHeight), "Label", Anchor.TopLeft, 1, PinEditMenu.ValidatePinNameInput, allowStyles: true);
-				inputTopLeft.x += nameInputWidth + DefaultButtonSpacing;
-
+				// Label: PIN n | name | bar, small, raised
+				float rowsHeight = ButtonHeight * 2 + DefaultButtonSpacing;
+				Vector2 rowTopLeft = topLeft + new Vector2(0, -(size.y - rowsHeight) / 2);
+				MenuHelper.DrawLeftAlignTextWithBackground("PIN " + diagram.PinNumbers[selectedPinIndex], rowTopLeft, new Vector2(labelWidth, ButtonHeight), Anchor.TopLeft, pinNumberCol, titleBackgroundCol, true);
 				const float styleButtonsWidth = 10;
-				MenuHelper.DrawTextStyleButtons(nameInput, inputTopLeft, new Vector2(styleButtonsWidth, ButtonHeight), false);
-				inputTopLeft.x += styleButtonsWidth + DefaultButtonSpacing;
+				Vector2 nameTopLeft = rowTopLeft + Vector2.right * labelWidth;
+				float nameWidth = size.x - labelWidth - styleButtonsWidth - DefaultButtonSpacing;
+				UI.InputField(ID_PinNameInput, inputTheme, nameTopLeft, new Vector2(nameWidth, ButtonHeight), "Label", Anchor.TopLeft, 1, PinEditMenu.ValidatePinNameInput, allowStyles: true);
+				MenuHelper.DrawTextStyleButtons(nameInput, nameTopLeft + Vector2.right * (nameWidth + DefaultButtonSpacing), new Vector2(styleButtonsWidth, ButtonHeight), false);
 
 				if (focusPinNameInput)
 				{
@@ -755,25 +757,59 @@ namespace DLS.Graphics
 				}
 
 				if (nameInput.text != GetSelectedPin().Name) SetSelectedPinName(nameInput.text);
+
+				// What it does
+				Vector2 notesTopLeft = rowTopLeft + Vector2.down * (ButtonHeight + DefaultButtonSpacing);
+				MenuHelper.DrawLeftAlignTextWithBackground("DOES", notesTopLeft, new Vector2(labelWidth, ButtonHeight), Anchor.TopLeft, titleTextCol, titleBackgroundCol, true);
+				UI.InputField(ID_NotesInput, inputTheme, notesTopLeft + Vector2.right * labelWidth, new Vector2(size.x - labelWidth, ButtonHeight), "What does this pin do?", Anchor.TopLeft, 1, validatePinNotesInput);
+			}
+			else if (editingChipNotes)
+			{
+				UI.InputField(ID_NotesInput, inputTheme, topLeft, new Vector2(size.x, ButtonHeight), "What does this chip do?", Anchor.TopLeft, 1, validateChipNotesInput);
+				string hint = $"Enter keeps it ({notesInput.text.Length} of {MaxChipNotesLength} letters)";
+				UI.DrawText(hint, ActiveUITheme.FontRegular, ActiveUITheme.FontSizeRegular * 0.8f, topLeft + new Vector2(1, -ButtonHeight - 1.2f), Anchor.TextCentreLeft, dimTextCol);
+			}
+			else
+			{
+				// The description, wrapped to fit (and smaller if it's long)
+				Vector2 textTopLeft = topLeft + new Vector2(1, -0.6f);
+				float textWidth = size.x - editWidth - 2.5f;
+				string text = displayedNotes ?? "No description yet";
+				float fontSize = ActiveUITheme.FontSizeRegular;
+				List<string> lines = PreferencesMenu.WrapText(text, textWidth, fontSize, ActiveUITheme.FontRegular);
+				while (lines.Count * fontSize * 1.25f > size.y - 1.2f && fontSize > ActiveUITheme.FontSizeRegular * 0.6f)
+				{
+					fontSize *= 0.92f;
+					lines = PreferencesMenu.WrapText(text, textWidth, fontSize, ActiveUITheme.FontRegular);
+				}
+
+				for (int i = 0; i < lines.Count; i++)
+				{
+					UI.DrawText(lines[i], ActiveUITheme.FontRegular, fontSize, textTopLeft + Vector2.down * (fontSize * 1.25f * (i + 0.5f)), Anchor.TextCentreLeft, displayedNotes == null ? dimTextCol : Color.white);
+				}
+
+				if (UI.Button("EDIT", ActiveUITheme.ButtonTheme, topLeft + new Vector2(size.x - 0.5f, -0.5f), new Vector2(editWidth, ButtonHeight), true, false, false, Anchor.TopRight))
+				{
+					editingChipNotes = true;
+					notesInput.SetText(GetSelectedNotes(), true); // (starts typing at the end of it)
+				}
 			}
 
-			string placeholder = isPinSelected ? "Notes (optional)" : "What does this chip do?";
-			UI.InputField(ID_NotesInput, inputTheme, inputTopLeft, new Vector2(topLeft.x + size.x - inputTopLeft.x, ButtonHeight), placeholder, Anchor.TopLeft, 1, isPinSelected ? validatePinNotesInput : validateChipNotesInput);
-
-			if (focusNotesInput) notesInput.SetFocus(true);
-			focusPinNameInput = false;
+			if (focusNotesInput && (isPinSelected || editingChipNotes)) notesInput.SetFocus(true);
+			else if (editingChipNotes && !notesInput.focused) editingChipNotes = false; // (a click elsewhere)
 			focusNotesInput = false;
+			focusPinNameInput = false;
 
-			if (notesInput.text != GetSelectedNotes()) SetSelectedNotes(notesInput.text);
+			if ((isPinSelected || editingChipNotes) && notesInput.text != GetSelectedNotes()) SetSelectedNotes(notesInput.text);
 
-			// Move on to the next pin when enter/tab is pressed, so that all pins can be labelled without using the mouse
+			// Enter or tab goes on to the next pin, so that all pins can be labelled without using the mouse (the chip's description just stops typing)
 			if (IsTyping && (KeyboardShortcuts.ConfirmShortcutTriggered || InputHelper.IsKeyDownThisFrame(KeyCode.Tab)))
 			{
 				bool isEditingNotes = notesInput.focused;
 				int nextTableIndex = Array.FindIndex(pinTable, p => p.PinIndex == selectedPinIndex) + 1;
 				StopTyping();
 				if (tab == Tab.Check && isPinSelected) ShowNextIssue();
-				else if (nextTableIndex < pinTable.Length) SelectPin(pinTable[nextTableIndex].PinIndex, isEditingNotes);
+				else if (isPinSelected && nextTableIndex < pinTable.Length) SelectPin(pinTable[nextTableIndex].PinIndex, isEditingNotes);
 			}
 		}
 
@@ -781,6 +817,7 @@ namespace DLS.Graphics
 		{
 			UI.GetInputFieldState(ID_PinNameInput).SetFocus(false);
 			UI.GetInputFieldState(ID_NotesInput).SetFocus(false);
+			editingChipNotes = false;
 		}
 
 		static void DrawFolderPage(Bounds2D content)
@@ -943,22 +980,21 @@ namespace DLS.Graphics
 			interactableStates[2] = true;
 			int buttonIndex = DrawButtons(buttonNames_chip, topLeft, width, Anchor.TopLeft, true);
 
-			interactableStates[0] = chipExists && !isBuiltin && OlderSaves.Any(chipName, project.description.ProjectName) && !IsLookOnly && !project.IsOnPage;
-			interactableStates[1] = chipExists && !isBuiltin;
-			interactableStates[2] = chipExists && !isBuiltin && !IsLookOnly && !project.IsOnPage;
-			int fileButtonIndex = DrawButtons(buttonNames_chipFile, topLeft + Vector2.down * (ButtonHeight + DefaultButtonSpacing), width, Anchor.TopLeft, true);
+			// Checking it
+			interactableStates[0] = chipExists && !isBuiltin;
+			interactableStates[1] = chipExists && !isBuiltin && OlderSaves.Any(chipName, project.description.ProjectName) && !IsLookOnly && !project.IsOnPage;
+			interactableStates[2] = chipExists && !isBuiltin && !IsLookOnly;
+			int checkButtonIndex = DrawButtons(buttonNames_chipCheck, topLeft + Vector2.down * (ButtonHeight + DefaultButtonSpacing), width, Anchor.TopLeft, true);
 
+			// Everything else
 			bool isVersion = chipExists && ChipVersions.IsVersion(project.chipLibrary.GetChipDescription(chipName));
-			interactableStates[0] = chipExists && !isBuiltin;
-			interactableStates[1] = chipExists;
-			interactableStates[2] = chipExists && !isBuiltin && !IsLookOnly && !project.IsOnPage; // (a new version opens in a tab)
-			interactableStates[3] = !IsLookOnly;
-			int shareButtonIndex = DrawButtons(isVersion ? buttonNames_chipShareVersion : buttonNames_chipShare, topLeft + Vector2.down * (ButtonHeight + DefaultButtonSpacing) * 2, width, Anchor.TopLeft, true);
-
-			// (these work on what a chip of your own is made of)
-			interactableStates[0] = chipExists && !isBuiltin;
-			interactableStates[1] = chipExists && !isBuiltin;
-			int extrasButtonIndex = DrawButtons(buttonNames_chipExtras, topLeft + Vector2.down * (ButtonHeight + DefaultButtonSpacing) * 3, width, Anchor.TopLeft, true);
+			string[] moreNames = isVersion ? buttonNames_chipMoreVersion : buttonNames_chipMore;
+			interactableStates[0] = chipExists;
+			interactableStates[1] = chipExists && !isBuiltin && !IsLookOnly && !project.IsOnPage; // (a new version opens in a tab)
+			interactableStates[2] = isVersion ? !IsLookOnly : chipExists && !isBuiltin && !IsLookOnly && !project.IsOnPage;
+			interactableStates[3] = chipExists && !isBuiltin && !IsLookOnly && !project.IsOnPage;
+			int moreButtonIndex = DrawButtons(moreNames, topLeft + Vector2.down * (ButtonHeight + DefaultButtonSpacing) * 2, width, Anchor.TopLeft, true);
+			string more = moreButtonIndex == -1 ? null : moreNames[moreButtonIndex];
 
 			if (buttonIndex == 0) // use
 			{
@@ -974,50 +1010,33 @@ namespace DLS.Graphics
 			{
 				SetStarred(chipName, !isStarred, false);
 			}
-			else if (fileButtonIndex == 0) // older saves
-			{
-				ExitLibrary();
-				OlderSavesMenu.Open(chipName);
-			}
-			else if (fileButtonIndex == 1) // truth table
+			else if (checkButtonIndex == 0) // truth table
 			{
 				ExitLibrary();
 				TruthTableMenu.Open(project.chipLibrary.GetChipDescription(chipName), false, true);
 			}
-			else if (fileButtonIndex == 2) // delete
+			else if (checkButtonIndex == 1) // older saves
+			{
+				ExitLibrary();
+				OlderSavesMenu.Open(chipName);
+			}
+			else if (checkButtonIndex == 2) // save answers
+			{
+				StopTyping();
+				SaveModifiedChip();
+				Toast.Show(SelfTest.SaveAnswers(project, chipName));
+			}
+			else if (more == "EXPORT")
+			{
+				StopTyping();
+				ExportMenu.Open();
+			}
+			else if (more == "DELETE")
 			{
 				(string message, bool warn) = CreateDeleteChipMessage(chipName);
 				StartConfirmingDelete(message, warn ? warningColHigh : warningColMedium, Mode.ConfirmDelete);
 			}
-			else if (shareButtonIndex == 0) // share
-			{
-				ShareChip(chipName);
-			}
-			else if (shareButtonIndex == 1) // datasheet
-			{
-				StopTyping();
-				SaveModifiedChip();
-				string path = Datasheet.Write(project, chipName);
-				Toast.Show($"The datasheet of {chipName} is in the Datasheets folder");
-				FileReveal.OpenFile(path);
-			}
-			else if (extrasButtonIndex == 0) // shopping list
-			{
-				StopTyping();
-				SaveModifiedChip();
-				string path = ShoppingList.Write(project, chipName);
-				Toast.Show($"The shopping list of {chipName} is in the {ShoppingList.FolderName} folder");
-				FileReveal.OpenFile(path);
-			}
-			else if (extrasButtonIndex == 1) // Verilog
-			{
-				StopTyping();
-				SaveModifiedChip();
-				string path = VerilogExport.Write(project, chipName);
-				Toast.Show($"The Verilog of {chipName} is in the {VerilogExport.FolderName} folder");
-				FileReveal.ShowFile(path);
-			}
-			else if (shareButtonIndex == 2) // new version
+			else if (more == "NEW VERSION")
 			{
 				StopTyping();
 				SaveModifiedChip();
@@ -1026,11 +1045,56 @@ namespace DLS.Graphics
 				ExitLibrary();
 				Toast.Show($"Made {versionName}. Chips that use {ChipVersions.FirstVersionName(project.chipLibrary.GetChipDescription(versionName))} keep it until you press SWITCH ALL");
 			}
-			else if (shareButtonIndex == 3) // switch all
+			else if (more == "SWITCH ALL")
 			{
 				StopTyping();
 				SaveModifiedChip();
 				Toast.Show(ChipVersions.SwitchAll(project, chipName).Message);
+			}
+		}
+
+		// ---- Export ----
+
+		static void Export(string chipName, ExportMenu.Choice choice)
+		{
+			StopTyping();
+			SaveModifiedChip();
+			// (a folder that can't be written, such as one that's read-only or a file in the way, gets a note instead of nothing)
+			try
+			{
+				switch (choice)
+				{
+					case ExportMenu.Choice.Share:
+						ShareChip(chipName);
+						break;
+					case ExportMenu.Choice.Datasheet:
+					{
+						string path = Datasheet.Write(project, chipName);
+						Toast.Show($"The datasheet of {chipName} is in the Datasheets folder");
+						FileReveal.OpenFile(path);
+						break;
+					}
+					case ExportMenu.Choice.ShoppingList:
+					{
+						string path = ShoppingList.Write(project, chipName);
+						Toast.Show($"The shopping list of {chipName} is in the {ShoppingList.FolderName} folder");
+						FileReveal.OpenFile(path);
+						break;
+					}
+					case ExportMenu.Choice.Verilog:
+					{
+						string path = VerilogExport.Write(project, chipName);
+						Toast.Show($"The Verilog of {chipName} is in the {VerilogExport.FolderName} folder");
+						FileReveal.ShowFile(path);
+						break;
+					}
+				}
+			}
+			catch (Exception e) when (e is System.IO.IOException || e is UnauthorizedAccessException || e is System.Security.SecurityException)
+			{
+				string what = choice switch { ExportMenu.Choice.Share => "The shared chip", ExportMenu.Choice.Datasheet => "The datasheet", ExportMenu.Choice.ShoppingList => "The shopping list", _ => "The Verilog" };
+				Debug.Log($"{what} of {chipName} couldn't be written: {e}");
+				Toast.Show($"{what} of {chipName} couldn't be written: {e.Message}");
 			}
 		}
 
@@ -1137,6 +1201,7 @@ namespace DLS.Graphics
 			StopTyping();
 			SaveModifiedChip();
 			displayedChip = chip;
+			ExportMenu.Close();
 			diagram = new PinoutDiagram(chip);
 			pinTable = new PinTableEntry[diagram.Pins.Length];
 			for (int i = 0; i < pinTable.Length; i++)
@@ -1191,10 +1256,21 @@ namespace DLS.Graphics
 			SetNotes(displayedChip, notes);
 
 			// Chips that are open for editing keep track of their last saved version, and this may be a different instance to the one in the library
-			foreach (DevChipInstance openChip in project.Tabs.SelectMany(t => t.Chips))
+			foreach (DevChipInstance openChip in project.AllTabs.SelectMany(t => t.Chips))
 			{
 				ChipDescription saved = openChip.LastSavedDescription;
 				if (saved != null && saved != displayedChip && saved.NameMatch(displayedChip.Name)) SetNotes(saved, notes);
+
+				// The pins of an open copy show the new description too (it's the newest change, so it's what saving that copy keeps)
+				if (selectedPinIndex != -1 && saved != null && saved.NameMatch(displayedChip.Name))
+				{
+					int pinID = PinLayoutHelper.GetPin(displayedChip, selectedPinIndex).ID;
+					foreach (DevPinInstance devPin in openChip.GetInputPins().Concat(openChip.GetOutputPins()).Where(p => p.ID == pinID))
+					{
+						devPin.Notes = notes;
+						devPin.NotesEdited = false;
+					}
+				}
 			}
 
 			chipWithUnsavedChanges = displayedChip;
@@ -1222,9 +1298,8 @@ namespace DLS.Graphics
 
 		static void UpdateDisplayedNotes()
 		{
-			const int maxCharsPerLine = 57;
 			const int maxCharsPerLine_Pin = 28;
-			displayedNotes = Format(displayedChip.Notes, maxCharsPerLine);
+			displayedNotes = string.IsNullOrWhiteSpace(displayedChip.Notes) ? null : displayedChip.Notes.Trim(); // (wrapped when it's drawn)
 
 			for (int i = 0; i < pinTable.Length; i++)
 			{
@@ -1463,6 +1538,7 @@ namespace DLS.Graphics
 		{
 			wasOpenedThisFrame = true;
 			mode = Mode.Browse;
+			ExportMenu.Close();
 			issuesNeedRefresh = true;
 			dragger.Cancel();
 			displayedChip = null; // may have been modified since last time the menu was open, so needs to be refreshed

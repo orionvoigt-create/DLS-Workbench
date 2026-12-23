@@ -1,6 +1,6 @@
 {
   "DLSVersion": "2.1.6",
-  "ModVersion": "1.6.0",
+  "ModVersion": "1.14.0",
   "Name": "1-to-7 Counter",
   "NameLocation": 0,
   "PinLabels": 1,
@@ -27,7 +27,8 @@
       "Colour":0,
       "ValueDisplayMode":0,
       "Side":1,
-      "SideSlot":-4
+      "SideSlot":-4,
+      "Notes":"Enable: counts only while on"
     },
     {
       "Name":"CLK",
@@ -40,7 +41,8 @@
       "Colour":0,
       "ValueDisplayMode":0,
       "Side":1,
-      "SideSlot":2
+      "SideSlot":2,
+      "Notes":"Clock: the chip acts on each pulse"
     },
     {
       "Name":"V",
@@ -53,7 +55,8 @@
       "Colour":0,
       "ValueDisplayMode":0,
       "Side":1,
-      "SideSlot":-2
+      "SideSlot":-2,
+      "Notes":"Power: keep this on"
     },
     {
       "Name":"GND",
@@ -66,7 +69,8 @@
       "Colour":0,
       "ValueDisplayMode":0,
       "Side":1,
-      "SideSlot":0
+      "SideSlot":0,
+      "Notes":"Ground: keep this off"
     }
   ],
   "OutputPins":[
@@ -81,7 +85,8 @@
       "Colour":0,
       "ValueDisplayMode":0,
       "Side":2,
-      "SideSlot":2
+      "SideSlot":2,
+      "Notes":"Bit 0 of the count, 1 to 7 (the lowest)"
     },
     {
       "Name":"Q",
@@ -94,7 +99,8 @@
       "Colour":0,
       "ValueDisplayMode":0,
       "Side":2,
-      "SideSlot":0
+      "SideSlot":0,
+      "Notes":"Bit 1 of the count, 1 to 7"
     },
     {
       "Name":"Q",
@@ -107,7 +113,8 @@
       "Colour":0,
       "ValueDisplayMode":0,
       "Side":2,
-      "SideSlot":-2
+      "SideSlot":-2,
+      "Notes":"Bit 2 of the count, 1 to 7"
     },
     {
       "Name":"Q",
@@ -120,7 +127,8 @@
       "Colour":0,
       "ValueDisplayMode":0,
       "Side":2,
-      "SideSlot":-4
+      "SideSlot":-4,
+      "Notes":"Bit 3 of the count, 1 to 7 (the highest)"
     }
   ],
   "SubChips":[

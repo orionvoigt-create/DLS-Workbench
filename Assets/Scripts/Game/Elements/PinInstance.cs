@@ -51,7 +51,7 @@ namespace DLS.Game
 		public PinDescription Description => parent is SubChipInstance subChip ? PinLayoutHelper.GetPin(subChip.Description, Array.IndexOf(subChip.AllPins, this)) : default;
 
 		// What the player has written about this pin in the library (null if nothing)
-		public string Notes => Description.Notes;
+		public string Notes => parent is DevPinInstance devPin ? devPin.Notes : Description.Notes;
 
 		public string PrintedName => ShortName ?? Name;
 

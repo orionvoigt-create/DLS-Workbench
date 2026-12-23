@@ -205,6 +205,13 @@ namespace DLS.Game
 			return (PinState.GetTristateFlags(state) & mask) != 0 ? "?" : (PinState.GetBitStates(state) & mask).ToString("X");
 		}
 
+		// For datasheets: runs the chip through the rows of inputs one after another (what it remembers carries over), and gives the outputs once each row has settled
+		public static ulong[][] Run(ChipDescription chip, ChipLibrary library, IList<ulong[]> rows)
+		{
+			Tester tester = new(chip, library);
+			return rows.Select(tester.Settle).ToArray();
+		}
+
 		// ---- Checking ----
 
 		public static Result Check(ChipDescription chip, ChipLibrary library)

@@ -347,6 +347,7 @@ namespace DLS.Graphics
 			List<MenuEntry> entries = new()
 			{
 				new MenuEntry("Label & number", OpenPinEditMenu, CanEditCurrentChip),
+				new MenuEntry("Description", () => OpenPinEditMenu(true), CanEditCurrentChip),
 				new MenuEntry("Direction & bits", () => PartBitsMenu.Open(devPin), CanEditCurrentChip),
 				recordEntry,
 				stopWhenEntry,
@@ -739,9 +740,11 @@ namespace DLS.Graphics
 
 		static bool CanEditWire() => CanEditCurrentChip();
 
-		static void OpenPinEditMenu()
+		static void OpenPinEditMenu() => OpenPinEditMenu(false);
+
+		static void OpenPinEditMenu(bool atDescription)
 		{
-			PinEditMenu.SetTargetPin((DevPinInstance)((PinInstance)interactionContext).parent);
+			PinEditMenu.SetTargetPin((DevPinInstance)((PinInstance)interactionContext).parent, atDescription);
 			UIDrawer.SetActiveMenu(UIDrawer.MenuType.PinRename);
 		}
 

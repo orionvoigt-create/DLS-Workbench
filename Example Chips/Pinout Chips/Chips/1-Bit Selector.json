@@ -27,7 +27,8 @@
       "Colour":0,
       "ValueDisplayMode":0,
       "Side":0,
-      "SideSlot":0
+      "SideSlot":0,
+      "Notes":"Goes to Y while SEL is off"
     },
     {
       "Name":"B",
@@ -40,7 +41,8 @@
       "Colour":0,
       "ValueDisplayMode":0,
       "Side":0,
-      "SideSlot":0
+      "SideSlot":0,
+      "Notes":"Goes to Y while SEL is on"
     },
     {
       "Name":"SEL",
@@ -53,7 +55,8 @@
       "Colour":0,
       "ValueDisplayMode":0,
       "Side":0,
-      "SideSlot":0
+      "SideSlot":0,
+      "Notes":"Off picks A, on picks B"
     }
   ],
   "OutputPins":[
@@ -68,7 +71,8 @@
       "Colour":0,
       "ValueDisplayMode":0,
       "Side":0,
-      "SideSlot":0
+      "SideSlot":0,
+      "Notes":"A or B, picked by SEL"
     }
   ],
   "SubChips":[

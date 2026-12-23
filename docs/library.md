@@ -34,6 +34,21 @@ Everything with a **star** is on the bar that's shown. If that gets too long, ma
 
 Under **STARRED**, you can drag things to change their order.
 
+## A chip's page
+
+![The page of the 4-Bit Counter in the library: its pinout, pins with descriptions, its description with EDIT, and three rows of buttons](images/library-chip-page.png)
+
+Pick a chip in the library to see its page:
+
+- **The pinout**, as big as fits, and next to it **the pins**: number, name, in or out, and what each one does. **Click a pin** (in the list or on the pinout) to rename it or describe it, in the two rows under the pinout: its name with the bar, subscript and superscript buttons, and **DOES**, its description. Enter goes on to the next pin.
+- **The description** of the chip, all of it. **EDIT** changes it; **Enter** keeps it. Its first sentence heads the chip's datasheet.
+- **The self-test line**: whether its saved answers still match.
+- **USE** places it, **OPEN IN TAB** opens it in a tab of its own, **STAR** puts it on the bar that's shown.
+- **TRUTH TABLE**, **OLDER SAVES** (with COMPARE and RESTORE) and **SAVE ANSWERS** check what it does. [More about testing](testing.md)
+- **EXPORT** lists what can be made from it: [SHARE](sharing.md#share), [DATASHEET](sharing.md#datasheet), [SHOPPING LIST](extras.md#shopping-list) and [VERILOG](extras.md#verilog), each with what it makes. **NEW VERSION** makes a copy to change ([versions](sharing.md#versions-of-a-chip)), and **DELETE** takes it out.
+
+Buttons that can't be used are greyed out: built-in parts have no TRUTH TABLE, SAVE ANSWERS or DELETE, and while you're only looking at a chip (VIEW), USE, SAVE ANSWERS, NEW VERSION and DELETE wait until you're back.
+
 ## Gates as logic symbols
 
 ![Gates drawn as logic symbols, inside an adder](images/symbols.png)

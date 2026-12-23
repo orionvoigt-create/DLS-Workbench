@@ -24,6 +24,9 @@ namespace DLS.Graphics
 		static readonly UIHandle ID_NameField = new("PinEditMenu_NameField");
 		static readonly UIHandle ID_NumberField = new("PinEditMenu_NumberField");
 		static readonly UIHandle ID_ValueDisplayMode = new("PinEditMenu_ValueDisplayMode");
+		static readonly UIHandle ID_DescriptionField = new("PinEditMenu_DescriptionField");
+		static readonly Func<string, bool> descriptionValidator = text => text.Length <= ChipLibraryMenu.MaxPinNotesLength;
+		static bool focusDescription;
 
 		static readonly string[] CancelConfirmButtonNames =
 		{
@@ -61,10 +64,11 @@ namespace DLS.Graphics
 		public static bool CustomizePopupIsOpen => customizeChip != null;
 		public static bool MouseIsOverMenu => UI.MouseInsideBounds(menuBounds);
 
-		public static void SetTargetPin(DevPinInstance devPin)
+		public static void SetTargetPin(DevPinInstance devPin, bool atDescription = false)
 		{
 			PinEditMenu.devPin = devPin;
 			customizeChip = null;
+			focusDescription = atDescription;
 		}
 
 		public static void OnMenuOpened()
@@ -72,6 +76,12 @@ namespace DLS.Graphics
 			ChipDescription desc = DescriptionCreator.CreatePinLayoutDescription(Project.ActiveProject.ViewedChip);
 			Init(desc, PinLayoutHelper.IndexOfPin(desc, devPin.ID));
 			UI.GetWheelSelectorState(ID_ValueDisplayMode).index = (int)devPin.pinValueDisplayMode;
+
+			InputFieldState descriptionField = UI.GetInputFieldState(ID_DescriptionField);
+			descriptionField.SetText(devPin.Notes ?? string.Empty, false);
+			descriptionField.SetFocus(focusDescription);
+			if (focusDescription) UI.GetInputFieldState(ID_NameField).SetFocus(false);
+			focusDescription = false;
 		}
 
 		public static void OpenCustomizePopup(SubChipInstance chip, PinInstance pin)
@@ -134,6 +144,15 @@ namespace DLS.Graphics
 				InputFieldState numberField = MenuHelper.LabeledInputField(numberFieldLabel, Color.white, NextPos(), rowSize, ID_NumberField, numberValidator, 6, true);
 				bool isValidNumber = int.TryParse(numberField.text, out int newNumber) && newNumber >= 1 && newNumber <= pinNumbers.Length;
 
+				// Draw the description (what the pin does): not while customizing, since that only arranges the pins
+				if (devPin != null)
+				{
+					MenuHelper.DrawLeftAlignTextWithBackground("Description (what it does)", NextPos(), new Vector2(rowSize.x, 1.5f), Anchor.TopLeft, Color.white, Color.clear);
+					InputFieldTheme descriptionTheme = theme.ChipNameInputField;
+					descriptionTheme.fontSize *= 0.6f;
+					UI.InputField(ID_DescriptionField, descriptionTheme, NextPos(), new Vector2(rowSize.x, DrawSettings.ButtonHeight), "Optional, up to " + ChipLibraryMenu.MaxPinNotesLength + " letters", Anchor.TopLeft, 1, descriptionValidator);
+				}
+
 				// Draw hint
 				UpdateSwapHint(isValidNumber ? newNumber : -1);
 				string hint = styleUnderMouse switch
@@ -173,18 +192,22 @@ namespace DLS.Graphics
 		{
 			InputFieldState nameField = UI.GetInputFieldState(ID_NameField);
 			InputFieldState numberField = UI.GetInputFieldState(ID_NumberField);
+			InputFieldState descriptionField = UI.GetInputFieldState(ID_DescriptionField);
+			bool hasDescription = devPin != null;
 
-			// Tab switches between the two fields
+			// Tab goes on to the next field: name, number, description
 			if (InputHelper.IsKeyDownThisFrame(KeyCode.Tab))
 			{
-				bool switchToNumber = !numberField.focused;
-				numberField.SetFocus(switchToNumber);
-				nameField.SetFocus(!switchToNumber);
-				if (!switchToNumber) nameField.SelectAll();
+				int now = numberField.focused ? 1 : hasDescription && descriptionField.focused ? 2 : 0;
+				int next = (now + 1) % (hasDescription ? 3 : 2);
+				nameField.SetFocus(next == 0);
+				numberField.SetFocus(next == 1);
+				descriptionField.SetFocus(next == 2);
+				if (next == 0) nameField.SelectAll();
 			}
 
 			// Always have one of the fields focused
-			if (!nameField.focused && !numberField.focused) nameField.SetFocus(true);
+			if (!nameField.focused && !numberField.focused && !(hasDescription && descriptionField.focused)) nameField.SetFocus(true);
 
 			// Select the current number when clicking on the field, so that typing a new one replaces it
 			selectNumberOnMouseRelease |= numberField.focused && !numberFieldWasFocused;
@@ -227,6 +250,13 @@ namespace DLS.Graphics
 			{
 				Project.ActiveProject.ViewedChip.ApplyPinNamesAndLayout(chipDesc);
 				if (devPin.BitCount != PinBitCount.Bit1) devPin.pinValueDisplayMode = (PinValueDisplayMode)UI.GetWheelSelectorState(ID_ValueDisplayMode).index;
+
+				string description = UI.GetInputFieldState(ID_DescriptionField).text.Trim();
+				if (description != (devPin.Notes ?? string.Empty))
+				{
+					devPin.Notes = description.Length == 0 ? null : description;
+					devPin.NotesEdited = true;
+				}
 			}
 
 			Close();

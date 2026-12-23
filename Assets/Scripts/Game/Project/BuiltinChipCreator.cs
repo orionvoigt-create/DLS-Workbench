@@ -83,8 +83,8 @@ namespace DLS.Game
 			Color col = new(0.73f, 0.26f, 0.26f);
 			Vector2 size = new(CalculateGridSnappedWidth(GridSize * 8), GridSize * 4);
 
-			PinDescription[] inputPins = { CreatePinDescription("A", 0), CreatePinDescription("B", 1) };
-			PinDescription[] outputPins = { CreatePinDescription("Y", 2) };
+			PinDescription[] inputPins = { Described(CreatePinDescription("A", 0), "Input A"), Described(CreatePinDescription("B", 1), "Input B") };
+			PinDescription[] outputPins = { Described(CreatePinDescription("Y", 2), "Off only while A and B are both on") };
 
 			ChipDescription desc = CreateBuiltinChipDescription(ChipType.Nand, size, col, inputPins, outputPins, pinLabels: PinLabelMode.OnChip, canEnlarge: false);
 			desc.Shape = ChipShape.Nand;
@@ -184,8 +184,8 @@ namespace DLS.Game
 			Color col = new(0.1f, 0.1f, 0.1f);
 			Vector2 size = new(CalculateGridSnappedWidth(1.5f), GridSize * 5);
 
-			PinDescription[] inputPins = { CreatePinDescription("IN", 0), CreatePinDescription("ENABLE", 1) };
-			PinDescription[] outputPins = { CreatePinDescription("OUT", 2) };
+			PinDescription[] inputPins = { Described(CreatePinDescription("IN", 0), "The value to pass through"), Described(CreatePinDescription("ENABLE", 1), "Enable: OUT gives IN while on, and lets go of the wire while off") };
+			PinDescription[] outputPins = { Described(CreatePinDescription("OUT", 2), "IN, while ENABLE is on (otherwise not driven, so other parts can use the wire)") };
 
 			return CreateBuiltinChipDescription(ChipType.TriStateBuffer, size, col, inputPins, outputPins, pinLabels: PinLabelMode.OnChip);
 		}
@@ -550,6 +550,12 @@ namespace DLS.Game
 				PinColour.Red,
 				PinValueDisplayMode.Off
 			);
+
+		static PinDescription Described(PinDescription pin, string notes)
+		{
+			pin.Notes = notes;
+			return pin;
+		}
 
 		static float CalculateGridSnappedWidth(float desiredWidth) =>
 			// Calculate width such that spacing between an input and output pin on chip will align with grid

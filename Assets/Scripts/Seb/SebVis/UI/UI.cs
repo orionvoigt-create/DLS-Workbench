@@ -864,6 +864,21 @@ namespace Seb.Vis.UI
 				_ => Anchor.Centre
 			};
 
+			// Names that don't fit with some room at both ends make the text of the whole row smaller, so that the row stays even
+			if (names.Length > 0)
+			{
+				float buttonWidth = HorizontalLayout(names.Length, 0, centre, size, spacing).size.x;
+				float textScale = 1;
+				foreach (string name in names)
+				{
+					if (string.IsNullOrEmpty(name)) continue;
+					float textWidth = Draw.CalculateTextBoundsSize(name.AsSpan(), theme.fontSize, theme.font).x;
+					if (textWidth > 0) textScale = Mathf.Min(textScale, (buttonWidth - theme.fontSize * 0.6f) / textWidth);
+				}
+
+				theme.fontSize *= Mathf.Max(0.5f, textScale);
+			}
+
 			for (int i = 0; i < names.Length; i++)
 			{
 				(Vector2 buttonSize, Vector2 buttonCentre) = HorizontalLayout(names.Length, i, centre, size, spacing);

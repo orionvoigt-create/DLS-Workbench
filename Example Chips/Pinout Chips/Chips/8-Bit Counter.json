@@ -1,6 +1,6 @@
 {
   "DLSVersion": "2.1.6",
-  "ModVersion": "1.6.0",
+  "ModVersion": "1.14.0",
   "Name": "8-Bit Counter",
   "NameLocation": 0,
   "PinLabels": 1,
@@ -27,7 +27,8 @@
       "Colour":0,
       "ValueDisplayMode":0,
       "Side":1,
-      "SideSlot":4
+      "SideSlot":4,
+      "Notes":"Load: takes in D on the clock while off"
     },
     {
       "Name":"D",
@@ -40,7 +41,8 @@
       "Colour":0,
       "ValueDisplayMode":0,
       "Side":1,
-      "SideSlot":2
+      "SideSlot":2,
+      "Notes":"Bit 0 of the value to load (the lowest)"
     },
     {
       "Name":"D",
@@ -53,7 +55,8 @@
       "Colour":0,
       "ValueDisplayMode":0,
       "Side":1,
-      "SideSlot":0
+      "SideSlot":0,
+      "Notes":"Bit 1 of the value to load"
     },
     {
       "Name":"D",
@@ -66,7 +69,8 @@
       "Colour":0,
       "ValueDisplayMode":0,
       "Side":1,
-      "SideSlot":-2
+      "SideSlot":-2,
+      "Notes":"Bit 2 of the value to load"
     },
     {
       "Name":"D",
@@ -79,7 +83,8 @@
       "Colour":0,
       "ValueDisplayMode":0,
       "Side":1,
-      "SideSlot":-4
+      "SideSlot":-4,
+      "Notes":"Bit 3 of the value to load"
     },
     {
       "Name":"D",
@@ -92,7 +97,8 @@
       "Colour":0,
       "ValueDisplayMode":0,
       "Side":1,
-      "SideSlot":-6
+      "SideSlot":-6,
+      "Notes":"Bit 4 of the value to load"
     },
     {
       "Name":"D",
@@ -105,7 +111,8 @@
       "Colour":0,
       "ValueDisplayMode":0,
       "Side":1,
-      "SideSlot":-8
+      "SideSlot":-8,
+      "Notes":"Bit 5 of the value to load"
     },
     {
       "Name":"D",
@@ -118,7 +125,8 @@
       "Colour":0,
       "ValueDisplayMode":0,
       "Side":1,
-      "SideSlot":-10
+      "SideSlot":-10,
+      "Notes":"Bit 6 of the value to load"
     },
     {
       "Name":"D",
@@ -131,7 +139,8 @@
       "Colour":0,
       "ValueDisplayMode":0,
       "Side":1,
-      "SideSlot":-12
+      "SideSlot":-12,
+      "Notes":"Bit 7 of the value to load (the highest)"
     },
     {
       "Name":"CLK",
@@ -144,7 +153,8 @@
       "Colour":0,
       "ValueDisplayMode":0,
       "Side":1,
-      "SideSlot":10
+      "SideSlot":10,
+      "Notes":"Clock: the chip acts on each pulse"
     },
     {
       "Name":"",
@@ -157,7 +167,8 @@
       "Colour":0,
       "ValueDisplayMode":0,
       "Side":1,
-      "SideSlot":6
+      "SideSlot":6,
+      "Notes":"Clear: sets the count to 0 while off"
     },
     {
       "Name":"EN",
@@ -186,7 +197,8 @@
       "Colour":0,
       "ValueDisplayMode":0,
       "Side":2,
-      "SideSlot":5
+      "SideSlot":5,
+      "Notes":"Bit 0 of the count (the lowest)"
     },
     {
       "Name":"Q",
@@ -199,7 +211,8 @@
       "Colour":0,
       "ValueDisplayMode":0,
       "Side":2,
-      "SideSlot":3
+      "SideSlot":3,
+      "Notes":"Bit 1 of the count"
     },
     {
       "Name":"Q",
@@ -212,7 +225,8 @@
       "Colour":0,
       "ValueDisplayMode":0,
       "Side":2,
-      "SideSlot":1
+      "SideSlot":1,
+      "Notes":"Bit 2 of the count"
     },
     {
       "Name":"Q",
@@ -225,7 +239,8 @@
       "Colour":0,
       "ValueDisplayMode":0,
       "Side":2,
-      "SideSlot":-1
+      "SideSlot":-1,
+      "Notes":"Bit 3 of the count"
     },
     {
       "Name":"Q",
@@ -238,7 +253,8 @@
       "Colour":0,
       "ValueDisplayMode":0,
       "Side":2,
-      "SideSlot":-3
+      "SideSlot":-3,
+      "Notes":"Bit 4 of the count"
     },
     {
       "Name":"Q",
@@ -251,7 +267,8 @@
       "Colour":0,
       "ValueDisplayMode":0,
       "Side":2,
-      "SideSlot":-5
+      "SideSlot":-5,
+      "Notes":"Bit 5 of the count"
     },
     {
       "Name":"Q",
@@ -264,7 +281,8 @@
       "Colour":0,
       "ValueDisplayMode":0,
       "Side":2,
-      "SideSlot":-7
+      "SideSlot":-7,
+      "Notes":"Bit 6 of the count"
     },
     {
       "Name":"Q",
@@ -277,7 +295,8 @@
       "Colour":0,
       "ValueDisplayMode":0,
       "Side":2,
-      "SideSlot":-9
+      "SideSlot":-9,
+      "Notes":"Bit 7 of the count (the highest)"
     },
     {
       "Name":"RCO",
@@ -290,7 +309,8 @@
       "Colour":0,
       "ValueDisplayMode":0,
       "Side":2,
-      "SideSlot":7
+      "SideSlot":7,
+      "Notes":"Ripple carry out: on at 255, to chain counters"
     }
   ],
   "SubChips":[

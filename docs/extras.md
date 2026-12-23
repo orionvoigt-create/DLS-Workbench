@@ -31,7 +31,7 @@ The new chip goes in the library folder **FROM TABLES** and opens, laid out from
 Before anything is saved, the made chip is run through all the rows and compared with your table. If they ever differ, nothing is saved and the note says so.
 
 ## Shopping list
-**SHOPPING LIST** (in the library, under one of your chips) writes a page and opens it in your browser. It's in the `Shopping Lists` folder of the project. It's for building the chip for real, with 74HC chips on 5 V:
+**SHOPPING LIST** (in the library: EXPORT, on one of your chips) writes a page and opens it in your browser. It's in the `Shopping Lists` folder of the project. It's for building the chip for real, with 74HC chips on 5 V:
 
 1. **What to buy**: each real chip, what it's for and how many, then switches, LEDs, resistors, a 0.1 µF capacitor for every chip, breadboards, jumper wires and a power supply.
 2. **Left out**: parts that have no simple real version (the DIAL, NUMBER PAD, DICE, TEXT SCREEN and the dot and colour displays), and why.
@@ -65,7 +65,7 @@ To find the real chips, the game goes down into your chip until each part works 
 Like the gates, flip-flops and latches are found by what they do. Anything else (a register, a counter, an ALU) is listed as the gates and flip-flops it's made of, not as a 74HC574 or 74HC161, so the list can always be built, even if it isn't always the smallest. Splits, merges, buses and ALWAYS 0 or 1 need no part: they're wires, +5 V or ground. Gates wider than a real chip are made from smaller ones.
 
 ## Verilog
-**VERILOG** (in the library, next to SHOPPING LIST) writes the chip as Verilog, the language FPGA tools and chip simulators read. Explorer opens with the file selected. There are two files in the `Verilog` folder of the project:
+**VERILOG** (in the library: EXPORT, under SHOPPING LIST) writes the chip as Verilog, the language FPGA tools and chip simulators read. Explorer opens with the file selected. There are two files in the `Verilog` folder of the project:
 
 - `<chip>.v`: one module for each of your chips, the chips inside first, and the whole chip last.
 - `<chip>_tb.v`: a test bench that runs the chip for 1000 clock cycles at the game's clock speed with all its inputs off, and writes a wave file you can look at in a viewer like GTKWave.

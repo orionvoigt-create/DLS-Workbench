@@ -28,7 +28,8 @@
       "Colour":0,
       "ValueDisplayMode":0,
       "Side":0,
-      "SideSlot":0
+      "SideSlot":0,
+      "Notes":"One of the seven inputs"
     },
     {
       "Name":"B",
@@ -41,7 +42,8 @@
       "Colour":0,
       "ValueDisplayMode":0,
       "Side":0,
-      "SideSlot":0
+      "SideSlot":0,
+      "Notes":"One of the seven inputs"
     },
     {
       "Name":"C",
@@ -54,7 +56,8 @@
       "Colour":0,
       "ValueDisplayMode":0,
       "Side":0,
-      "SideSlot":0
+      "SideSlot":0,
+      "Notes":"One of the seven inputs"
     },
     {
       "Name":"D",
@@ -67,7 +70,8 @@
       "Colour":0,
       "ValueDisplayMode":0,
       "Side":0,
-      "SideSlot":0
+      "SideSlot":0,
+      "Notes":"One of the seven inputs"
     },
     {
       "Name":"E",
@@ -80,7 +84,8 @@
       "Colour":0,
       "ValueDisplayMode":0,
       "Side":0,
-      "SideSlot":0
+      "SideSlot":0,
+      "Notes":"One of the seven inputs"
     },
     {
       "Name":"F",
@@ -93,7 +98,8 @@
       "Colour":0,
       "ValueDisplayMode":0,
       "Side":0,
-      "SideSlot":0
+      "SideSlot":0,
+      "Notes":"One of the seven inputs"
     },
     {
       "Name":"G",
@@ -106,7 +112,8 @@
       "Colour":0,
       "ValueDisplayMode":0,
       "Side":0,
-      "SideSlot":0
+      "SideSlot":0,
+      "Notes":"One of the seven inputs"
     }
   ],
   "OutputPins":[
@@ -121,7 +128,8 @@
       "Colour":0,
       "ValueDisplayMode":0,
       "Side":0,
-      "SideSlot":0
+      "SideSlot":0,
+      "Notes":"On when an even number of inputs is on"
     }
   ],
   "SubChips":[

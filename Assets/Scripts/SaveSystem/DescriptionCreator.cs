@@ -86,6 +86,19 @@ namespace DLS.SaveSystem
 				CopyPinNotes(descOld.OutputPins, desc.OutputPins);
 			}
 
+			// Descriptions changed on the pins themselves (with the pin's menu) since the chip was loaded or saved
+			foreach (DevPinInstance devPin in chip.GetInputPins().Concat(chip.GetOutputPins()))
+			{
+				if (!devPin.NotesEdited) continue;
+				foreach (PinDescription[] pins in new[] { desc.InputPins, desc.OutputPins })
+				{
+					for (int i = 0; i < pins.Length; i++)
+					{
+						if (pins[i].ID == devPin.ID) pins[i].Notes = string.IsNullOrWhiteSpace(devPin.Notes) ? null : devPin.Notes.Trim();
+					}
+				}
+			}
+
 			desc.Size = Vector2.Max(PinLayoutHelper.CalculateMinChipSize(desc), hasSavedDesc ? descOld.Size : Vector2.zero);
 			return desc;
 		}

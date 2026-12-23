@@ -27,7 +27,8 @@
       "Colour":0,
       "ValueDisplayMode":0,
       "Side":1,
-      "SideSlot":-3
+      "SideSlot":-3,
+      "Notes":"Runs the clock while on"
     },
     {
       "Name":"STEP",
@@ -40,7 +41,8 @@
       "Colour":0,
       "ValueDisplayMode":0,
       "Side":1,
-      "SideSlot":-1
+      "SideSlot":-1,
+      "Notes":"One clock step each time it turns on"
     },
     {
       "Name":"",
@@ -53,7 +55,8 @@
       "Colour":0,
       "ValueDisplayMode":0,
       "Side":1,
-      "SideSlot":1
+      "SideSlot":1,
+      "Notes":"Reset: starts the program over while off"
     },
     {
       "Name":"INT",
@@ -67,7 +70,8 @@
       "ValueDisplayMode":0,
       "Side":1,
       "SideSlot":3,
-      "IsButton":true
+      "IsButton":true,
+      "Notes":"Interrupt: calls row F0 while interrupts are on"
     }
   ],
   "OutputPins":[],

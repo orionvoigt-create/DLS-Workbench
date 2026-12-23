@@ -37,6 +37,7 @@ namespace DLS.Graphics
 				new Line("Save it", "MENU (top left): SAVE CHIP. Then it's a part for other chips."),
 				Header("CHIPS WITH REAL PINOUTS"),
 				new Line("Name and number", "Right-click an input or output: LABEL & NUMBER."),
+				new Line("Describe a pin", "Right-click it: DESCRIPTION. It's in the chip's datasheet."),
 				new Line("Arrange the pins", "Save with CUSTOMIZE, and drag pins to any side of the chip."),
 				new Line("Read the datasheet", "Right-click a chip: PINOUT shows what each pin does."),
 				new Line("Pins you don't need", "Right-click a pin of a chip: NOT USED puts a cross on it."),
@@ -71,6 +72,7 @@ namespace DLS.Graphics
 				Header("THE PARTS PANEL"),
 				new Line("Click or drag a chip", "Places it. Point at one to see its pinout."),
 				new Line("LIBRARY", "At the top of the panel: open, rename, sort and share chips."),
+				new Line("A chip's page", "Click a pin to name or describe it. EDIT: the description."),
 				new Line("Search", "Type part of a name. Enter places the first one."),
 				new Line("Tabs", "One for each bar, and All for the whole library."),
 				new Line("Edge of the panel", "Drag it to make the panel wider. \u00ab hides it."),
@@ -207,15 +209,16 @@ namespace DLS.Graphics
 				new Line("TEXT SCREEN", "20 lines of 40 letters. CHAR is written when CLK goes on."),
 				new Line("8-Bit MPU 2", "4 registers, a stack, interrupts. Try MPU Board 2.")),
 			new("SHARING",
-				Header("SHARE A CHIP (IN THE LIBRARY)"),
+				Header("SHARE A CHIP (LIBRARY: EXPORT)"),
 				new Line("SHARE", "One .dlschip file with the chip and every chip inside it."),
 				new Line("", "It's in the Shared Chips folder, ready to send to someone."),
 				new Line("Adding one", "Drop the file on the game, or use ADD SHARED CHIP."),
 				new Line("", "Your own chips are never changed: if one has the same name,"),
 				new Line("", "the new one is added as NAME (shared). Folder: SHARED."),
-				Header("DATASHEET"),
-				new Line("DATASHEET", "A page to print: pinout, pins, truth table, parts inside."),
-				new Line("", "It opens in your browser, from the Datasheets folder."),
+				Header("DATASHEET (LIBRARY: EXPORT)"),
+				new Line("DATASHEET", "A page like a real chip's: pinout, pins, what it does"),
+				new Line("", "(a truth table or a timing diagram), what's inside, where"),
+				new Line("", "it's used. It opens in your browser, ready to print."),
 				Header("VERSIONS"),
 				new Line("NEW VERSION", "Makes X v2: change it without changing the chips that use X."),
 				new Line("SWITCH ALL", "Puts it in the place of older versions, in every chip."),
@@ -235,7 +238,7 @@ namespace DLS.Graphics
 				new Line("The table", "Name the pins, then click outputs: 0, 1 or X (don't care)."),
 				new Line("BUILD", "Builds it from your own NOT, AND and OR chips."),
 				new Line("", "It goes in FROM TABLES, with the table saved as its answers."),
-				Header("REAL CHIPS AND FPGAS (IN THE LIBRARY)"),
+				Header("REAL CHIPS AND FPGAS (LIBRARY: EXPORT)"),
 				new Line("SHOPPING LIST", "74HC chips to buy, where they go on breadboards, every wire."),
 				new Line("", "A page for your browser, in the Shopping Lists folder."),
 				new Line("VERILOG", "The chip as Verilog for FPGA tools, and a test bench for it."),
@@ -243,7 +246,7 @@ namespace DLS.Graphics
 				Header("HOW A CHIP LOOKS"),
 				new Line("SAVE: CUSTOMIZE", "Size, colour, where the pins go, and where the name goes."),
 				new Line("Shape", "Draws the chip as an AND, OR, XOR or NOT symbol."),
-				new Line("Description", "Write what a chip does, and it's shown next to its pinout.")),
+				new Line("Description", "Library: EDIT. Its first sentence heads the datasheet.")),
 			new("ABOUT",
 				Header("DIGITAL LOGIC SIM"),
 				new Line("Made by", "Sebastian Lague"),
@@ -294,11 +297,15 @@ namespace DLS.Graphics
 				// ---- Page buttons ----
 				Vector2 topLeft = UI.Centre + new Vector2(-totalWidth / 2, contentHeight / 2 + ButtonHeight);
 				float tabWidth = (totalWidth - DefaultButtonSpacing * (pages.Length - 1)) / pages.Length;
+				// Every tab's name fits: if the longest doesn't at the usual size, all of them get the same smaller size
+				float tabFontScale = 1;
+				foreach (Page page in pages) tabFontScale = Mathf.Min(tabFontScale, (tabWidth - 1) / Mathf.Max(0.01f, UI.CalculateTextSize(page.Name, theme.ButtonTheme.fontSize, theme.ButtonTheme.font).x));
 
 				for (int i = 0; i < pages.Length; i++)
 				{
 					Vector2 tabPos = topLeft + Vector2.right * (i * (tabWidth + DefaultButtonSpacing));
 					ButtonTheme tabTheme = i == activePageIndex ? theme.MenuButtonTheme : theme.ButtonTheme;
+					tabTheme.fontSize *= tabFontScale;
 					if (UI.Button(pages[i].Name, tabTheme, tabPos, new Vector2(tabWidth, ButtonHeight), true, false, false, Anchor.TopLeft)) activePageIndex = i;
 				}
 
