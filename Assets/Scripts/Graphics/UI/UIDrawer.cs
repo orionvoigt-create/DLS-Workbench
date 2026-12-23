@@ -61,6 +61,8 @@ namespace DLS.Graphics
 					DrawProjectMenus(Project.ActiveProject);
 					DrawTouchHoldRing();
 				}
+
+				Hints.Draw(); // (last: on top of everything)
 			}
 
 			InteractionState.MouseIsOverUI = UI.IsMouseOverUIThisFrame;

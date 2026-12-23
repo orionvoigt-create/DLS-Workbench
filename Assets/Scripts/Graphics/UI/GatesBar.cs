@@ -69,6 +69,7 @@ namespace DLS.Graphics
 				string reason = chip == null ? $"Make a chip that works like {gate}, and it shows here" : PartsPanel.GetDisabledReason(project, chip);
 
 				bool pressed = UI.Button(gate, buttonTheme, new Vector2(x, bottom + Pad), size, reason == null, false, false, Anchor.BottomLeft, ignoreInputs: ignoreInputs);
+				Hints.NotThisOne(); // (it has a hint of its own)
 				ButtonBounds[i] = UI.PrevBounds;
 				x = UI.PrevBounds.Right + Pad;
 

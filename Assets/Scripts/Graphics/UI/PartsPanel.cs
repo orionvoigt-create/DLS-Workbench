@@ -191,6 +191,7 @@ namespace DLS.Graphics
 			label = FitText(label, buttonTheme.fontSize, buttonTheme.font, width - indent - 1.6f, true);
 
 			bool pressed = UI.Button(label, buttonTheme, topLeft + Vector2.right * indent, new Vector2(width - indent, RowHeight), enabled, false, false, Anchor.TopLeft, true, 1, ignoreInputs || isScrolling);
+			Hints.NotThisOne(); // (a chip shows its pinout, a folder its full name)
 			if (isLayoutOnly) return;
 
 			bool mouseOver = UI.MouseInsideBounds(UI.PrevBounds) && Seb.Vis.Draw.IsPointInsideActiveMask(InputHelper.MousePos) && !ignoreInputs && !isScrolling;

@@ -229,7 +229,15 @@ namespace Seb.Vis.UI
 				using (CreateMaskScopeMinMax(scrollArea.Min, scrollArea.Max))
 				{
 					// Run the draw content function without actually rendering to first calculate the bounds for scrolling
-					contentBounds = DrawContent(false, buttonTopLeft, drawContentFunc, scrollArea);
+					inScrollLayoutPass = true;
+					try
+					{
+						contentBounds = DrawContent(false, buttonTopLeft, drawContentFunc, scrollArea);
+					}
+					finally
+					{
+						inScrollLayoutPass = false;
+					}
 
 					float maxScrollOffsetY = Mathf.Max(0, contentBounds.Height - scrollArea.Height);
 					scrollState.scrollY = Mathf.Max(0, Mathf.Min(maxScrollOffsetY, scrollState.scrollY));
@@ -764,6 +772,10 @@ namespace Seb.Vis.UI
 
 		public static bool Button(string text, ButtonTheme theme, Vector2 pos, Vector2 size, bool enabled = true, bool fitToText = true, Anchor anchor = Anchor.Centre) => Button(text, theme, pos, size, enabled, fitToText, fitToText, anchor);
 
+		// The button under the mouse, each frame it's drawn there: its text, its bounds (in UI space) and whether it can be pressed. For hints.
+		public static event Action<string, Bounds2D, bool> ButtonHovered;
+		static bool inScrollLayoutPass; // (a scroll view's first pass only measures, before its contents are moved by the scroll bar)
+
 		public static bool Button(string text, ButtonTheme theme, Vector2 pos, Vector2 size, bool enabled, bool fitTextX, bool fitTextY, Anchor anchor = Anchor.Centre, bool leftAlignText = false, float textOffsetX = 0, bool ignoreInputs = false)
 		{
 			enabled &= !forceInteractionDisabled;
@@ -797,6 +809,8 @@ namespace Seb.Vis.UI
 				{
 					buttonPressedThisFrame = InputHelper.IsMouseDownThisFrame(MouseButton.Left);
 				}
+
+				if (mouseOver && !inScrollLayoutPass) ButtonHovered?.Invoke(text, Bounds2D.CreateFromCentreAndSize(centre, size), enabled);
 
 				// --- Draw ---
 				Color buttonCol = theme.buttonCols.GetCol(mouseOver, mouseIsDown, enabled);

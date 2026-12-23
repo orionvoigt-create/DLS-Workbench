@@ -127,6 +127,7 @@ A project is a set of chips that you build together, with its own library and pr
 @ screen | The editor | What's on the screen | layout overview parts interface board where
 - The top bar :: PAUSE, STEP, TICK, the speed, the CLOCK speed, REWIND and FAULTS.
 - Tabs :: Under it: MENU, a tab for each open chip, and + for a new one.
+- MENU :: New chip, save, find, preferences, help and quit.
 - Parts panel :: On the left: LIBRARY, a search, the bars and folders of parts.
 - The board :: The chip you're working on. Its inputs are on the left, outputs on the right.
 - Gates bar :: At the bottom: NAND to NOT, ready to place.
@@ -135,17 +136,18 @@ A project is a set of chips that you build together, with its own library and pr
 
 @ menu | The editor | MENU | hamburger menu new chip save find prefs help quit
 MENU is at the top left, at the left of the tabs. It stays there when the parts panel is hidden.
-- NEW CHIP :: An empty chip, in a new tab. {NewChip}
-- SAVE CHIP :: Saves the chip, or saves it under a name. {Save}
-- FIND CHIP :: Type part of a chip's name to place it. {FindChip}
-- PREFS :: The preferences. {Preferences}
-- HELP :: This help. {Help}
-- QUIT :: Back to the main menu. You're asked first about anything unsaved. {MainMenu}
+- NEW CHIP :: An empty chip, in a new tab. Key: {NewChip}.
+- SAVE CHIP :: Saves the chip, or saves it under a name. Key: {Save}.
+- FIND CHIP :: Type part of a chip's name to place it. Key: {FindChip}.
+- PREFS :: The preferences. Key: {Preferences}.
+- HELP :: This help. Key: {Help}.
+- QUIT :: Back to the main menu. You're asked first about anything unsaved. Key: {MainMenu}.
 - UPDATE TO :: Shown when there's a new version of DLS Workbench.
 > saving, preferences, game-versions
 
 @ tabs | The editor | Tabs and new chips | tab open in tab close plus several chips
 Every chip that you open with OPEN IN TAB (in the library, the parts panel, or a chip's right-click menu) gets a tab at the top. + at the end of the tabs starts an empty chip.
+- + :: A new, empty chip, in a tab of its own.
 - A dot :: The chip has changes that aren't saved.
 ! NextTab, PreviousTab :: The next tab, the one before.
 ! CloseTab :: Closes the tab. So does its cross, or the middle mouse button. You're asked first if anything isn't saved.
@@ -154,9 +156,9 @@ On a chip's own page (OPEN), there are no tabs: BACK goes back.
 > opening, saving
 
 @ top-bar | The editor | The top bar | pause run step tick speed steps per second clock rewind faults slider
-- PAUSE, RUN :: Stops or starts the simulation. {TogglePaused}
-- STEP :: Pauses, then goes one step: each gate reacts once. {Step}
-- TICK :: Runs until just before the clock goes on again. {ClockTick}
+- PAUSE, RUN :: Stops or starts the simulation. Key: {TogglePaused}.
+- STEP :: Pauses, then goes one step: each gate reacts once. Key: {Step}.
+- TICK :: Runs until just before the clock goes on again. Key: {ClockTick}.
 - steps/s :: How many steps a second. Drag the slider; all the way right is as fast as it can.
 - CLOCK :: How fast every CLOCK goes, in Hz. Click it to change it.
 - REWIND :: Remembers every step from now on, so that < can go back.
@@ -167,7 +169,7 @@ The bar can be hidden in Preferences: LOOK, Speed bar.
 
 @ parts-panel | The editor | The parts panel | library search panel sidebar folders bars tabs starred hide
 The panel on the left has every part you can place.
-- LIBRARY :: At the top: open the library. {Library}
+- LIBRARY :: At the top: open the library. Key: {Library}.
 - Search :: Type part of a name. Enter places the first one.
 - Bars :: One tab for each bar of starred chips, and All for everything. {NextBar} goes to the next.
 - Folders :: Open and close right there. Long names end in ... and show in full when you point at them.
@@ -277,19 +279,59 @@ Right-click an empty spot and choose NOTE or AREA.
 ! ResetCamera :: Shows the whole chip.
 > moving-around
 
-@ right-click | The editor | Right-click menus | right click context menu options
-Right-click anything to see what you can do with it. What's there depends on what it is:
-- A chip of yours :: VIEW, OPEN, OPEN IN TAB, PINOUT, TRUTH TABLE, EXPLAIN, LABEL, ROTATE, MIRROR, REPLACE CHIP, UNPACK, DELETE. FOLD PINS or UNFOLD PINS when it has pins that belong together.
-- A pin of a chip :: RECORD, STOP WHEN, PROBE, TRACE, TRACE BACK, NOT USED (or USED), and the colour of its wires.
-- An input or output :: LABEL BIT (on one bit of a wide pin), LABEL & NUMBER, DESCRIPTION, DIRECTION & BITS, the testing tools, FLIP, PUSH BUTTON, TALL or SMALL, DELETE, and its colour.
-- A wire :: RECORD, STOP WHEN, PROBE, TRACE, TRACE BACK, LABEL, EDIT, TIDY, DELETE.
-- Several parts :: COPY, ROTATE, MIRROR, TIDY WIRES, MAKE CHIP, DELETE.
-- Empty space :: NOTE, AREA, PASTE.
-- A note, an area :: EDIT, SELECT INSIDE (an area), DELETE.
-- A probe :: BINARY, HEX, DECIMAL, DELETE.
-- Parts with settings :: CLOCK: SPEED. RAM: SIZE. ROM: EDIT. PULSE: EDIT. KEY: REBIND. Splitters, mergers and BUS: BITS. LED and LED BAR: a colour.
-- The parts panel :: OPEN IN TAB, PINOUT, and UN-STAR on a bar.
-While you're only looking inside a chip, the entries that would change it aren't there, and a ROM has SHOW CONTENTS instead of EDIT.
+@ right-click | The editor | Right-click menus | right click context menu options entries
+Right-click anything to see what you can do with it. What's there depends on what it is. While you're only looking inside a chip, the entries that would change it aren't there.
+
+# A CHIP
+- VIEW :: Look inside it while it runs, as part of the board.
+- OPEN :: A page of its own, starting from what it's doing now: VIEW to try it, EDIT to change it.
+- OPEN IN TAB :: The saved chip, in a tab of its own.
+- PINOUT :: What each of its pins does.
+- TRUTH TABLE :: What comes out for every combination of inputs.
+- EXPLAIN :: What each output does, as a formula, and in words for well-known chips.
+- LABEL :: A name: on a chip, shown on it; on a wire, shared by everything joined to it.
+- ROTATE, MIRROR :: Turn it a quarter, or mirror it.
+- REPLACE CHIP :: Put another chip in its place. Wires stay on pins with the same names.
+- UNPACK :: Replace it with the parts inside it.
+- FOLD PINS :: Pins that belong together, like D0 to D7, become one wide pin. UNFOLD PINS separates them again.
+- DELETE :: Delete it.
+
+# A PIN OR A WIRE
+- RECORD :: Draw its signal over time, in the recorder at the bottom.
+- STOP WHEN :: Pause as soon as it becomes 1, 0 or a number you choose.
+- PROBE :: Clip on a small label that always shows its value.
+- TRACE :: Light up everything its signal reaches.
+- TRACE BACK :: Light up everything it comes from.
+- NOT USED :: Mark a pin of a chip as empty on purpose. USED takes the mark off.
+- EDIT :: A wire: move its corners. A ROM: fill in its rows. A PULSE: how long it stays on. A note or area: its text and colour.
+- TIDY :: A better path for the wire, with few corners and crossings.
+- Colours :: On a pin, the colour of its wires. On an LED or LED BAR, the colour it lights up in.
+
+# AN INPUT OR OUTPUT
+- LABEL & NUMBER :: Its name, and its pin number on the finished chip.
+- DESCRIPTION :: What the pin does, for its tooltip, the library and the datasheet.
+- DIRECTION & BITS :: Input, output or two-way, with 1 to 32 bits.
+- LABEL BIT :: A name for the one bit you right-clicked, on a wide pin.
+- FLIP :: Face the other way.
+- PUSH BUTTON :: A 1-bit input that's on only while you hold it. SWITCH makes it a switch again.
+- TALL, SMALL :: A light for each bit, one above the other, or one small box with the value.
+
+# EVERYTHING ELSE
+- COPY :: Copy what's selected.
+- TIDY WIRES :: Better paths for the wires of what's selected.
+- MAKE CHIP :: Turn what's selected into a chip of its own.
+- NOTE, AREA :: A note, or a coloured box with a title, where you right-clicked.
+- PASTE :: What you copied, where you right-clicked.
+- SELECT INSIDE :: Select everything in the area.
+- BINARY, HEX, DECIMAL :: How a probe shows its value.
+- SPEED :: A clock's own speed.
+- SIZE :: How many rows and bits a RAM has.
+- BITS :: How many bits a splitter, merger or BUS has.
+- REBIND :: Which key a KEY listens to.
+- PROGRAM :: The program window, for a chip with a ROM inside.
+- SHOW CONTENTS :: What's in a ROM, while you're only looking.
+- UN-STAR :: Take it off this bar of the parts panel.
+- RENAME, MOVE UP, MOVE DOWN, REMOVE :: For a row of the recorder (and REMOVE for a STOP WHEN).
 > wire-menu, pin-names, testing-tools
 
 @ pins | Parts | Inputs and outputs | pin input output in out direction bits io
@@ -442,9 +484,9 @@ All of these can be turned off in Preferences: WIRES.
 > prefs-wires, themes
 
 @ running | Testing | Running and stepping | run pause step tick speed simulation steps same result random
-- PAUSE, RUN :: In the top bar. {TogglePaused}
-- STEP :: One step: each gate reacts once. {Step}
-- TICK :: Runs until just before the clock goes on again. {ClockTick}
+- PAUSE, RUN :: In the top bar. Key: {TogglePaused}.
+- STEP :: One step: each gate reacts once. Key: {Step}.
+- TICK :: Runs until just before the clock goes on again. Key: {ClockTick}.
 - Speed :: Drag the steps/s slider in the top bar.
 Gates in a real circuit are never equally fast, so the game changes their order all the time, and memory starts random. That's how a circuit that only works by luck shows itself. Preferences: SIMULATION, Same result every run makes every run the same, which helps when looking for a fault.
 > top-bar, rewind, prefs-simulation
