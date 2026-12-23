@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using DLS.Description;
 using DLS.Game;
 using Seb.Helpers;
@@ -32,6 +33,7 @@ namespace DLS.Graphics
 		const string ShowText = "\u00bb"; // »
 		public const string HiddenMenuText = "\u2261"; // ≡ (the menu button while the panel was hidden, before 1.13.0: the menu is in the tab bar now)
 		public const string LibraryButtonText = "LIBRARY";
+		public const string Ellipsis = "\u2026"; // … (the end of a name that's too long for its row)
 
 		static readonly UIHandle ID_Search = new("PartsPanel_Search");
 		static readonly UIHandle ID_Scroll = new("PartsPanel_Scroll");
@@ -53,6 +55,7 @@ namespace DLS.Graphics
 		static bool isDraggingChipOut;
 		static int lastDrawFrame = -1;
 		static Bounds2D hoveredRowBounds;
+		static string hoveredShortenedName;
 		static PinoutDiagram hoverDiagram;
 		static string hoverDiagramName;
 		static Bounds2D panelBounds;
@@ -95,6 +98,7 @@ namespace DLS.Graphics
 			drawnProject = project;
 			lastDrawFrame = Time.frameCount;
 			HoveredChip = null;
+			hoveredShortenedName = null;
 			UIThemeDLS theme = ActiveUITheme;
 			float top = UI.Height - UIDrawer.GetTopBarHeight(project);
 			float width = GetWidth(project);
@@ -124,7 +128,7 @@ namespace DLS.Graphics
 			searchTheme.font = theme.FontRegular;
 			searchTheme.fontSize = theme.FontSizeRegular;
 			searchTheme.defaultTextCol = ColHelper.MakeCol(0.4f);
-			InputFieldState search = UI.InputField(ID_Search, searchTheme, searchTopLeft, searchSize, "Search", Anchor.TopLeft, 1);
+			InputFieldState search = SearchField.Draw("parts panel", ID_Search, searchTheme, searchTopLeft, searchSize, "Search", 1);
 			if (search.focused) HandleSearchKeys(project, search);
 
 			// ---- Tabs: one for each bar, and one for the whole library ----
@@ -166,6 +170,11 @@ namespace DLS.Graphics
 				UI.StartNewLayer();
 				DrawHoverInfo(project, width);
 			}
+			else if (hoveredShortenedName != null && !ignoreInputs && !isDraggingChipOut)
+			{
+				UI.StartNewLayer();
+				DrawFullName(hoveredShortenedName, width);
+			}
 		}
 
 		static void DrawRow(Vector2 topLeft, float width, int index, bool isLayoutOnly)
@@ -176,6 +185,8 @@ namespace DLS.Graphics
 			string label = row.IsFolder ? row.Folder.GetDisplayString(CollectionHelper.GetChildren(project.description.ChipCollections, row.Folder).Count > 0, row.IsOpen) : row.Name;
 			bool enabled = row.IsFolder || GetDisabledReason(project, row.Name) == null;
 			ButtonTheme buttonTheme = row.IsFolder ? ActiveUITheme.ChipLibraryCollectionToggleOff : ActiveUITheme.ChipLibraryChipToggleOff;
+			string fullLabel = label;
+			label = FitText(label, buttonTheme.fontSize, buttonTheme.font, width - indent - 1.6f, true);
 
 			bool pressed = UI.Button(label, buttonTheme, topLeft + Vector2.right * indent, new Vector2(width - indent, RowHeight), enabled, false, false, Anchor.TopLeft, true, 1, ignoreInputs || isScrolling);
 			if (isLayoutOnly) return;
@@ -184,6 +195,11 @@ namespace DLS.Graphics
 			if (mouseOver && !row.IsFolder)
 			{
 				HoveredChip = row.Name;
+				hoveredRowBounds = UI.PrevBounds;
+			}
+			else if (mouseOver && label != fullLabel)
+			{
+				hoveredShortenedName = row.Name;
 				hoveredRowBounds = UI.PrevBounds;
 			}
 
@@ -254,6 +270,47 @@ namespace DLS.Graphics
 				isResizing = false;
 				project.SaveCurrentProjectDescription();
 			}
+		}
+
+		// The text, shortened with … if it's wider than maxWidth (in UI units).
+		// keepLastWord: a short last word stays, after the …, so that names that only differ at the end can still be told apart ("Multi In… AND", "Multi In… XOR")
+		public static string FitText(string text, float fontSize, FontType font, float maxWidth, bool keepLastWord = false)
+		{
+			if (UI.CalculateTextSize(text, fontSize, font).x <= maxWidth) return text;
+
+			int lastSpace = text.TrimEnd().LastIndexOf(' ');
+			if (keepLastWord && lastSpace > 0)
+			{
+				string lastWord = text.Substring(lastSpace + 1).TrimEnd();
+				float wordWidth = UI.CalculateTextSize(Ellipsis + " " + lastWord, fontSize, font).x;
+				if (wordWidth <= maxWidth * 0.4f)
+				{
+					for (int length = lastSpace; length > 0; length--)
+					{
+						string head = text.Substring(0, length).TrimEnd();
+						if (head.Count(char.IsLetterOrDigit) < 3) break; // (too little of the start would be left: shorten the end instead)
+						string shortened = head + Ellipsis + " " + lastWord;
+						if (UI.CalculateTextSize(shortened, fontSize, font).x <= maxWidth) return shortened;
+					}
+				}
+			}
+
+			for (int length = text.Length - 1; length > 0; length--)
+			{
+				string shortened = text.Substring(0, length).TrimEnd() + Ellipsis;
+				if (UI.CalculateTextSize(shortened, fontSize, font).x <= maxWidth) return shortened;
+			}
+			return Ellipsis;
+		}
+
+		// The whole name of a folder that's shortened in the panel, next to it
+		static void DrawFullName(string name, float panelWidth)
+		{
+			UIThemeDLS theme = ActiveUITheme;
+			Vector2 textSize = UI.CalculateTextSize(name, theme.FontSizeRegular, theme.FontRegular);
+			Bounds2D box = Bounds2D.CreateFromTopLeftAndSize(new Vector2(panelWidth + Pad, hoveredRowBounds.Top), textSize + new Vector2(2, 1.2f));
+			UI.DrawPanel(box, theme.MenuPanelCol);
+			UI.DrawText(name, theme.FontRegular, theme.FontSizeRegular, box.Centre, Anchor.TextCentre, Color.white);
 		}
 
 		// Pinout of the chip under the mouse, or why it can't be used

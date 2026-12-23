@@ -91,8 +91,8 @@ namespace DLS.Graphics
 
 				InputFieldTheme inputTheme = ActiveUITheme.ChipNameInputField;
 				inputTheme.fontSize = ActiveUITheme.FontSizeRegular * 1.3f;
-				InputFieldState inputField = UI.InputField(ID_SearchInput, inputTheme, topLeft, new Vector2(Width, 3.6f), "Name of anything in here", Anchor.TopLeft, 1, searchStringValidator, true);
-				topLeft = UI.PrevBounds.BottomLeft + Vector2.down * DefaultButtonSpacing;
+				InputFieldState inputField = SearchField.Draw("find in chip", ID_SearchInput, inputTheme, topLeft, new Vector2(Width, 3.6f), "Name of anything in here", 1, searchStringValidator, true);
+				topLeft += Vector2.down * (3.6f + DefaultButtonSpacing);
 
 				Vector2 listSize = new(Width, topLeft.y - bottom);
 				UI.DrawScrollView(ID_Scrollbar, topLeft, listSize, 0.3f, Anchor.TopLeft, ActiveUITheme.ScrollTheme, drawEntry, results.Count);

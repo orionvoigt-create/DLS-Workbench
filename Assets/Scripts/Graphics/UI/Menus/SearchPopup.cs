@@ -55,8 +55,8 @@ namespace DLS.Graphics
 				}
 
 				// Draw search bar
-				UI.InputField(ID_SearchInput, inputTheme, topLeft, inputFieldSize, string.Empty, Anchor.TopLeft, inputFieldTextPad, searchStringValidator, true);
-				topLeft = UI.PrevBounds.BottomLeft + Vector2.down * 2;
+				SearchField.Draw("find chip", ID_SearchInput, inputTheme, topLeft, inputFieldSize, string.Empty, inputFieldTextPad, searchStringValidator, true);
+				topLeft += Vector2.down * (inputFieldSize.y + 2);
 
 				// Draw scroll view
 				ScrollBarState scrollState = UI.DrawScrollView(ID_Scrollbar, topLeft, new Vector2(width, UI.Height * 0.7f), UILayoutHelper.DefaultSpacing, Anchor.TopLeft, ActiveUITheme.ScrollTheme, drawChipSearchEntry, filteredChipNames.Length);
