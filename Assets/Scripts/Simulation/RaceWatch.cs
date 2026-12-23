@@ -48,6 +48,16 @@ namespace DLS.Simulation
 			lock (warningLock) return warnings.ToArray();
 		}
 
+		// After REWIND has gone back to an earlier step: what was seen after it doesn't count any more
+		internal static void Rewound()
+		{
+			foreach (Watched w in watched)
+			{
+				w.IsPrimed = false;
+				Array.Fill(w.LastChange, -1);
+			}
+		}
+
 		public static void Clear()
 		{
 			lock (warningLock)
@@ -104,7 +114,7 @@ namespace DLS.Simulation
 					for (int i = 0; i < w.Inputs.Length; i++)
 					{
 						int stepsBefore = frame - w.LastChange[i];
-						if (w.LastChange[i] < 0 || stepsBefore > w.Timing.SettleSteps) continue;
+						if (w.LastChange[i] < 0 || stepsBefore < 0 || stepsBefore > w.Timing.SettleSteps) continue;
 						if (stepsBefore == 0 && w.ComesFromClock[i]) continue; // (it changed because of this same change of the clock, such as the output of another flip-flop: that's how it's meant to work)
 						Report(w, i, stepsBefore, frame);
 					}
@@ -173,7 +183,8 @@ namespace DLS.Simulation
 			{
 				int[] clockNodes = program.NodesOf(clock);
 				if (clockNodes.Length == 0) return false;
-				if (!reachedByClockNode.TryGetValue(clockNodes[0], out HashSet<int> reached)) reachedByClockNode[clockNodes[0]] = reached = program.NodesReachedFrom(clockNodes[0]);
+				int source = program.SourceOf(clockNodes[0]); // (past NOT gates: a counter that turns its clock around inside is still set by the same clock change as the one before it)
+				if (!reachedByClockNode.TryGetValue(source, out HashSet<int> reached)) reachedByClockNode[source] = reached = program.NodesReachedFrom(source);
 				return program.NodesOf(input).Any(reached.Contains);
 			}
 

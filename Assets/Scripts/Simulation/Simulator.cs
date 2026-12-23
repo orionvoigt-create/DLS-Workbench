@@ -154,8 +154,6 @@ namespace DLS.Simulation
 			}
 		}
 
-		// Make sure that all pins have their current state
-		// Note: this should only be called from the sim thread (or while it's waiting)
 		// REWIND: go back (or forward) to where the player asked, and pause there. Done by the simulation's thread (and by tests)
 		static DevPinInstance[] lastInputPins;
 
@@ -186,9 +184,13 @@ namespace DLS.Simulation
 			}
 
 			if (project != null) project.simPausedSingleStepCounter -= moved;
+			RaceWatch.Rewound();
+			foreach (StopCondition condition in StopConditions.Snapshot) condition.Before = null; // (so that nothing counts as a change from the step it came back from)
 			current.UpdateAllPins();
 		}
 
+		// Make sure that all pins have their current state
+		// Note: this should only be called from the sim thread (or while it's waiting)
 		public static void UpdatePinStates()
 		{
 			if (!needsNewProgram) program?.UpdateAllPins();

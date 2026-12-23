@@ -40,8 +40,8 @@ namespace DLS.Game
 			if (older == null || newer == null) return changes;
 
 			// ---- Parts ----
-			Dictionary<int, SubChipDescription> oldParts = (older.SubChips ?? new SubChipDescription[0]).ToDictionary(s => s.ID);
-			Dictionary<int, SubChipDescription> newParts = (newer.SubChips ?? new SubChipDescription[0]).ToDictionary(s => s.ID);
+			Dictionary<int, SubChipDescription> oldParts = ByID(older.SubChips ?? new SubChipDescription[0], s => s.ID);
+			Dictionary<int, SubChipDescription> newParts = ByID(newer.SubChips ?? new SubChipDescription[0], s => s.ID);
 			HashSet<int> addedOrRemoved = new();
 
 			foreach (SubChipDescription part in newer.SubChips ?? new SubChipDescription[0])
@@ -66,8 +66,8 @@ namespace DLS.Game
 
 			// ---- The chip's own pins ----
 			PinDescription[] oldPins = AllPins(older);
-			Dictionary<int, PinDescription> newPins = AllPins(newer).ToDictionary(p => p.ID);
-			Dictionary<int, PinDescription> oldPinsByID = oldPins.ToDictionary(p => p.ID);
+			Dictionary<int, PinDescription> newPins = ByID(AllPins(newer), p => p.ID);
+			Dictionary<int, PinDescription> oldPinsByID = ByID(oldPins, p => p.ID);
 
 			foreach (PinDescription pin in AllPins(newer))
 			{
@@ -113,6 +113,14 @@ namespace DLS.Game
 			}
 
 			return changes;
+		}
+
+		// (a damaged file could have the same ID twice: the first one counts)
+		static Dictionary<int, T> ByID<T>(IEnumerable<T> items, System.Func<T, int> getID)
+		{
+			Dictionary<int, T> byID = new();
+			foreach (T item in items) byID.TryAdd(getID(item), item);
+			return byID;
 		}
 
 		static PinDescription[] AllPins(ChipDescription chip) => (chip.InputPins ?? new PinDescription[0]).Concat(chip.OutputPins ?? new PinDescription[0]).ToArray();

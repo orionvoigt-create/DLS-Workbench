@@ -67,11 +67,12 @@ namespace DLS.Simulation
 		static Row[] rows = Array.Empty<Row>();
 		static readonly int[] frames = new int[HistoryLength];
 		static long sampleCount;
+		static int storedCount; // (how many of the samples are still there: at most HistoryLength, and fewer after going back)
 		static int writeIndex;
 
 		public static IReadOnlyList<Row> Rows => rows;
 		public static long SampleCount => sampleCount;
-		public static int StoredCount => (int)Math.Min(sampleCount, HistoryLength);
+		public static int StoredCount => storedCount;
 
 		// Returns the index of the new row (-1 if there are too many already)
 		public static int Add(SimPinPath path, int bitCount, string name)
@@ -101,19 +102,21 @@ namespace DLS.Simulation
 		{
 			rows = Array.Empty<Row>();
 			sampleCount = 0;
+			storedCount = 0;
 			writeIndex = 0;
 		}
 
-		// Value of a row a number of steps ago (0 is the latest one). Anything from before the row was added counts as not driven.
 		// Forget the latest steps (when the simulation goes back to an earlier moment, with REWIND)
 		public static void DropLast(int steps)
 		{
-			steps = Math.Min(steps, StoredCount);
+			steps = Math.Min(steps, storedCount);
 			if (steps <= 0) return;
 			sampleCount -= steps;
+			storedCount -= steps;
 			writeIndex = ((writeIndex - steps) % HistoryLength + HistoryLength) % HistoryLength;
 		}
 
+		// Value of a row a number of steps ago (0 is the latest one). Anything from before the row was added counts as not driven.
 		public static ulong GetSample(int row, int stepsAgo)
 		{
 			Row[] r = rows;
@@ -158,6 +161,7 @@ namespace DLS.Simulation
 			}
 
 			writeIndex = (index + 1) % HistoryLength;
+			if (storedCount < HistoryLength) storedCount++;
 			sampleCount++;
 		}
 	}

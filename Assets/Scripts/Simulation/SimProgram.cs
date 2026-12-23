@@ -303,6 +303,38 @@ namespace DLS.Simulation
 		}
 
 		int[][] nextNodes;
+		Dictionary<int, int> writers; // (node -> the operation that sets it, or -1 if several do)
+
+		// Where a signal really comes from, going back past NOT gates and buffers (operations with only one input that changes).
+		// A chip that turns its clock around with a NOT gate inside is then still clocked by the same clock as the chips next to it.
+		public int SourceOf(int node)
+		{
+			if (writers == null)
+			{
+				Dictionary<int, int> found = new();
+				for (int i = 0; i < ops.Length; i++) found[ops[i].Out] = found.ContainsKey(ops[i].Out) ? -1 : i;
+
+				writers = found;
+			}
+
+			for (int hops = 0; hops < 32; hops++)
+			{
+				if (!writers.TryGetValue(node, out int index) || index < 0) break;
+				SimOp op = ops[index];
+				bool aChanges = Changes(op.A, op.Out), bChanges = Changes(op.B, op.Out) && op.B != op.A;
+				if (aChanges == bChanges) break; // (two inputs that change, or none)
+				node = aChanges ? op.A : op.B;
+			}
+
+			return node;
+
+			// (an input that is only its own output fed back in, as in a NAND with its output wired to an input, doesn't count)
+			bool Changes(int input, int output)
+			{
+				if (input < NumFixedNodes || input == output) return false;
+				return !(writers.TryGetValue(input, out int w) && w >= 0 && (ops[w].A == output || ops[w].B == output));
+			}
+		}
 
 		int[][] GetNextNodes()
 		{

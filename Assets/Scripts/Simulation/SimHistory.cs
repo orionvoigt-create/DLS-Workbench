@@ -109,7 +109,8 @@ namespace DLS.Simulation
 			entry.Values = values.ToArray();
 
 			if (entry.Inputs.AsSpan().SequenceEqual(program.InputStates)) entry.Inputs = null; // (to save memory: they're the same as after the step)
-			entry.Bytes = 64 + entry.Nodes.Length * 5L + (entry.Inputs?.Length ?? 0) * 8L;
+			// (roughly what it takes in memory, with what .NET needs for each object and array: the entry, its place in the list, and three arrays)
+			entry.Bytes = 200 + entry.Nodes.Length * 5L + (entry.Inputs?.Length ?? 0) * 8L;
 			if (entry.Changes != null)
 			{
 				foreach (Change c in entry.Changes) entry.Bytes += c.Bytes;
@@ -244,7 +245,7 @@ namespace DLS.Simulation
 		abstract class Change
 		{
 			public abstract void Swap();
-			public virtual int Bytes => 32;
+			public virtual int Bytes => 56; // (the object, and its place in the list)
 		}
 
 		class ValueChange : Change
@@ -282,7 +283,7 @@ namespace DLS.Simulation
 				for (int i = 0; i < values.Length; i++) (array[start + i], values[i]) = (values[i], array[start + i]);
 			}
 
-			public override int Bytes => 32 + values.Length * 4;
+			public override int Bytes => 80 + values.Length * 4;
 		}
 
 		class UnknownMemoryChange : Change
