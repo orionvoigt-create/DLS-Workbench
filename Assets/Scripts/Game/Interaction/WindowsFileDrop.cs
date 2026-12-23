@@ -12,6 +12,8 @@ namespace DLS.Game
 	{
 		const int WH_GETMESSAGE = 3;
 		const uint WM_DROPFILES = 0x0233;
+		const uint WM_NULL = 0;
+		const int PM_REMOVE = 1;
 
 		delegate IntPtr HookProc(int code, IntPtr wParam, IntPtr lParam);
 		delegate bool EnumThreadWndProc(IntPtr hWnd, IntPtr lParam);
@@ -84,24 +86,36 @@ namespace DLS.Game
 
 		static IntPtr OnMessage(int code, IntPtr wParam, IntPtr lParam)
 		{
-			if (code == 0)
+			// Only when the message is taken from the queue (a look at it that leaves it there would otherwise handle the same drop twice)
+			if (code == 0 && wParam == (IntPtr)PM_REMOVE)
 			{
-				MSG msg = Marshal.PtrToStructure<MSG>(lParam);
-				if (msg.message == WM_DROPFILES)
+				try
 				{
-					IntPtr drop = msg.wParam;
-					List<string> paths = new();
-					uint count = DragQueryFile(drop, 0xFFFFFFFF, null, 0);
-					for (uint i = 0; i < count; i++)
+					MSG msg = Marshal.PtrToStructure<MSG>(lParam);
+					if (msg.message == WM_DROPFILES)
 					{
-						uint length = DragQueryFile(drop, i, null, 0);
-						StringBuilder path = new((int)length + 1);
-						DragQueryFile(drop, i, path, length + 1);
-						paths.Add(path.ToString());
-					}
+						IntPtr drop = msg.wParam;
+						List<string> paths = new();
+						uint count = DragQueryFile(drop, 0xFFFFFFFF, null, 0);
+						for (uint i = 0; i < count; i++)
+						{
+							uint length = DragQueryFile(drop, i, null, 0);
+							StringBuilder path = new((int)length + 1);
+							DragQueryFile(drop, i, path, length + 1);
+							paths.Add(path.ToString());
+						}
 
-					DragFinish(drop);
-					onDrop?.Invoke(paths);
+						DragFinish(drop);
+
+						// The window gets an empty message instead (the drop has been freed)
+						msg.message = WM_NULL;
+						Marshal.StructureToPtr(msg, lParam, false);
+						onDrop?.Invoke(paths);
+					}
+				}
+				catch (Exception e)
+				{
+					UnityEngine.Debug.LogWarning("A dropped file couldn't be read: " + e.Message); // (never let an error go back into Windows)
 				}
 			}
 
