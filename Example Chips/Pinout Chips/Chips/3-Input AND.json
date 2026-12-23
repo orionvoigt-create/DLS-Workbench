@@ -1,6 +1,6 @@
 {
   "DLSVersion": "2.1.6",
-  "ModVersion": "1.6.0",
+  "ModVersion": "1.8.0",
   "Name": "3-Input AND",
   "NameLocation": 0,
   "PinLabels": 1,
@@ -169,5 +169,25 @@
     }
   ],
   "Displays": null,
-  "Notes": "On only when all three inputs are on."
+  "Notes": "On only when all three inputs are on.",
+  "SelfTest": {
+    "Kind": "table",
+    "InputIDs":[
+      2095423726,
+      1187181287,
+      1450255012
+    ],
+    "OutputIDs":[
+      182786267
+    ],
+    "Inputs":[
+      "A",
+      "B",
+      "C"
+    ],
+    "Outputs":[
+      "Y"
+    ],
+    "Data": "0,0,0|0\n0,0,1|0\n0,1,0|0\n0,1,1|0\n1,0,0|0\n1,0,1|0\n1,1,0|0\n1,1,1|1"
+  }
 }

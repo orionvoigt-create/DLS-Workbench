@@ -2,6 +2,34 @@
 
 Everything that's different from the original [Digital Logic Sim](https://github.com/SebLague/Digital-Logic-Sim) 2.1.6, newest first.
 
+## 1.8.0 (22 December 2026)
+
+Tools for testing circuits and finding faults. Everything here is explained in [Testing and finding faults](docs/testing.md), and on the new TESTING page of the help.
+
+### Watching signals
+- **Signal recorder**: right-click a wire or pin and choose RECORD. A panel at the bottom draws the signals over time, with the values of wide signals in boxes. Zoom, drag, and click a moment to read every value there.
+- **Probes**: PROBE clips a label onto a wire that always shows its value, in binary, hex or decimal.
+- **Stop when**: pause as soon as a wire becomes 1, 0 or a number. The view moves to it, and the top bar says STOPPED.
+- **Trace**: light up everything that a signal reaches (TRACE), or everything it comes from (TRACE BACK).
+
+### Understanding chips
+- **Truth table**: right-click a chip, or use the button on its library page. COPY puts it in the clipboard.
+- **Explain**: what each output does as a formula, and in words for well-known chips such as adders and selectors.
+
+### Finding faults
+- **FAULTS** in the top bar lists and marks outputs that fight, open inputs, unknown values and outputs that go nowhere.
+- **Too close to the clock**: while FAULTS is on, every chip with a CLK input is watched, and it warns when an input changed just before the clock did. It can pause right there.
+
+### Going back
+- **REWIND** in the top bar remembers every step (up to 512 MB), and **<** goes back one. In the signal recorder, GO BACK TO HERE goes back to the moment you clicked. RAM, displays, clocks and inputs go back too.
+
+### Checking that chips still work
+- **Self-test**: SAVE ANSWERS on a chip's library page, and it's tested again after every save. The library shows a tick or a red ! next to each chip. 70 of the example chips have their answers saved.
+- **Compare**: OLDER SAVES has COMPARE, which marks what has changed since an older save: added, removed and moved parts, rewired wires and renamed pins.
+
+### Smaller changes
+- The speed slider in the top bar is a little shorter, to make room for FAULTS and REWIND. When the bar gets full, the clock's speed loses its CLOCK label.
+
 ## 1.7.0 (22 December 2026)
 
 ### A new name

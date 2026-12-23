@@ -1,6 +1,6 @@
 {
   "DLSVersion": "2.1.6",
-  "ModVersion": "1.6.0",
+  "ModVersion": "1.8.0",
   "Name": "1-Bit Adder",
   "NameLocation": 0,
   "PinLabels": 1,
@@ -312,5 +312,27 @@
     }
   ],
   "Displays":[],
-  "Notes": "Adds A, B and the carry CIN. S is the answer, and COUT is the carry for the next column."
+  "Notes": "Adds A, B and the carry CIN. S is the answer, and COUT is the carry for the next column.",
+  "SelfTest": {
+    "Kind": "table",
+    "InputIDs":[
+      1443006947,
+      1405286002,
+      914494564
+    ],
+    "OutputIDs":[
+      1038634469,
+      1726671408
+    ],
+    "Inputs":[
+      "A",
+      "B",
+      "C"
+    ],
+    "Outputs":[
+      "S",
+      "C"
+    ],
+    "Data": "0,0,0|0,0\n0,0,1|1,0\n0,1,0|1,0\n0,1,1|0,1\n1,0,0|1,0\n1,0,1|0,1\n1,1,0|0,1\n1,1,1|1,1"
+  }
 }

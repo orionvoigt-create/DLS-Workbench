@@ -64,6 +64,7 @@ All of them follow the same rules, so that you know what to expect from a chip t
 - **Places:** data goes in at the top left, then come the pins that control it, and CLK is last. Outputs are on the right.
 - **Names:** D is data that goes in and Q is what's stored. A and B are two numbers, and S or Y is the answer. CLK is the clock, WE switches writing on, EN switches the chip on, and SEL chooses between two things. The bit with the number 0 is the lowest one.
 - **A bar over a name** means that the pin does its job when it's off.
+- **Self-test:** the ones that don't remember anything come with their answers saved, so the library shows a green tick next to them as long as they still work the same. [More about it](testing.md#self-test)
 
 | Folder | What's in it |
 |---|---|

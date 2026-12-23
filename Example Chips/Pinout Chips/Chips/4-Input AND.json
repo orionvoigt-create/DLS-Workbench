@@ -1,6 +1,6 @@
 {
   "DLSVersion": "2.1.6",
-  "ModVersion": "1.6.0",
+  "ModVersion": "1.8.0",
   "Name": "4-Input AND",
   "NameLocation": 0,
   "PinLabels": 1,
@@ -226,5 +226,27 @@
     }
   ],
   "Displays":[],
-  "Notes": "On only when all four inputs are on."
+  "Notes": "On only when all four inputs are on.",
+  "SelfTest": {
+    "Kind": "table",
+    "InputIDs":[
+      1839357353,
+      451331623,
+      904532983,
+      1344966611
+    ],
+    "OutputIDs":[
+      526079706
+    ],
+    "Inputs":[
+      "A",
+      "B",
+      "C",
+      "D"
+    ],
+    "Outputs":[
+      "Y"
+    ],
+    "Data": "0,0,0,0|0\n0,0,0,1|0\n0,0,1,0|0\n0,0,1,1|0\n0,1,0,0|0\n0,1,0,1|0\n0,1,1,0|0\n0,1,1,1|0\n1,0,0,0|0\n1,0,0,1|0\n1,0,1,0|0\n1,0,1,1|0\n1,1,0,0|0\n1,1,0,1|0\n1,1,1,0|0\n1,1,1,1|1"
+  }
 }

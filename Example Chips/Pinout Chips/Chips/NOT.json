@@ -1,6 +1,6 @@
 {
   "DLSVersion": "2.1.6",
-  "ModVersion": "1.6.0",
+  "ModVersion": "1.8.0",
   "Name": "NOT",
   "NameLocation": 0,
   "PinLabels": 1,
@@ -118,5 +118,21 @@
     }
   ],
   "Displays":[],
-  "Notes": "On when its input is off, and off when its input is on."
+  "Notes": "On when its input is off, and off when its input is on.",
+  "SelfTest": {
+    "Kind": "table",
+    "InputIDs":[
+      1945745373
+    ],
+    "OutputIDs":[
+      1365753871
+    ],
+    "Inputs":[
+      "A"
+    ],
+    "Outputs":[
+      "Y"
+    ],
+    "Data": "0|1\n1|0"
+  }
 }

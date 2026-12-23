@@ -1,6 +1,6 @@
 {
   "DLSVersion": "2.1.6",
-  "ModVersion": "1.6.0",
+  "ModVersion": "1.8.0",
   "Name": "3-Input XNOR",
   "NameLocation": 0,
   "PinLabels": 1,
@@ -169,5 +169,25 @@
     }
   ],
   "Displays": null,
-  "Notes": "On when an even number of inputs is on: none or two."
+  "Notes": "On when an even number of inputs is on: none or two.",
+  "SelfTest": {
+    "Kind": "table",
+    "InputIDs":[
+      37374,
+      37375,
+      37376
+    ],
+    "OutputIDs":[
+      37377
+    ],
+    "Inputs":[
+      "A",
+      "B",
+      "C"
+    ],
+    "Outputs":[
+      "Y"
+    ],
+    "Data": "0,0,0|1\n0,0,1|0\n0,1,0|0\n0,1,1|1\n1,0,0|0\n1,0,1|1\n1,1,0|1\n1,1,1|0"
+  }
 }

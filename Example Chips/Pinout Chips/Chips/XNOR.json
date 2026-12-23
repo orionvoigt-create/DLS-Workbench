@@ -1,6 +1,6 @@
 {
   "DLSVersion": "2.1.6",
-  "ModVersion": "1.6.0",
+  "ModVersion": "1.8.0",
   "Name": "XNOR",
   "NameLocation": 0,
   "PinLabels": 1,
@@ -145,5 +145,23 @@
     }
   ],
   "Displays": null,
-  "Notes": "On when both inputs are the same."
+  "Notes": "On when both inputs are the same.",
+  "SelfTest": {
+    "Kind": "table",
+    "InputIDs":[
+      1977972687,
+      1974147797
+    ],
+    "OutputIDs":[
+      2143010494
+    ],
+    "Inputs":[
+      "A",
+      "B"
+    ],
+    "Outputs":[
+      "Y"
+    ],
+    "Data": "0,0|1\n0,1|0\n1,0|0\n1,1|1"
+  }
 }

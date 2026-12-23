@@ -77,6 +77,16 @@ From version 1.2.0, the main menu tells you when there's a new version and can i
 - **RAM** from 2 to 64K rows, and a **hex display** with two digits.
 - **A speed for each clock**, and a switch for getting the same result every run. [How circuits run](docs/simulation.md)
 
+### Testing and finding faults
+- **Signal recorder, probes and STOP WHEN**: watch signals over time, read a wire's value, and pause when something happens.
+- **TRACE**: light up everything a signal reaches, or everything it comes from.
+- **Truth table and EXPLAIN**: what a chip does, as a table, a formula and in words.
+- **FAULTS**: outputs that fight, open inputs, unknown values, and inputs that change too close to the clock.
+- **REWIND**: go back step by step, memory and all.
+- **Self-test and COMPARE**: chips are tested again after every save, and you can see what changed since an older save. [How all of this works](docs/testing.md)
+
+![FAULTS on a small chip](docs/images/testing-faults.png)
+
 ### Safety net
 - **Older saves**: the last 20 saves of every chip are kept.
 - **Recovery** of unsaved work if the game closes unexpectedly.

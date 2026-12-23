@@ -1,6 +1,6 @@
 {
   "DLSVersion": "2.1.6",
-  "ModVersion": "1.6.0",
+  "ModVersion": "1.8.0",
   "Name": "1-Bit Selector",
   "NameLocation": 0,
   "PinLabels": 1,
@@ -232,5 +232,25 @@
     }
   ],
   "Displays": null,
-  "Notes": "Y is A while SEL is off, and B while SEL is on. Also called a multiplexer."
+  "Notes": "Y is A while SEL is off, and B while SEL is on. Also called a multiplexer.",
+  "SelfTest": {
+    "Kind": "table",
+    "InputIDs":[
+      47107,
+      47108,
+      47109
+    ],
+    "OutputIDs":[
+      47110
+    ],
+    "Inputs":[
+      "A",
+      "B",
+      "SEL"
+    ],
+    "Outputs":[
+      "Y"
+    ],
+    "Data": "0,0,0|0\n0,0,1|0\n0,1,0|0\n0,1,1|1\n1,0,0|1\n1,0,1|0\n1,1,0|1\n1,1,1|1"
+  }
 }

@@ -1,6 +1,6 @@
 {
   "DLSVersion": "2.1.6",
-  "ModVersion": "1.6.0",
+  "ModVersion": "1.8.0",
   "Name": "1-Bit Distributor",
   "NameLocation": 0,
   "PinLabels": 1,
@@ -207,5 +207,25 @@
     }
   ],
   "Displays": null,
-  "Notes": "Sends D to A while SEL is off, and to B while SEL is on. The other one is 0. Also called a demultiplexer."
+  "Notes": "Sends D to A while SEL is off, and to B while SEL is on. The other one is 0. Also called a demultiplexer.",
+  "SelfTest": {
+    "Kind": "table",
+    "InputIDs":[
+      1878425158,
+      1634784750
+    ],
+    "OutputIDs":[
+      1310597062,
+      1342795946
+    ],
+    "Inputs":[
+      "D",
+      "SEL"
+    ],
+    "Outputs":[
+      "A",
+      "B"
+    ],
+    "Data": "0,0|0,0\n0,1|0,0\n1,0|1,0\n1,1|0,1"
+  }
 }

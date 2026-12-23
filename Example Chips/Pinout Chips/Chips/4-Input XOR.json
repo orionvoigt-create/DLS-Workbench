@@ -1,6 +1,6 @@
 {
   "DLSVersion": "2.1.6",
-  "ModVersion": "1.6.0",
+  "ModVersion": "1.8.0",
   "Name": "4-Input XOR",
   "NameLocation": 0,
   "PinLabels": 1,
@@ -221,5 +221,27 @@
     }
   ],
   "Displays": null,
-  "Notes": "On when an odd number of inputs is on: one or three."
+  "Notes": "On when an odd number of inputs is on: one or three.",
+  "SelfTest": {
+    "Kind": "table",
+    "InputIDs":[
+      34526,
+      34527,
+      34528,
+      34529
+    ],
+    "OutputIDs":[
+      34530
+    ],
+    "Inputs":[
+      "A",
+      "B",
+      "C",
+      "D"
+    ],
+    "Outputs":[
+      "Y"
+    ],
+    "Data": "0,0,0,0|0\n0,0,0,1|1\n0,0,1,0|1\n0,0,1,1|0\n0,1,0,0|1\n0,1,0,1|0\n0,1,1,0|0\n0,1,1,1|1\n1,0,0,0|1\n1,0,0,1|0\n1,0,1,0|0\n1,0,1,1|1\n1,1,0,0|0\n1,1,0,1|1\n1,1,1,0|1\n1,1,1,1|0"
+  }
 }

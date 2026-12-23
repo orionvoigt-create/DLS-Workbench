@@ -1,6 +1,6 @@
 {
   "DLSVersion": "2.1.6",
-  "ModVersion": "1.6.0",
+  "ModVersion": "1.8.0",
   "Name": "AND",
   "NameLocation": 0,
   "PinLabels": 1,
@@ -195,5 +195,23 @@
     }
   ],
   "Displays":[],
-  "Notes": "On only when both inputs are on."
+  "Notes": "On only when both inputs are on.",
+  "SelfTest": {
+    "Kind": "table",
+    "InputIDs":[
+      1931336637,
+      1942293223
+    ],
+    "OutputIDs":[
+      786850019
+    ],
+    "Inputs":[
+      "A",
+      "B"
+    ],
+    "Outputs":[
+      "Y"
+    ],
+    "Data": "0,0|0\n0,1|0\n1,0|0\n1,1|1"
+  }
 }
