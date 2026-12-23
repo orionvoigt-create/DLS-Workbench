@@ -72,7 +72,8 @@ namespace DLS.Graphics
 		static readonly string[] UnwiredInputOptions = { "Unknown", "Count as 0" };
 		static readonly string[] GateSymbolOptions = { "Automatic", "By Hand" };
 		static readonly string[] WireColourOptions = { "As Chosen", "By Job" };
-		static readonly string[] ScrollingOptions = { "Zooms", "Moves" };
+		static readonly string[] ScrollingOptions = { "Automatic", "Zooms", "Moves" };
+		static readonly string[] OnOff = { "On", "Off" };
 		static readonly int[] SpeedValues = { 25, 50, 75, 100, 125, 150, 200, 300 };
 		static readonly string[] SpeedOptions = SpeedValues.Select(v => v + "%").ToArray();
 		static readonly string[] FullScreenOptions = { "Off", "Maximized", "Borderless", "Exclusive" };
@@ -156,9 +157,14 @@ namespace DLS.Graphics
 			},
 			[Page.Moving] = new Row[]
 			{
-				new("Scrolling", "What the mouse wheel does: ZOOMS in and out, or MOVES the view. Hold Ctrl to do the other one.", ScrollingOptions, () => B(S.ScrollMovesView), v => S.ScrollMovesView = v == 1),
+				new("Scrolling", "AUTOMATIC: a touchpad moves the view in every direction and a mouse wheel zooms. ZOOMS or MOVES: scrolling always does that. Ctrl+scroll (a pinch on a touchpad) zooms, and scrolling sideways moves.", ScrollingOptions, () => S.ScrollMode, v =>
+				{
+					S.ScrollMode = v;
+					S.ScrollMovesView = v == AppSettings.ScrollMoves; // (for older versions)
+				}),
+				new("Smooth movement", "ON: zooming and moving by scrolling glide there in about a tenth of a second. OFF: the view jumps there at once.", OnOff, () => B(S.NoSmoothMovement), v => S.NoSmoothMovement = v == 1),
 				new("Zoom speed", "How far one notch of the mouse wheel zooms.", SpeedOptions, () => SpeedIndex(S.ZoomSpeed), v => S.ZoomSpeed = SpeedValues[v]),
-				new("Scroll move speed", "How far one notch of the mouse wheel moves the view, when scrolling moves it (and when scrolling sideways).", SpeedOptions, () => SpeedIndex(S.ScrollSpeed), v => S.ScrollSpeed = SpeedValues[v]),
+				new("Scroll move speed", "How far scrolling moves the view: one notch of the mouse wheel, or a swipe on a touchpad.", SpeedOptions, () => SpeedIndex(S.ScrollSpeed), v => S.ScrollSpeed = SpeedValues[v]),
 				new("Drag-zoom speed", "How fast dragging with Alt and the right mouse button zooms.", SpeedOptions, () => SpeedIndex(S.DragZoomSpeed), v => S.DragZoomSpeed = SpeedValues[v]),
 				new("Edge-pan speed", "How fast the view moves when you drag something to the edge of the screen.", SpeedOptions, () => SpeedIndex(S.EdgePanSpeed), v => S.EdgePanSpeed = SpeedValues[v]),
 				new("Invert scrolling", "Turns the mouse wheel's direction around, for zooming and for moving.", OffOn, () => B(S.InvertScroll), v => S.InvertScroll = v == 1)

@@ -16,8 +16,14 @@ namespace DLS.Description
 		public bool VSyncEnabled;
 		public bool DisableUpdateCheck;
 
-		// Scrolling moves the view instead of zooming (Ctrl+scroll zooms then, like a pinch on a touchpad)
+		// Scrolling moves the view instead of zooming (Ctrl+scroll zooms then, like a pinch on a touchpad). Kept for older versions: since 1.13.0 ScrollMode says what scrolling does
 		public bool ScrollMovesView;
+
+		// What scrolling does: 0 = AUTOMATIC (a touchpad moves the view, a mouse wheel zooms), 1 = ZOOMS, 2 = MOVES
+		public int ScrollMode;
+
+		// Scrolling zooms and moves the view at once, instead of gliding there
+		public bool NoSmoothMovement;
 
 		// Scrolling in on a chip that fills most of the view opens it, and scrolling out of it goes back out
 		public bool ZoomIntoChips;
@@ -62,6 +68,14 @@ namespace DLS.Description
 		public int DragZoomSpeed; // Alt + right-drag
 		public int EdgePanSpeed; // dragging something to the edge of the screen
 		public bool InvertScroll; // the wheel zooms and moves the other way
+
+		public const int ScrollAutomatic = 0, ScrollZooms = 1, ScrollMoves = 2;
+
+		// Settings written by an older version: before 1.13.0 there was only ScrollMovesView (and an older version may have changed it since)
+		public void UpgradeFromOlderVersions()
+		{
+			if (ScrollMovesView != (ScrollMode == ScrollMoves)) ScrollMode = ScrollMovesView ? ScrollMoves : ScrollZooms;
+		}
 
 		public static AppSettings Default() =>
 			new()

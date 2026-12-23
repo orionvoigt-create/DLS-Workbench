@@ -14,7 +14,9 @@ namespace DLS.SaveSystem
 			if (File.Exists(SavePaths.AppSettingsPath))
 			{
 				string settingsString = File.ReadAllText(SavePaths.AppSettingsPath);
-				return Serializer.DeserializeAppSettings(settingsString);
+				AppSettings settings = Serializer.DeserializeAppSettings(settingsString);
+				settings.UpgradeFromOlderVersions();
+				return settings;
 			}
 
 			return AppSettings.Default();

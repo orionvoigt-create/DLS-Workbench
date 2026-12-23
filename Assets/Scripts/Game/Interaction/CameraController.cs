@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using DLS.Description;
 using DLS.Graphics;
 using Seb.Helpers;
 using Seb.Types;
@@ -48,6 +49,16 @@ namespace DLS.Game
 		static ViewState flightStart, flightTarget;
 		static float flightStartTime;
 
+		// Scrolling glides to where it's going, unless Smooth movement is off: this is what's left to do
+		const float SmoothTime = 0.035f; // (seconds: about 95% of the way after a tenth of a second)
+		static float pendingZoomLog; // (logarithm of the factor that the zoom still has to change by)
+		static Vector2 pendingMove; // (world units)
+		static bool SmoothMovement => !Main.ActiveAppSettings.NoSmoothMovement;
+
+		// A touchpad sends small amounts and sideways ones, a mouse wheel whole notches
+		const float TouchpadMemory = 0.3f; // (seconds: a whole notch soon after a touchpad's scrolling still comes from the touchpad)
+		static float lastTouchpadScrollTime = -10;
+
 		static bool CanMove => UIDrawer.ActiveMenu is UIDrawer.MenuType.None or UIDrawer.MenuType.BottomBarMenuPopup or UIDrawer.MenuType.ChipCustomization or UIDrawer.MenuType.Find;
 		static bool CanZoom => CanMove;
 		static bool CanStartNewInput => !InteractionState.MouseIsOverUI;
@@ -61,6 +72,7 @@ namespace DLS.Game
 			mainMenuView = new ViewState();
 			activeView = new ViewState();
 			flightView = null;
+			DropPendingMovement();
 
 			camera = Object.FindAnyObjectByType<Camera>();
 			camT = camera.transform;
@@ -81,6 +93,7 @@ namespace DLS.Game
 			if (activeView != newActiveViewState)
 			{
 				activeView = newActiveViewState;
+				DropPendingMovement();
 			}
 			else
 			{
@@ -106,6 +119,7 @@ namespace DLS.Game
 		public static void FlyTo(ViewState target)
 		{
 			flightView = activeView;
+			DropPendingMovement();
 			flightStart = activeView.Copy();
 			flightTarget = target.Copy();
 			flightStartTime = Time.time;
@@ -115,6 +129,7 @@ namespace DLS.Game
 		public static void FrameAll()
 		{
 			flightView = null;
+			DropPendingMovement();
 			chipViewStateLookup.Remove(GetChipKey(Project.ActiveProject));
 		}
 
@@ -134,6 +149,7 @@ namespace DLS.Game
 		public static void MoveTo(Vector2 position)
 		{
 			flightView = null;
+			DropPendingMovement();
 			MovePosition(position - activeView.Pos);
 		}
 
@@ -142,7 +158,7 @@ namespace DLS.Game
 			if (flightView == null) return;
 
 			// Let the player take over at any time
-			bool isInterrupted = isMovingCamera || isDragZoomingCamera || (InputHelper.MouseScrollDelta.y != 0 && CanStartNewInput);
+			bool isInterrupted = isMovingCamera || isDragZoomingCamera || (InputHelper.MouseScrollDelta != Vector2.zero && CanStartNewInput);
 
 			if (flightView != activeView || isInterrupted)
 			{
@@ -243,14 +259,16 @@ namespace DLS.Game
 		// Zoom with middle mouse scroll, or alt+right-mouse drag
 		static void HandleZoomInput(Vector2 mouseScreenPos)
 		{
-			if (CanStartNewInput && CanZoom)
+			if (!CanZoom) DropPendingMovement();
+			else
 			{
+				bool newInput = CanStartNewInput;
 				Vector2 mouseWorldPosAfterPanning = camera.ScreenToWorldPoint(mouseScreenPos);
 				float zoomPrev = activeView.OrthoSize;
 				float targetZoom = zoomPrev;
 				bool scrollZoomed = false;
 
-				if (isDragZoomingCamera)
+				if (isDragZoomingCamera && newInput)
 				{
 					Vector2 delta = mouseScreenPos - dragZoomMousePrev;
 					dragZoomMousePrev = mouseScreenPos;
@@ -258,30 +276,40 @@ namespace DLS.Game
 					float zoomDelta = zoomDeltaRaw / Screen.width * zoomSpeed * 5 * AppPrefs.Sens(Main.ActiveAppSettings.DragZoomSpeed) * zoomPrev;
 					targetZoom = zoomPrev + zoomDelta;
 				}
-				// Scrolling zooms, or moves the view (depending on the setting, and the opposite while Ctrl is held). Sideways scrolling always moves the view.
-				else if (CanMiddleMouseZoom())
+				else
 				{
-					Vector2 scroll = InputHelper.MouseScrollDelta;
-					if (Main.ActiveAppSettings.InvertScroll) scroll.y = -scroll.y;
-					bool scrollMoves = Main.ActiveAppSettings.ScrollMovesView && !InputHelper.CtrlIsHeld;
-					const float scrollMoveSpeed = 0.15f; // (times the zoom level, per notch)
-					Vector2 move = new(scroll.x, scrollMoves ? scroll.y : 0);
+					// This frame's scrolling, and what's left of earlier scrolling (it isn't stopped by the mouse going over a panel)
+					float zoomLog = 0;
+					Vector2 move = Vector2.zero;
+					if (newInput && CanMiddleMouseZoom()) ReadScroll(zoomPrev, out zoomLog, out move);
+
+					if (SmoothMovement)
+					{
+						pendingZoomLog += zoomLog;
+						pendingMove += move;
+						float t = 1 - Mathf.Exp(-Time.deltaTime / SmoothTime);
+						zoomLog = Mathf.Abs(pendingZoomLog) < 1e-4f ? pendingZoomLog : pendingZoomLog * t;
+						move = pendingMove.magnitude < zoomPrev * 1e-4f ? pendingMove : pendingMove * t;
+						pendingZoomLog -= zoomLog;
+						pendingMove -= move;
+					}
+
 					if (move != Vector2.zero)
 					{
 						flightView = null;
-						MovePosition(move * (zoomPrev * scrollMoveSpeed * AppPrefs.Sens(Main.ActiveAppSettings.ScrollSpeed)));
+						MovePosition(move);
 						mouseWorldPosAfterPanning = camera.ScreenToWorldPoint(mouseScreenPos);
 					}
 
-					if (!scrollMoves)
+					if (zoomLog != 0)
 					{
-						float deltaZoom = -scroll.y * zoomPrev * zoomSpeed * 0.1f * AppPrefs.Sens(Main.ActiveAppSettings.ZoomSpeed);
-						targetZoom = zoomPrev + deltaZoom;
-						scrollZoomed = scroll.y != 0;
+						targetZoom = zoomPrev * Mathf.Exp(zoomLog);
+						scrollZoomed = true;
 					}
 				}
 
 				SetZoom(targetZoom);
+				if (scrollZoomed && activeView.OrthoSize != targetZoom) pendingZoomLog = 0; // (it can't go any further)
 
 				if (zoomPrev != activeView.OrthoSize)
 				{
@@ -298,9 +326,8 @@ namespace DLS.Game
 				// (scrolling may open the chip under the mouse, or leave the one that's open)
 				if (scrollZoomed) ChipZoom.AfterZoom(camera.ScreenToWorldPoint(mouseScreenPos), zoomPrev, targetZoom);
 
-
 				// Alt-left mouse drag zoom
-				if (InputHelper.IsMouseDownThisFrame(MouseButton.Right) && KeyboardShortcuts.CameraActionKeyHeld && !isMovingCamera)
+				if (newInput && InputHelper.IsMouseDownThisFrame(MouseButton.Right) && KeyboardShortcuts.CameraActionKeyHeld && !isMovingCamera)
 				{
 					isDragZoomingCamera = true;
 					dragZoomMousePrev = mouseScreenPos;
@@ -311,6 +338,40 @@ namespace DLS.Game
 			{
 				isDragZoomingCamera = false;
 			}
+		}
+
+		// What this frame's scrolling asks for: AUTOMATIC moves the view with a touchpad and zooms with a mouse wheel; ZOOMS and MOVES always do that.
+		// Ctrl+scroll (which is also what a pinch on a touchpad sends) zooms, and scrolling sideways moves.
+		static void ReadScroll(float zoom, out float zoomLog, out Vector2 move)
+		{
+			zoomLog = 0;
+			move = Vector2.zero;
+			Vector2 scroll = InputHelper.MouseScrollDelta;
+			if (scroll == Vector2.zero) return;
+
+			AppSettings settings = Main.ActiveAppSettings;
+			bool touchpad = IsTouchpadScroll(scroll);
+			if (settings.InvertScroll) scroll = -scroll;
+			bool upAndDownMoves = !InputHelper.CtrlIsHeld && (settings.ScrollMode == AppSettings.ScrollMoves || (settings.ScrollMode == AppSettings.ScrollAutomatic && touchpad));
+
+			const float scrollMoveSpeed = 0.15f; // (times the zoom level, per notch)
+			move = new Vector2(scroll.x, upAndDownMoves ? scroll.y : 0) * (zoom * scrollMoveSpeed * AppPrefs.Sens(settings.ScrollSpeed));
+			if (!upAndDownMoves && scroll.y != 0) zoomLog = Mathf.Log(Mathf.Max(0.1f, 1 - scroll.y * zoomSpeed * 0.1f * AppPrefs.Sens(settings.ZoomSpeed)));
+		}
+
+		// (call once per frame that has scrolling)
+		internal static bool IsTouchpadScroll(Vector2 delta)
+		{
+			if (delta == Vector2.zero) return false;
+			bool looksLikeTouchpad = delta.x != 0 || Mathf.Abs(delta.y - Mathf.Round(delta.y)) > 0.01f;
+			if (looksLikeTouchpad) lastTouchpadScrollTime = Time.time;
+			return Time.time - lastTouchpadScrollTime < TouchpadMemory;
+		}
+
+		static void DropPendingMovement()
+		{
+			pendingZoomLog = 0;
+			pendingMove = Vector2.zero;
 		}
 
 		static bool CanMiddleMouseZoom()
@@ -450,6 +511,7 @@ namespace DLS.Game
 			ViewState view = new() { Pos = pos, OrthoSize = Mathf.Clamp(orthoSize, zoomRange.x, zoomRange.y) };
 			chipViewStateLookup[GetChipKey(Project.ActiveProject)] = view;
 			flightView = null;
+			DropPendingMovement();
 			activeView = view;
 			UpdateCameraState();
 		}
