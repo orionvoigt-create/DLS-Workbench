@@ -20,7 +20,18 @@ namespace DLS.Game
 
 			string[] gates = GateFinder.Find(project).Where(g => g != null).ToArray();
 			bool changes = WouldChange(project.description, gates);
-			string backup = changes && !isNew ? SaveBackup.BackUpProject(project.description.ProjectName, "Backup before the gates tidy") : null;
+			string backup = null;
+			if (changes && !isNew)
+			{
+				try { backup = SaveBackup.BackUpProject(project.description.ProjectName, "Backup before the gates tidy"); }
+				catch (System.Exception e)
+				{
+					// (nothing is moved without a copy from before: it's tried again the next time the project is opened)
+					UnityEngine.Debug.Log("Gates tidy skipped, no backup: " + e.Message);
+					Toast.Show("The gates weren't moved to the Gates folder this time: a copy of the project from before couldn't be made. It will be tried again next time the project is opened.");
+					return;
+				}
+			}
 
 			if (changes) Tidy(project.description, gates);
 			project.description.GatesTidied = true;
