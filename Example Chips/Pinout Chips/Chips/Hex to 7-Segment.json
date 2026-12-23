@@ -27,7 +27,8 @@
       "Colour":0,
       "ValueDisplayMode":0,
       "Side":0,
-      "SideSlot":0
+      "SideSlot":0,
+      "Notes":"Bit 3 of the number to show, 0 to F (the highest)"
     },
     {
       "Name":"D",
@@ -40,7 +41,8 @@
       "Colour":0,
       "ValueDisplayMode":0,
       "Side":0,
-      "SideSlot":0
+      "SideSlot":0,
+      "Notes":"Bit 2 of the number to show, 0 to F"
     },
     {
       "Name":"D",
@@ -53,7 +55,8 @@
       "Colour":0,
       "ValueDisplayMode":0,
       "Side":0,
-      "SideSlot":0
+      "SideSlot":0,
+      "Notes":"Bit 1 of the number to show, 0 to F"
     },
     {
       "Name":"D",
@@ -66,7 +69,8 @@
       "Colour":0,
       "ValueDisplayMode":0,
       "Side":0,
-      "SideSlot":0
+      "SideSlot":0,
+      "Notes":"Bit 0 of the number to show, 0 to F (the lowest)"
     }
   ],
   "OutputPins":[
@@ -81,7 +85,8 @@
       "Colour":0,
       "ValueDisplayMode":0,
       "Side":0,
-      "SideSlot":0
+      "SideSlot":0,
+      "Notes":"Segment A: the top"
     },
     {
       "Name":"B",
@@ -94,7 +99,8 @@
       "Colour":0,
       "ValueDisplayMode":0,
       "Side":0,
-      "SideSlot":0
+      "SideSlot":0,
+      "Notes":"Segment B: top right"
     },
     {
       "Name":"C",
@@ -107,7 +113,8 @@
       "Colour":0,
       "ValueDisplayMode":0,
       "Side":0,
-      "SideSlot":0
+      "SideSlot":0,
+      "Notes":"Segment C: bottom right"
     },
     {
       "Name":"D",
@@ -120,7 +127,8 @@
       "Colour":0,
       "ValueDisplayMode":0,
       "Side":0,
-      "SideSlot":0
+      "SideSlot":0,
+      "Notes":"Segment D: the bottom"
     },
     {
       "Name":"E",
@@ -133,7 +141,8 @@
       "Colour":0,
       "ValueDisplayMode":0,
       "Side":0,
-      "SideSlot":0
+      "SideSlot":0,
+      "Notes":"Segment E: bottom left"
     },
     {
       "Name":"F",
@@ -146,7 +155,8 @@
       "Colour":0,
       "ValueDisplayMode":0,
       "Side":0,
-      "SideSlot":0
+      "SideSlot":0,
+      "Notes":"Segment F: top left"
     },
     {
       "Name":"G",
@@ -159,7 +169,8 @@
       "Colour":0,
       "ValueDisplayMode":0,
       "Side":0,
-      "SideSlot":0
+      "SideSlot":0,
+      "Notes":"Segment G: the middle"
     }
   ],
   "SubChips":[

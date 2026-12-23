@@ -129,6 +129,7 @@ namespace DLS.Game
 			// (settings such as the grid and wire values are the same in every project)
 			if (AppPrefs.OnProjectOpened(ref ActiveProject.description)) Saver.SaveProjectDescription(ActiveProject.description);
 			GateTidy.TidyOnOpen(ActiveProject, isNew);
+			PinNotesFill.FillOnOpen(ActiveProject, isNew);
 
 			if (string.IsNullOrEmpty(startupChipName) && !ActiveAppSettings.DisableResume) ActiveProject.OpenChipsFromLastTime();
 			else ActiveProject.LoadDevChipOrCreateNewIfDoesntExist(startupChipName);

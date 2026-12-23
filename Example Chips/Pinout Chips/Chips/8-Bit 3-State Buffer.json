@@ -27,7 +27,8 @@
       "Colour":0,
       "ValueDisplayMode":0,
       "Side":1,
-      "SideSlot":-9
+      "SideSlot":-9,
+      "Notes":"Bit 7 of the input (the highest)"
     },
     {
       "Name":"A",
@@ -40,7 +41,8 @@
       "Colour":0,
       "ValueDisplayMode":0,
       "Side":1,
-      "SideSlot":-7
+      "SideSlot":-7,
+      "Notes":"Bit 6 of the input"
     },
     {
       "Name":"A",
@@ -53,7 +55,8 @@
       "Colour":0,
       "ValueDisplayMode":0,
       "Side":1,
-      "SideSlot":-5
+      "SideSlot":-5,
+      "Notes":"Bit 5 of the input"
     },
     {
       "Name":"A",
@@ -66,7 +69,8 @@
       "Colour":0,
       "ValueDisplayMode":0,
       "Side":1,
-      "SideSlot":-3
+      "SideSlot":-3,
+      "Notes":"Bit 4 of the input"
     },
     {
       "Name":"A",
@@ -79,7 +83,8 @@
       "Colour":0,
       "ValueDisplayMode":0,
       "Side":1,
-      "SideSlot":-1
+      "SideSlot":-1,
+      "Notes":"Bit 3 of the input"
     },
     {
       "Name":"A",
@@ -92,7 +97,8 @@
       "Colour":0,
       "ValueDisplayMode":0,
       "Side":1,
-      "SideSlot":1
+      "SideSlot":1,
+      "Notes":"Bit 2 of the input"
     },
     {
       "Name":"A",
@@ -105,7 +111,8 @@
       "Colour":0,
       "ValueDisplayMode":0,
       "Side":1,
-      "SideSlot":3
+      "SideSlot":3,
+      "Notes":"Bit 1 of the input"
     },
     {
       "Name":"A",
@@ -118,7 +125,8 @@
       "Colour":0,
       "ValueDisplayMode":0,
       "Side":1,
-      "SideSlot":5
+      "SideSlot":5,
+      "Notes":"Bit 0 of the input (the lowest)"
     },
     {
       "Name":"OE",
@@ -131,7 +139,8 @@
       "Colour":0,
       "ValueDisplayMode":0,
       "Side":1,
-      "SideSlot":7
+      "SideSlot":7,
+      "Notes":"Output enable: drives Y while on, lets go of it while off"
     }
   ],
   "OutputPins":[
@@ -146,7 +155,8 @@
       "Colour":0,
       "ValueDisplayMode":0,
       "Side":2,
-      "SideSlot":-9
+      "SideSlot":-9,
+      "Notes":"Bit 7 of the output, let go while OE is off (the highest)"
     },
     {
       "Name":"Y",
@@ -159,7 +169,8 @@
       "Colour":0,
       "ValueDisplayMode":0,
       "Side":2,
-      "SideSlot":-7
+      "SideSlot":-7,
+      "Notes":"Bit 6 of the output, let go while OE is off"
     },
     {
       "Name":"Y",
@@ -172,7 +183,8 @@
       "Colour":0,
       "ValueDisplayMode":0,
       "Side":2,
-      "SideSlot":-5
+      "SideSlot":-5,
+      "Notes":"Bit 5 of the output, let go while OE is off"
     },
     {
       "Name":"Y",
@@ -185,7 +197,8 @@
       "Colour":0,
       "ValueDisplayMode":0,
       "Side":2,
-      "SideSlot":-3
+      "SideSlot":-3,
+      "Notes":"Bit 4 of the output, let go while OE is off"
     },
     {
       "Name":"Y",
@@ -198,7 +211,8 @@
       "Colour":0,
       "ValueDisplayMode":0,
       "Side":2,
-      "SideSlot":-1
+      "SideSlot":-1,
+      "Notes":"Bit 3 of the output, let go while OE is off"
     },
     {
       "Name":"Y",
@@ -211,7 +225,8 @@
       "Colour":0,
       "ValueDisplayMode":0,
       "Side":2,
-      "SideSlot":1
+      "SideSlot":1,
+      "Notes":"Bit 2 of the output, let go while OE is off"
     },
     {
       "Name":"Y",
@@ -224,7 +239,8 @@
       "Colour":0,
       "ValueDisplayMode":0,
       "Side":2,
-      "SideSlot":3
+      "SideSlot":3,
+      "Notes":"Bit 1 of the output, let go while OE is off"
     },
     {
       "Name":"Y",
@@ -237,7 +253,8 @@
       "Colour":0,
       "ValueDisplayMode":0,
       "Side":2,
-      "SideSlot":5
+      "SideSlot":5,
+      "Notes":"Bit 0 of the output, let go while OE is off (the lowest)"
     }
   ],
   "SubChips":[

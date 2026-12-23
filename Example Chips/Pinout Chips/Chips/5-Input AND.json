@@ -28,7 +28,8 @@
       "Colour":0,
       "ValueDisplayMode":0,
       "Side":0,
-      "SideSlot":0
+      "SideSlot":0,
+      "Notes":"One of the five inputs"
     },
     {
       "Name":"B",
@@ -41,7 +42,8 @@
       "Colour":0,
       "ValueDisplayMode":0,
       "Side":0,
-      "SideSlot":0
+      "SideSlot":0,
+      "Notes":"One of the five inputs"
     },
     {
       "Name":"C",
@@ -54,7 +56,8 @@
       "Colour":0,
       "ValueDisplayMode":0,
       "Side":0,
-      "SideSlot":0
+      "SideSlot":0,
+      "Notes":"One of the five inputs"
     },
     {
       "Name":"D",
@@ -67,7 +70,8 @@
       "Colour":0,
       "ValueDisplayMode":0,
       "Side":0,
-      "SideSlot":0
+      "SideSlot":0,
+      "Notes":"One of the five inputs"
     },
     {
       "Name":"E",
@@ -80,7 +84,8 @@
       "Colour":0,
       "ValueDisplayMode":0,
       "Side":0,
-      "SideSlot":0
+      "SideSlot":0,
+      "Notes":"One of the five inputs"
     }
   ],
   "OutputPins":[
@@ -95,7 +100,8 @@
       "Colour":0,
       "ValueDisplayMode":0,
       "Side":0,
-      "SideSlot":0
+      "SideSlot":0,
+      "Notes":"On only when all five inputs are on"
     }
   ],
   "SubChips":[

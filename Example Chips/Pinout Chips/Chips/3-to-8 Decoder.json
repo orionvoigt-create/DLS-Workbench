@@ -27,7 +27,8 @@
       "Colour":0,
       "ValueDisplayMode":0,
       "Side":0,
-      "SideSlot":0
+      "SideSlot":0,
+      "Notes":"Bit 2 of the number of the output to turn on (the highest)"
     },
     {
       "Name":"A",
@@ -40,7 +41,8 @@
       "Colour":0,
       "ValueDisplayMode":0,
       "Side":0,
-      "SideSlot":0
+      "SideSlot":0,
+      "Notes":"Bit 1 of the number of the output to turn on"
     },
     {
       "Name":"A",
@@ -53,7 +55,8 @@
       "Colour":0,
       "ValueDisplayMode":0,
       "Side":0,
-      "SideSlot":0
+      "SideSlot":0,
+      "Notes":"Bit 0 of the number of the output to turn on (the lowest)"
     },
     {
       "Name":"EN",
@@ -66,7 +69,8 @@
       "Colour":0,
       "ValueDisplayMode":0,
       "Side":0,
-      "SideSlot":0
+      "SideSlot":0,
+      "Notes":"Enable: all outputs are off while this is off"
     }
   ],
   "OutputPins":[
@@ -81,7 +85,8 @@
       "Colour":0,
       "ValueDisplayMode":0,
       "Side":0,
-      "SideSlot":0
+      "SideSlot":0,
+      "Notes":"On when A is 0 and EN is on (the lowest)"
     },
     {
       "Name":"Y",
@@ -94,7 +99,8 @@
       "Colour":0,
       "ValueDisplayMode":0,
       "Side":0,
-      "SideSlot":0
+      "SideSlot":0,
+      "Notes":"On when A is 1 and EN is on"
     },
     {
       "Name":"Y",
@@ -107,7 +113,8 @@
       "Colour":0,
       "ValueDisplayMode":0,
       "Side":0,
-      "SideSlot":0
+      "SideSlot":0,
+      "Notes":"On when A is 2 and EN is on"
     },
     {
       "Name":"Y",
@@ -120,7 +127,8 @@
       "Colour":0,
       "ValueDisplayMode":0,
       "Side":0,
-      "SideSlot":0
+      "SideSlot":0,
+      "Notes":"On when A is 3 and EN is on"
     },
     {
       "Name":"Y",
@@ -133,7 +141,8 @@
       "Colour":0,
       "ValueDisplayMode":0,
       "Side":0,
-      "SideSlot":0
+      "SideSlot":0,
+      "Notes":"On when A is 4 and EN is on"
     },
     {
       "Name":"Y",
@@ -146,7 +155,8 @@
       "Colour":0,
       "ValueDisplayMode":0,
       "Side":0,
-      "SideSlot":0
+      "SideSlot":0,
+      "Notes":"On when A is 5 and EN is on"
     },
     {
       "Name":"Y",
@@ -159,7 +169,8 @@
       "Colour":0,
       "ValueDisplayMode":0,
       "Side":0,
-      "SideSlot":0
+      "SideSlot":0,
+      "Notes":"On when A is 6 and EN is on"
     },
     {
       "Name":"Y",
@@ -172,7 +183,8 @@
       "Colour":0,
       "ValueDisplayMode":0,
       "Side":0,
-      "SideSlot":0
+      "SideSlot":0,
+      "Notes":"On when A is 7 and EN is on (the highest)"
     }
   ],
   "SubChips":[

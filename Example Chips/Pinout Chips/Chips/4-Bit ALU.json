@@ -1,6 +1,6 @@
 {
   "DLSVersion": "2.1.6",
-  "ModVersion": "1.8.0",
+  "ModVersion": "1.14.0",
   "Name": "4-Bit ALU",
   "NameLocation": 0,
   "PinLabels": 1,
@@ -27,7 +27,8 @@
       "Colour":0,
       "ValueDisplayMode":0,
       "Side":0,
-      "SideSlot":0
+      "SideSlot":0,
+      "Notes":"Bit 3 of A (the highest)"
     },
     {
       "Name":"A",
@@ -40,7 +41,8 @@
       "Colour":0,
       "ValueDisplayMode":0,
       "Side":0,
-      "SideSlot":0
+      "SideSlot":0,
+      "Notes":"Bit 2 of A"
     },
     {
       "Name":"A",
@@ -53,7 +55,8 @@
       "Colour":0,
       "ValueDisplayMode":0,
       "Side":0,
-      "SideSlot":0
+      "SideSlot":0,
+      "Notes":"Bit 1 of A"
     },
     {
       "Name":"A",
@@ -66,7 +69,8 @@
       "Colour":0,
       "ValueDisplayMode":0,
       "Side":0,
-      "SideSlot":0
+      "SideSlot":0,
+      "Notes":"Bit 0 of A (the lowest)"
     },
     {
       "Name":"B",
@@ -79,7 +83,8 @@
       "Colour":0,
       "ValueDisplayMode":0,
       "Side":0,
-      "SideSlot":0
+      "SideSlot":0,
+      "Notes":"Bit 3 of B (the highest)"
     },
     {
       "Name":"B",
@@ -92,7 +97,8 @@
       "Colour":0,
       "ValueDisplayMode":0,
       "Side":0,
-      "SideSlot":0
+      "SideSlot":0,
+      "Notes":"Bit 2 of B"
     },
     {
       "Name":"B",
@@ -105,7 +111,8 @@
       "Colour":0,
       "ValueDisplayMode":0,
       "Side":0,
-      "SideSlot":0
+      "SideSlot":0,
+      "Notes":"Bit 1 of B"
     },
     {
       "Name":"B",
@@ -118,7 +125,8 @@
       "Colour":0,
       "ValueDisplayMode":0,
       "Side":0,
-      "SideSlot":0
+      "SideSlot":0,
+      "Notes":"Bit 0 of B (the lowest)"
     },
     {
       "Name":"SUB",
@@ -131,7 +139,8 @@
       "Colour":0,
       "ValueDisplayMode":0,
       "Side":0,
-      "SideSlot":0
+      "SideSlot":0,
+      "Notes":"Subtract: on gives A - B instead of A + B"
     }
   ],
   "OutputPins":[
@@ -146,7 +155,8 @@
       "Colour":0,
       "ValueDisplayMode":0,
       "Side":0,
-      "SideSlot":0
+      "SideSlot":0,
+      "Notes":"Bit 3 of the answer (the highest)"
     },
     {
       "Name":"S",
@@ -159,7 +169,8 @@
       "Colour":0,
       "ValueDisplayMode":0,
       "Side":0,
-      "SideSlot":0
+      "SideSlot":0,
+      "Notes":"Bit 2 of the answer"
     },
     {
       "Name":"S",
@@ -172,7 +183,8 @@
       "Colour":0,
       "ValueDisplayMode":0,
       "Side":0,
-      "SideSlot":0
+      "SideSlot":0,
+      "Notes":"Bit 1 of the answer"
     },
     {
       "Name":"S",
@@ -185,7 +197,8 @@
       "Colour":0,
       "ValueDisplayMode":0,
       "Side":0,
-      "SideSlot":0
+      "SideSlot":0,
+      "Notes":"Bit 0 of the answer (the lowest)"
     },
     {
       "Name":"C",
@@ -198,7 +211,8 @@
       "Colour":0,
       "ValueDisplayMode":0,
       "Side":0,
-      "SideSlot":0
+      "SideSlot":0,
+      "Notes":"Carry out: on when the answer is too big for the outputs"
     },
     {
       "Name":"NEG",
@@ -211,7 +225,8 @@
       "Colour":0,
       "ValueDisplayMode":0,
       "Side":0,
-      "SideSlot":0
+      "SideSlot":0,
+      "Notes":"Negative: the highest bit of the answer"
     },
     {
       "Name":"ZERO",
@@ -224,7 +239,8 @@
       "Colour":0,
       "ValueDisplayMode":0,
       "Side":0,
-      "SideSlot":0
+      "SideSlot":0,
+      "Notes":"Zero: on when the answer is 0"
     }
   ],
   "SubChips":[

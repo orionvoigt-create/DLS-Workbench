@@ -28,7 +28,8 @@
       "Colour":0,
       "ValueDisplayMode":0,
       "Side":0,
-      "SideSlot":0
+      "SideSlot":0,
+      "Notes":"One of the eight inputs"
     },
     {
       "Name":"B",
@@ -41,7 +42,8 @@
       "Colour":0,
       "ValueDisplayMode":0,
       "Side":0,
-      "SideSlot":0
+      "SideSlot":0,
+      "Notes":"One of the eight inputs"
     },
     {
       "Name":"C",
@@ -54,7 +56,8 @@
       "Colour":0,
       "ValueDisplayMode":0,
       "Side":0,
-      "SideSlot":0
+      "SideSlot":0,
+      "Notes":"One of the eight inputs"
     },
     {
       "Name":"D",
@@ -67,7 +70,8 @@
       "Colour":0,
       "ValueDisplayMode":0,
       "Side":0,
-      "SideSlot":0
+      "SideSlot":0,
+      "Notes":"One of the eight inputs"
     },
     {
       "Name":"E",
@@ -80,7 +84,8 @@
       "Colour":0,
       "ValueDisplayMode":0,
       "Side":0,
-      "SideSlot":0
+      "SideSlot":0,
+      "Notes":"One of the eight inputs"
     },
     {
       "Name":"F",
@@ -93,7 +98,8 @@
       "Colour":0,
       "ValueDisplayMode":0,
       "Side":0,
-      "SideSlot":0
+      "SideSlot":0,
+      "Notes":"One of the eight inputs"
     },
     {
       "Name":"G",
@@ -106,7 +112,8 @@
       "Colour":0,
       "ValueDisplayMode":0,
       "Side":0,
-      "SideSlot":0
+      "SideSlot":0,
+      "Notes":"One of the eight inputs"
     },
     {
       "Name":"H",
@@ -119,7 +126,8 @@
       "Colour":0,
       "ValueDisplayMode":0,
       "Side":0,
-      "SideSlot":0
+      "SideSlot":0,
+      "Notes":"One of the eight inputs"
     }
   ],
   "OutputPins":[
@@ -134,7 +142,8 @@
       "Colour":0,
       "ValueDisplayMode":0,
       "Side":0,
-      "SideSlot":0
+      "SideSlot":0,
+      "Notes":"On when at least one input is on"
     }
   ],
   "SubChips":[

@@ -27,7 +27,8 @@
       "Colour":0,
       "ValueDisplayMode":0,
       "Side":0,
-      "SideSlot":0
+      "SideSlot":0,
+      "Notes":"Bit 7 of the number to shift (the highest)"
     },
     {
       "Name":"D",
@@ -40,7 +41,8 @@
       "Colour":0,
       "ValueDisplayMode":0,
       "Side":0,
-      "SideSlot":0
+      "SideSlot":0,
+      "Notes":"Bit 6 of the number to shift"
     },
     {
       "Name":"D",
@@ -53,7 +55,8 @@
       "Colour":0,
       "ValueDisplayMode":0,
       "Side":0,
-      "SideSlot":0
+      "SideSlot":0,
+      "Notes":"Bit 5 of the number to shift"
     },
     {
       "Name":"D",
@@ -66,7 +69,8 @@
       "Colour":0,
       "ValueDisplayMode":0,
       "Side":0,
-      "SideSlot":0
+      "SideSlot":0,
+      "Notes":"Bit 4 of the number to shift"
     },
     {
       "Name":"D",
@@ -79,7 +83,8 @@
       "Colour":0,
       "ValueDisplayMode":0,
       "Side":0,
-      "SideSlot":0
+      "SideSlot":0,
+      "Notes":"Bit 3 of the number to shift"
     },
     {
       "Name":"D",
@@ -92,7 +97,8 @@
       "Colour":0,
       "ValueDisplayMode":0,
       "Side":0,
-      "SideSlot":0
+      "SideSlot":0,
+      "Notes":"Bit 2 of the number to shift"
     },
     {
       "Name":"D",
@@ -105,7 +111,8 @@
       "Colour":0,
       "ValueDisplayMode":0,
       "Side":0,
-      "SideSlot":0
+      "SideSlot":0,
+      "Notes":"Bit 1 of the number to shift"
     },
     {
       "Name":"D",
@@ -118,7 +125,8 @@
       "Colour":0,
       "ValueDisplayMode":0,
       "Side":0,
-      "SideSlot":0
+      "SideSlot":0,
+      "Notes":"Bit 0 of the number to shift (the lowest)"
     },
     {
       "Name":"S",
@@ -131,7 +139,8 @@
       "Colour":0,
       "ValueDisplayMode":0,
       "Side":0,
-      "SideSlot":0
+      "SideSlot":0,
+      "Notes":"Bit 2 of how many places to shift, 0 to 7 (the highest)"
     },
     {
       "Name":"S",
@@ -144,7 +153,8 @@
       "Colour":0,
       "ValueDisplayMode":0,
       "Side":0,
-      "SideSlot":0
+      "SideSlot":0,
+      "Notes":"Bit 1 of how many places to shift, 0 to 7"
     },
     {
       "Name":"S",
@@ -157,7 +167,8 @@
       "Colour":0,
       "ValueDisplayMode":0,
       "Side":0,
-      "SideSlot":0
+      "SideSlot":0,
+      "Notes":"Bit 0 of how many places to shift, 0 to 7 (the lowest)"
     },
     {
       "Name":"LEFT",
@@ -170,7 +181,8 @@
       "Colour":0,
       "ValueDisplayMode":0,
       "Side":0,
-      "SideSlot":0
+      "SideSlot":0,
+      "Notes":"Shifts left while on, right while off"
     },
     {
       "Name":"FILL",
@@ -183,7 +195,8 @@
       "Colour":0,
       "ValueDisplayMode":0,
       "Side":0,
-      "SideSlot":0
+      "SideSlot":0,
+      "Notes":"The bit that goes into the empty places"
     }
   ],
   "OutputPins":[
@@ -198,7 +211,8 @@
       "Colour":0,
       "ValueDisplayMode":0,
       "Side":0,
-      "SideSlot":0
+      "SideSlot":0,
+      "Notes":"Bit 7 of the shifted number (the highest)"
     },
     {
       "Name":"Y",
@@ -211,7 +225,8 @@
       "Colour":0,
       "ValueDisplayMode":0,
       "Side":0,
-      "SideSlot":0
+      "SideSlot":0,
+      "Notes":"Bit 6 of the shifted number"
     },
     {
       "Name":"Y",
@@ -224,7 +239,8 @@
       "Colour":0,
       "ValueDisplayMode":0,
       "Side":0,
-      "SideSlot":0
+      "SideSlot":0,
+      "Notes":"Bit 5 of the shifted number"
     },
     {
       "Name":"Y",
@@ -237,7 +253,8 @@
       "Colour":0,
       "ValueDisplayMode":0,
       "Side":0,
-      "SideSlot":0
+      "SideSlot":0,
+      "Notes":"Bit 4 of the shifted number"
     },
     {
       "Name":"Y",
@@ -250,7 +267,8 @@
       "Colour":0,
       "ValueDisplayMode":0,
       "Side":0,
-      "SideSlot":0
+      "SideSlot":0,
+      "Notes":"Bit 3 of the shifted number"
     },
     {
       "Name":"Y",
@@ -263,7 +281,8 @@
       "Colour":0,
       "ValueDisplayMode":0,
       "Side":0,
-      "SideSlot":0
+      "SideSlot":0,
+      "Notes":"Bit 2 of the shifted number"
     },
     {
       "Name":"Y",
@@ -276,7 +295,8 @@
       "Colour":0,
       "ValueDisplayMode":0,
       "Side":0,
-      "SideSlot":0
+      "SideSlot":0,
+      "Notes":"Bit 1 of the shifted number"
     },
     {
       "Name":"Y",
@@ -289,7 +309,8 @@
       "Colour":0,
       "ValueDisplayMode":0,
       "Side":0,
-      "SideSlot":0
+      "SideSlot":0,
+      "Notes":"Bit 0 of the shifted number (the lowest)"
     },
     {
       "Name":"C",
@@ -302,7 +323,8 @@
       "Colour":0,
       "ValueDisplayMode":0,
       "Side":0,
-      "SideSlot":0
+      "SideSlot":0,
+      "Notes":"The last bit that fell out"
     }
   ],
   "SubChips":[

@@ -1,6 +1,6 @@
 {
   "DLSVersion": "2.1.6",
-  "ModVersion": "1.6.0",
+  "ModVersion": "1.14.0",
   "Name": "4-Bit Register",
   "NameLocation": 0,
   "PinLabels": 1,
@@ -27,7 +27,8 @@
       "Colour":4,
       "ValueDisplayMode":0,
       "Side":1,
-      "SideSlot":-6
+      "SideSlot":-6,
+      "Notes":"Bit 3 of the value to store (the highest)"
     },
     {
       "Name":"D",
@@ -40,7 +41,8 @@
       "Colour":4,
       "ValueDisplayMode":0,
       "Side":1,
-      "SideSlot":-4
+      "SideSlot":-4,
+      "Notes":"Bit 2 of the value to store"
     },
     {
       "Name":"D",
@@ -53,7 +55,8 @@
       "Colour":4,
       "ValueDisplayMode":0,
       "Side":1,
-      "SideSlot":-2
+      "SideSlot":-2,
+      "Notes":"Bit 1 of the value to store"
     },
     {
       "Name":"D",
@@ -66,7 +69,8 @@
       "Colour":4,
       "ValueDisplayMode":0,
       "Side":1,
-      "SideSlot":0
+      "SideSlot":0,
+      "Notes":"Bit 0 of the value to store (the lowest)"
     },
     {
       "Name":"WE",
@@ -79,7 +83,8 @@
       "Colour":1,
       "ValueDisplayMode":0,
       "Side":1,
-      "SideSlot":2
+      "SideSlot":2,
+      "Notes":"Write enable: new data is stored only while on"
     },
     {
       "Name":"CLK",
@@ -92,7 +97,8 @@
       "Colour":0,
       "ValueDisplayMode":0,
       "Side":1,
-      "SideSlot":4
+      "SideSlot":4,
+      "Notes":"Clock: the chip acts on each pulse"
     }
   ],
   "OutputPins":[
@@ -107,7 +113,8 @@
       "Colour":0,
       "ValueDisplayMode":0,
       "Side":2,
-      "SideSlot":-4
+      "SideSlot":-4,
+      "Notes":"Bit 3 of the stored value (the highest)"
     },
     {
       "Name":"Q",
@@ -120,7 +127,8 @@
       "Colour":0,
       "ValueDisplayMode":0,
       "Side":2,
-      "SideSlot":-2
+      "SideSlot":-2,
+      "Notes":"Bit 2 of the stored value"
     },
     {
       "Name":"Q",
@@ -133,7 +141,8 @@
       "Colour":0,
       "ValueDisplayMode":0,
       "Side":2,
-      "SideSlot":0
+      "SideSlot":0,
+      "Notes":"Bit 1 of the stored value"
     },
     {
       "Name":"Q",
@@ -146,7 +155,8 @@
       "Colour":0,
       "ValueDisplayMode":0,
       "Side":2,
-      "SideSlot":2
+      "SideSlot":2,
+      "Notes":"Bit 0 of the stored value (the lowest)"
     }
   ],
   "SubChips":[

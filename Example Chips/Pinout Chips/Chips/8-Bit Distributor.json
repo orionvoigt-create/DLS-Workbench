@@ -27,7 +27,8 @@
       "Colour":0,
       "ValueDisplayMode":0,
       "Side":0,
-      "SideSlot":0
+      "SideSlot":0,
+      "Notes":"Bit 7 of the input (the highest)"
     },
     {
       "Name":"D",
@@ -40,7 +41,8 @@
       "Colour":0,
       "ValueDisplayMode":0,
       "Side":0,
-      "SideSlot":0
+      "SideSlot":0,
+      "Notes":"Bit 6 of the input"
     },
     {
       "Name":"D",
@@ -53,7 +55,8 @@
       "Colour":0,
       "ValueDisplayMode":0,
       "Side":0,
-      "SideSlot":0
+      "SideSlot":0,
+      "Notes":"Bit 5 of the input"
     },
     {
       "Name":"D",
@@ -66,7 +69,8 @@
       "Colour":0,
       "ValueDisplayMode":0,
       "Side":0,
-      "SideSlot":0
+      "SideSlot":0,
+      "Notes":"Bit 4 of the input"
     },
     {
       "Name":"D",
@@ -79,7 +83,8 @@
       "Colour":0,
       "ValueDisplayMode":0,
       "Side":0,
-      "SideSlot":0
+      "SideSlot":0,
+      "Notes":"Bit 3 of the input"
     },
     {
       "Name":"D",
@@ -92,7 +97,8 @@
       "Colour":0,
       "ValueDisplayMode":0,
       "Side":0,
-      "SideSlot":0
+      "SideSlot":0,
+      "Notes":"Bit 2 of the input"
     },
     {
       "Name":"D",
@@ -105,7 +111,8 @@
       "Colour":0,
       "ValueDisplayMode":0,
       "Side":0,
-      "SideSlot":0
+      "SideSlot":0,
+      "Notes":"Bit 1 of the input"
     },
     {
       "Name":"D",
@@ -118,7 +125,8 @@
       "Colour":0,
       "ValueDisplayMode":0,
       "Side":0,
-      "SideSlot":0
+      "SideSlot":0,
+      "Notes":"Bit 0 of the input (the lowest)"
     },
     {
       "Name":"SEL",
@@ -131,7 +139,8 @@
       "Colour":0,
       "ValueDisplayMode":0,
       "Side":0,
-      "SideSlot":0
+      "SideSlot":0,
+      "Notes":"Off sends D to A, on sends it to B"
     }
   ],
   "OutputPins":[
@@ -146,7 +155,8 @@
       "Colour":0,
       "ValueDisplayMode":0,
       "Side":0,
-      "SideSlot":0
+      "SideSlot":0,
+      "Notes":"Bit 7 of A: gets D while SEL is off (the highest)"
     },
     {
       "Name":"A",
@@ -159,7 +169,8 @@
       "Colour":0,
       "ValueDisplayMode":0,
       "Side":0,
-      "SideSlot":0
+      "SideSlot":0,
+      "Notes":"Bit 6 of A: gets D while SEL is off"
     },
     {
       "Name":"A",
@@ -172,7 +183,8 @@
       "Colour":0,
       "ValueDisplayMode":0,
       "Side":0,
-      "SideSlot":0
+      "SideSlot":0,
+      "Notes":"Bit 5 of A: gets D while SEL is off"
     },
     {
       "Name":"A",
@@ -185,7 +197,8 @@
       "Colour":0,
       "ValueDisplayMode":0,
       "Side":0,
-      "SideSlot":0
+      "SideSlot":0,
+      "Notes":"Bit 4 of A: gets D while SEL is off"
     },
     {
       "Name":"A",
@@ -198,7 +211,8 @@
       "Colour":0,
       "ValueDisplayMode":0,
       "Side":0,
-      "SideSlot":0
+      "SideSlot":0,
+      "Notes":"Bit 3 of A: gets D while SEL is off"
     },
     {
       "Name":"A",
@@ -211,7 +225,8 @@
       "Colour":0,
       "ValueDisplayMode":0,
       "Side":0,
-      "SideSlot":0
+      "SideSlot":0,
+      "Notes":"Bit 2 of A: gets D while SEL is off"
     },
     {
       "Name":"A",
@@ -224,7 +239,8 @@
       "Colour":0,
       "ValueDisplayMode":0,
       "Side":0,
-      "SideSlot":0
+      "SideSlot":0,
+      "Notes":"Bit 1 of A: gets D while SEL is off"
     },
     {
       "Name":"A",
@@ -237,7 +253,8 @@
       "Colour":0,
       "ValueDisplayMode":0,
       "Side":0,
-      "SideSlot":0
+      "SideSlot":0,
+      "Notes":"Bit 0 of A: gets D while SEL is off (the lowest)"
     },
     {
       "Name":"B",
@@ -250,7 +267,8 @@
       "Colour":0,
       "ValueDisplayMode":0,
       "Side":0,
-      "SideSlot":0
+      "SideSlot":0,
+      "Notes":"Bit 7 of B: gets D while SEL is on (the highest)"
     },
     {
       "Name":"B",
@@ -263,7 +281,8 @@
       "Colour":0,
       "ValueDisplayMode":0,
       "Side":0,
-      "SideSlot":0
+      "SideSlot":0,
+      "Notes":"Bit 6 of B: gets D while SEL is on"
     },
     {
       "Name":"B",
@@ -276,7 +295,8 @@
       "Colour":0,
       "ValueDisplayMode":0,
       "Side":0,
-      "SideSlot":0
+      "SideSlot":0,
+      "Notes":"Bit 5 of B: gets D while SEL is on"
     },
     {
       "Name":"B",
@@ -289,7 +309,8 @@
       "Colour":0,
       "ValueDisplayMode":0,
       "Side":0,
-      "SideSlot":0
+      "SideSlot":0,
+      "Notes":"Bit 4 of B: gets D while SEL is on"
     },
     {
       "Name":"B",
@@ -302,7 +323,8 @@
       "Colour":0,
       "ValueDisplayMode":0,
       "Side":0,
-      "SideSlot":0
+      "SideSlot":0,
+      "Notes":"Bit 3 of B: gets D while SEL is on"
     },
     {
       "Name":"B",
@@ -315,7 +337,8 @@
       "Colour":0,
       "ValueDisplayMode":0,
       "Side":0,
-      "SideSlot":0
+      "SideSlot":0,
+      "Notes":"Bit 2 of B: gets D while SEL is on"
     },
     {
       "Name":"B",
@@ -328,7 +351,8 @@
       "Colour":0,
       "ValueDisplayMode":0,
       "Side":0,
-      "SideSlot":0
+      "SideSlot":0,
+      "Notes":"Bit 1 of B: gets D while SEL is on"
     },
     {
       "Name":"B",
@@ -341,7 +365,8 @@
       "Colour":0,
       "ValueDisplayMode":0,
       "Side":0,
-      "SideSlot":0
+      "SideSlot":0,
+      "Notes":"Bit 0 of B: gets D while SEL is on (the lowest)"
     }
   ],
   "SubChips":[

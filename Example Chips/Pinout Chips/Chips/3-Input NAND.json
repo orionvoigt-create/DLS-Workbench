@@ -28,7 +28,8 @@
       "Colour":0,
       "ValueDisplayMode":0,
       "Side":0,
-      "SideSlot":0
+      "SideSlot":0,
+      "Notes":"One of the three inputs"
     },
     {
       "Name":"B",
@@ -41,7 +42,8 @@
       "Colour":0,
       "ValueDisplayMode":0,
       "Side":0,
-      "SideSlot":0
+      "SideSlot":0,
+      "Notes":"One of the three inputs"
     },
     {
       "Name":"C",
@@ -54,7 +56,8 @@
       "Colour":0,
       "ValueDisplayMode":0,
       "Side":0,
-      "SideSlot":0
+      "SideSlot":0,
+      "Notes":"One of the three inputs"
     }
   ],
   "OutputPins":[
@@ -69,7 +72,8 @@
       "Colour":0,
       "ValueDisplayMode":0,
       "Side":0,
-      "SideSlot":0
+      "SideSlot":0,
+      "Notes":"Off only when all three inputs are on"
     }
   ],
   "SubChips":[

@@ -1,6 +1,6 @@
 {
   "DLSVersion": "2.1.6",
-  "ModVersion": "1.9.0",
+  "ModVersion": "1.14.0",
   "Name": "8-Bit MPU 2",
   "NameLocation": 0,
   "PinLabels": 1,
@@ -27,7 +27,8 @@
       "Colour":0,
       "ValueDisplayMode":0,
       "Side":1,
-      "SideSlot":-15
+      "SideSlot":-15,
+      "Notes":"Clock: the chip acts on each pulse"
     },
     {
       "Name":"",
@@ -40,7 +41,8 @@
       "Colour":0,
       "ValueDisplayMode":0,
       "Side":1,
-      "SideSlot":-19
+      "SideSlot":-19,
+      "Notes":"Reset: starts the program over from row 00 while off"
     },
     {
       "Name":"INT",
@@ -53,7 +55,8 @@
       "Colour":0,
       "ValueDisplayMode":0,
       "Side":1,
-      "SideSlot":-11
+      "SideSlot":-11,
+      "Notes":"Interrupt: calls row F0 while interrupts are on"
     },
     {
       "Name":"D",
@@ -68,7 +71,8 @@
       "Side":2,
       "SideSlot":-11,
       "IsTwoWay":true,
-      "IsFlipped":true
+      "IsFlipped":true,
+      "Notes":"Bit 7 of the data read from address 20 to FF (the highest)"
     },
     {
       "Name":"D",
@@ -83,7 +87,8 @@
       "Side":2,
       "SideSlot":-9,
       "IsTwoWay":true,
-      "IsFlipped":true
+      "IsFlipped":true,
+      "Notes":"Bit 6 of the data read from address 20 to FF"
     },
     {
       "Name":"D",
@@ -98,7 +103,8 @@
       "Side":2,
       "SideSlot":-7,
       "IsTwoWay":true,
-      "IsFlipped":true
+      "IsFlipped":true,
+      "Notes":"Bit 5 of the data read from address 20 to FF"
     },
     {
       "Name":"D",
@@ -113,7 +119,8 @@
       "Side":2,
       "SideSlot":-5,
       "IsTwoWay":true,
-      "IsFlipped":true
+      "IsFlipped":true,
+      "Notes":"Bit 4 of the data read from address 20 to FF"
     },
     {
       "Name":"D",
@@ -128,7 +135,8 @@
       "Side":2,
       "SideSlot":-3,
       "IsTwoWay":true,
-      "IsFlipped":true
+      "IsFlipped":true,
+      "Notes":"Bit 3 of the data read from address 20 to FF"
     },
     {
       "Name":"D",
@@ -143,7 +151,8 @@
       "Side":2,
       "SideSlot":-1,
       "IsTwoWay":true,
-      "IsFlipped":true
+      "IsFlipped":true,
+      "Notes":"Bit 2 of the data read from address 20 to FF"
     },
     {
       "Name":"D",
@@ -158,7 +167,8 @@
       "Side":2,
       "SideSlot":1,
       "IsTwoWay":true,
-      "IsFlipped":true
+      "IsFlipped":true,
+      "Notes":"Bit 1 of the data read from address 20 to FF"
     },
     {
       "Name":"D",
@@ -173,7 +183,8 @@
       "Side":2,
       "SideSlot":3,
       "IsTwoWay":true,
-      "IsFlipped":true
+      "IsFlipped":true,
+      "Notes":"Bit 0 of the data read from address 20 to FF (the lowest)"
     }
   ],
   "OutputPins":[
@@ -188,7 +199,8 @@
       "Colour":0,
       "ValueDisplayMode":0,
       "Side":2,
-      "SideSlot":6
+      "SideSlot":6,
+      "Notes":"Bit 7 of the address (the highest)"
     },
     {
       "Name":"A",
@@ -201,7 +213,8 @@
       "Colour":0,
       "ValueDisplayMode":0,
       "Side":2,
-      "SideSlot":8
+      "SideSlot":8,
+      "Notes":"Bit 6 of the address"
     },
     {
       "Name":"A",
@@ -214,7 +227,8 @@
       "Colour":0,
       "ValueDisplayMode":0,
       "Side":2,
-      "SideSlot":10
+      "SideSlot":10,
+      "Notes":"Bit 5 of the address"
     },
     {
       "Name":"A",
@@ -227,7 +241,8 @@
       "Colour":0,
       "ValueDisplayMode":0,
       "Side":2,
-      "SideSlot":12
+      "SideSlot":12,
+      "Notes":"Bit 4 of the address"
     },
     {
       "Name":"A",
@@ -240,7 +255,8 @@
       "Colour":0,
       "ValueDisplayMode":0,
       "Side":2,
-      "SideSlot":14
+      "SideSlot":14,
+      "Notes":"Bit 3 of the address"
     },
     {
       "Name":"A",
@@ -253,7 +269,8 @@
       "Colour":0,
       "ValueDisplayMode":0,
       "Side":2,
-      "SideSlot":16
+      "SideSlot":16,
+      "Notes":"Bit 2 of the address"
     },
     {
       "Name":"A",
@@ -266,7 +283,8 @@
       "Colour":0,
       "ValueDisplayMode":0,
       "Side":2,
-      "SideSlot":18
+      "SideSlot":18,
+      "Notes":"Bit 1 of the address"
     },
     {
       "Name":"A",
@@ -279,7 +297,8 @@
       "Colour":0,
       "ValueDisplayMode":0,
       "Side":2,
-      "SideSlot":20
+      "SideSlot":20,
+      "Notes":"Bit 0 of the address (the lowest)"
     },
     {
       "Name":"",
@@ -292,7 +311,8 @@
       "Colour":0,
       "ValueDisplayMode":0,
       "Side":2,
-      "SideSlot":-19
+      "SideSlot":-19,
+      "Notes":"Write: goes off while writing to the address on A"
     },
     {
       "Name":"",
@@ -305,7 +325,8 @@
       "Colour":0,
       "ValueDisplayMode":0,
       "Side":2,
-      "SideSlot":-15
+      "SideSlot":-15,
+      "Notes":"Read: goes off while reading from the address on A"
     }
   ],
   "SubChips":[

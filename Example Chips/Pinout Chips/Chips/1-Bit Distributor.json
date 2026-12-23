@@ -27,7 +27,8 @@
       "Colour":0,
       "ValueDisplayMode":0,
       "Side":0,
-      "SideSlot":0
+      "SideSlot":0,
+      "Notes":"The input"
     },
     {
       "Name":"SEL",
@@ -40,7 +41,8 @@
       "Colour":0,
       "ValueDisplayMode":0,
       "Side":0,
-      "SideSlot":0
+      "SideSlot":0,
+      "Notes":"Off sends D to A, on sends it to B"
     }
   ],
   "OutputPins":[
@@ -55,7 +57,8 @@
       "Colour":0,
       "ValueDisplayMode":0,
       "Side":0,
-      "SideSlot":0
+      "SideSlot":0,
+      "Notes":"Gets D while SEL is off, else 0"
     },
     {
       "Name":"B",
@@ -68,7 +71,8 @@
       "Colour":0,
       "ValueDisplayMode":0,
       "Side":0,
-      "SideSlot":0
+      "SideSlot":0,
+      "Notes":"Gets D while SEL is on, else 0"
     }
   ],
   "SubChips":[

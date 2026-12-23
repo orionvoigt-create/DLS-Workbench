@@ -1,6 +1,6 @@
 {
   "DLSVersion": "2.1.6",
-  "ModVersion": "1.6.0",
+  "ModVersion": "1.14.0",
   "Name": "7474 D Flip-Flop",
   "NameLocation": 0,
   "PinLabels": 1,
@@ -27,7 +27,8 @@
       "Colour":0,
       "ValueDisplayMode":0,
       "Side":1,
-      "SideSlot":-2
+      "SideSlot":-2,
+      "Notes":"Preset: sets Q to 1 while off"
     },
     {
       "Name":"",
@@ -40,7 +41,8 @@
       "Colour":0,
       "ValueDisplayMode":0,
       "Side":1,
-      "SideSlot":0
+      "SideSlot":0,
+      "Notes":"Clear: sets Q to 0 while off"
     },
     {
       "Name":"CLK",
@@ -53,7 +55,8 @@
       "Colour":0,
       "ValueDisplayMode":0,
       "Side":1,
-      "SideSlot":2
+      "SideSlot":2,
+      "Notes":"Clock: the chip acts on each pulse"
     },
     {
       "Name":"D",
@@ -66,7 +69,8 @@
       "Colour":0,
       "ValueDisplayMode":0,
       "Side":1,
-      "SideSlot":-4
+      "SideSlot":-4,
+      "Notes":"Data: the value to store"
     }
   ],
   "OutputPins":[
@@ -81,7 +85,8 @@
       "Colour":0,
       "ValueDisplayMode":0,
       "Side":2,
-      "SideSlot":-2
+      "SideSlot":-2,
+      "Notes":"The stored value"
     },
     {
       "Name":"",
@@ -94,7 +99,8 @@
       "Colour":0,
       "ValueDisplayMode":0,
       "Side":2,
-      "SideSlot":0
+      "SideSlot":0,
+      "Notes":"The opposite of Q"
     }
   ],
   "SubChips":[

@@ -1,6 +1,6 @@
 {
   "DLSVersion": "2.1.6",
-  "ModVersion": "1.8.0",
+  "ModVersion": "1.14.0",
   "Name": "1-Bit ALU",
   "NameLocation": 0,
   "PinLabels": 1,
@@ -27,7 +27,8 @@
       "Colour":0,
       "ValueDisplayMode":0,
       "Side":1,
-      "SideSlot":-6
+      "SideSlot":-6,
+      "Notes":"This bit of A"
     },
     {
       "Name":"B",
@@ -40,7 +41,8 @@
       "Colour":0,
       "ValueDisplayMode":0,
       "Side":1,
-      "SideSlot":-4
+      "SideSlot":-4,
+      "Notes":"This bit of B"
     },
     {
       "Name":"C",
@@ -53,7 +55,8 @@
       "Colour":0,
       "ValueDisplayMode":0,
       "Side":1,
-      "SideSlot":-2
+      "SideSlot":-2,
+      "Notes":"Carry in from the bit below"
     },
     {
       "Name":"SUB",
@@ -66,7 +69,8 @@
       "Colour":0,
       "ValueDisplayMode":0,
       "Side":1,
-      "SideSlot":0
+      "SideSlot":0,
+      "Notes":"Subtract: on gives A - B instead of A + B"
     },
     {
       "Name":"OP",
@@ -79,7 +83,8 @@
       "Colour":0,
       "ValueDisplayMode":0,
       "Side":1,
-      "SideSlot":2
+      "SideSlot":2,
+      "Notes":"Operation, high bit: 00 add, 01 AND, 10 OR, 11 XOR"
     },
     {
       "Name":"OP",
@@ -92,7 +97,8 @@
       "Colour":0,
       "ValueDisplayMode":0,
       "Side":1,
-      "SideSlot":4
+      "SideSlot":4,
+      "Notes":"Operation, low bit: 00 add, 01 AND, 10 OR, 11 XOR"
     }
   ],
   "OutputPins":[
@@ -107,7 +113,8 @@
       "Colour":0,
       "ValueDisplayMode":0,
       "Side":2,
-      "SideSlot":0
+      "SideSlot":0,
+      "Notes":"Carry out to CIN of the bit above"
     },
     {
       "Name":"S",
@@ -120,7 +127,8 @@
       "Colour":0,
       "ValueDisplayMode":0,
       "Side":2,
-      "SideSlot":-2
+      "SideSlot":-2,
+      "Notes":"This bit of the answer"
     }
   ],
   "SubChips":[

@@ -1,6 +1,6 @@
 {
   "DLSVersion": "2.1.6",
-  "ModVersion": "1.6.0",
+  "ModVersion": "1.14.0",
   "Name": "JK Flip-Flop",
   "NameLocation": 0,
   "PinLabels": 1,
@@ -27,7 +27,8 @@
       "Colour":0,
       "ValueDisplayMode":0,
       "Side":1,
-      "SideSlot":-3
+      "SideSlot":-3,
+      "Notes":"Sets Q to 1 on the clock (with K on too: switches it over)"
     },
     {
       "Name":"CLK",
@@ -40,7 +41,8 @@
       "Colour":0,
       "ValueDisplayMode":0,
       "Side":1,
-      "SideSlot":1
+      "SideSlot":1,
+      "Notes":"Clock: the chip acts on each pulse"
     },
     {
       "Name":"K",
@@ -53,7 +55,8 @@
       "Colour":0,
       "ValueDisplayMode":0,
       "Side":1,
-      "SideSlot":-1
+      "SideSlot":-1,
+      "Notes":"Sets Q to 0 on the clock (with J on too: switches it over)"
     }
   ],
   "OutputPins":[
@@ -68,7 +71,8 @@
       "Colour":0,
       "ValueDisplayMode":0,
       "Side":2,
-      "SideSlot":-1
+      "SideSlot":-1,
+      "Notes":"The stored value"
     }
   ],
   "SubChips":[

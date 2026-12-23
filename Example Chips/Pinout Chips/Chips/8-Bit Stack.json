@@ -1,6 +1,6 @@
 {
   "DLSVersion": "2.1.6",
-  "ModVersion": "1.6.0",
+  "ModVersion": "1.14.0",
   "Name": "8-Bit Stack",
   "NameLocation": 0,
   "PinLabels": 1,
@@ -27,7 +27,8 @@
       "Colour":0,
       "ValueDisplayMode":0,
       "Side":1,
-      "SideSlot":-11
+      "SideSlot":-11,
+      "Notes":"Bit 7 of the number to push (the highest)"
     },
     {
       "Name":"D",
@@ -40,7 +41,8 @@
       "Colour":0,
       "ValueDisplayMode":0,
       "Side":1,
-      "SideSlot":-9
+      "SideSlot":-9,
+      "Notes":"Bit 6 of the number to push"
     },
     {
       "Name":"D",
@@ -53,7 +55,8 @@
       "Colour":0,
       "ValueDisplayMode":0,
       "Side":1,
-      "SideSlot":-7
+      "SideSlot":-7,
+      "Notes":"Bit 5 of the number to push"
     },
     {
       "Name":"D",
@@ -66,7 +69,8 @@
       "Colour":0,
       "ValueDisplayMode":0,
       "Side":1,
-      "SideSlot":-5
+      "SideSlot":-5,
+      "Notes":"Bit 4 of the number to push"
     },
     {
       "Name":"D",
@@ -79,7 +83,8 @@
       "Colour":0,
       "ValueDisplayMode":0,
       "Side":1,
-      "SideSlot":-3
+      "SideSlot":-3,
+      "Notes":"Bit 3 of the number to push"
     },
     {
       "Name":"D",
@@ -92,7 +97,8 @@
       "Colour":0,
       "ValueDisplayMode":0,
       "Side":1,
-      "SideSlot":-1
+      "SideSlot":-1,
+      "Notes":"Bit 2 of the number to push"
     },
     {
       "Name":"D",
@@ -105,7 +111,8 @@
       "Colour":0,
       "ValueDisplayMode":0,
       "Side":1,
-      "SideSlot":1
+      "SideSlot":1,
+      "Notes":"Bit 1 of the number to push"
     },
     {
       "Name":"D",
@@ -118,7 +125,8 @@
       "Colour":0,
       "ValueDisplayMode":0,
       "Side":1,
-      "SideSlot":3
+      "SideSlot":3,
+      "Notes":"Bit 0 of the number to push (the lowest)"
     },
     {
       "Name":"PUSH",
@@ -131,7 +139,8 @@
       "Colour":0,
       "ValueDisplayMode":0,
       "Side":1,
-      "SideSlot":5
+      "SideSlot":5,
+      "Notes":"Stores D on top on the next clock while on"
     },
     {
       "Name":"POP",
@@ -144,7 +153,8 @@
       "Colour":0,
       "ValueDisplayMode":0,
       "Side":1,
-      "SideSlot":7
+      "SideSlot":7,
+      "Notes":"Shows the top number on Q; the next clock removes it"
     },
     {
       "Name":"CLK",
@@ -157,7 +167,8 @@
       "Colour":0,
       "ValueDisplayMode":0,
       "Side":1,
-      "SideSlot":9
+      "SideSlot":9,
+      "Notes":"Clock: the chip acts on each pulse"
     }
   ],
   "OutputPins":[
@@ -172,7 +183,8 @@
       "Colour":0,
       "ValueDisplayMode":0,
       "Side":2,
-      "SideSlot":-11
+      "SideSlot":-11,
+      "Notes":"Bit 7 of the number on top (the highest)"
     },
     {
       "Name":"Q",
@@ -185,7 +197,8 @@
       "Colour":0,
       "ValueDisplayMode":0,
       "Side":2,
-      "SideSlot":-9
+      "SideSlot":-9,
+      "Notes":"Bit 6 of the number on top"
     },
     {
       "Name":"Q",
@@ -198,7 +211,8 @@
       "Colour":0,
       "ValueDisplayMode":0,
       "Side":2,
-      "SideSlot":-7
+      "SideSlot":-7,
+      "Notes":"Bit 5 of the number on top"
     },
     {
       "Name":"Q",
@@ -211,7 +225,8 @@
       "Colour":0,
       "ValueDisplayMode":0,
       "Side":2,
-      "SideSlot":-5
+      "SideSlot":-5,
+      "Notes":"Bit 4 of the number on top"
     },
     {
       "Name":"Q",
@@ -224,7 +239,8 @@
       "Colour":0,
       "ValueDisplayMode":0,
       "Side":2,
-      "SideSlot":-3
+      "SideSlot":-3,
+      "Notes":"Bit 3 of the number on top"
     },
     {
       "Name":"Q",
@@ -237,7 +253,8 @@
       "Colour":0,
       "ValueDisplayMode":0,
       "Side":2,
-      "SideSlot":-1
+      "SideSlot":-1,
+      "Notes":"Bit 2 of the number on top"
     },
     {
       "Name":"Q",
@@ -250,7 +267,8 @@
       "Colour":0,
       "ValueDisplayMode":0,
       "Side":2,
-      "SideSlot":1
+      "SideSlot":1,
+      "Notes":"Bit 1 of the number on top"
     },
     {
       "Name":"Q",
@@ -263,7 +281,8 @@
       "Colour":0,
       "ValueDisplayMode":0,
       "Side":2,
-      "SideSlot":3
+      "SideSlot":3,
+      "Notes":"Bit 0 of the number on top (the lowest)"
     }
   ],
   "SubChips":[

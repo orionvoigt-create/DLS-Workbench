@@ -1,6 +1,6 @@
 {
   "DLSVersion": "2.1.6",
-  "ModVersion": "1.6.0",
+  "ModVersion": "1.14.0",
   "Name": "4-Bit Counter",
   "NameLocation": 0,
   "PinLabels": 1,
@@ -27,7 +27,8 @@
       "Colour":0,
       "ValueDisplayMode":0,
       "Side":1,
-      "SideSlot":-1
+      "SideSlot":-1,
+      "Notes":"Load: takes in D on the clock while off"
     },
     {
       "Name":"D",
@@ -40,7 +41,8 @@
       "Colour":0,
       "ValueDisplayMode":0,
       "Side":1,
-      "SideSlot":-3
+      "SideSlot":-3,
+      "Notes":"Bit 0 of the value to load (the lowest)"
     },
     {
       "Name":"D",
@@ -53,7 +55,8 @@
       "Colour":0,
       "ValueDisplayMode":0,
       "Side":1,
-      "SideSlot":-5
+      "SideSlot":-5,
+      "Notes":"Bit 1 of the value to load"
     },
     {
       "Name":"CLK",
@@ -66,7 +69,8 @@
       "Colour":0,
       "ValueDisplayMode":0,
       "Side":1,
-      "SideSlot":7
+      "SideSlot":7,
+      "Notes":"Clock: the chip acts on each pulse"
     },
     {
       "Name":"D",
@@ -79,7 +83,8 @@
       "Colour":0,
       "ValueDisplayMode":0,
       "Side":1,
-      "SideSlot":-7
+      "SideSlot":-7,
+      "Notes":"Bit 2 of the value to load"
     },
     {
       "Name":"D",
@@ -92,7 +97,8 @@
       "Colour":0,
       "ValueDisplayMode":0,
       "Side":1,
-      "SideSlot":-9
+      "SideSlot":-9,
+      "Notes":"Bit 3 of the value to load (the highest)"
     },
     {
       "Name":"",
@@ -105,7 +111,8 @@
       "Colour":0,
       "ValueDisplayMode":0,
       "Side":1,
-      "SideSlot":1
+      "SideSlot":1,
+      "Notes":"Clear: sets the count to 0 while off"
     },
     {
       "Name":"ENP",
@@ -118,7 +125,8 @@
       "Colour":0,
       "ValueDisplayMode":0,
       "Side":1,
-      "SideSlot":3
+      "SideSlot":3,
+      "Notes":"Count enable P: counts only while ENP and ENT are both on"
     },
     {
       "Name":"ENT",
@@ -131,7 +139,8 @@
       "Colour":0,
       "ValueDisplayMode":0,
       "Side":1,
-      "SideSlot":5
+      "SideSlot":5,
+      "Notes":"Count enable T: counts only while ENP and ENT are both on"
     }
   ],
   "OutputPins":[
@@ -146,7 +155,8 @@
       "Colour":0,
       "ValueDisplayMode":0,
       "Side":2,
-      "SideSlot":1
+      "SideSlot":1,
+      "Notes":"Bit 0 of the count (the lowest)"
     },
     {
       "Name":"Q",
@@ -159,7 +169,8 @@
       "Colour":0,
       "ValueDisplayMode":0,
       "Side":2,
-      "SideSlot":-1
+      "SideSlot":-1,
+      "Notes":"Bit 1 of the count"
     },
     {
       "Name":"Q",
@@ -172,7 +183,8 @@
       "Colour":0,
       "ValueDisplayMode":0,
       "Side":2,
-      "SideSlot":-3
+      "SideSlot":-3,
+      "Notes":"Bit 2 of the count"
     },
     {
       "Name":"Q",
@@ -185,7 +197,8 @@
       "Colour":0,
       "ValueDisplayMode":0,
       "Side":2,
-      "SideSlot":-5
+      "SideSlot":-5,
+      "Notes":"Bit 3 of the count (the highest)"
     },
     {
       "Name":"RCO",
@@ -198,7 +211,8 @@
       "Colour":0,
       "ValueDisplayMode":0,
       "Side":2,
-      "SideSlot":3
+      "SideSlot":3,
+      "Notes":"Ripple carry out: on at 15 while ENT is on, to chain counters"
     }
   ],
   "SubChips":[

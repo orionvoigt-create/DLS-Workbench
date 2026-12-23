@@ -57,6 +57,10 @@ namespace DLS.Description
 		[JsonProperty(DefaultValueHandling = DefaultValueHandling.Ignore)]
 		public bool GatesTidied;
 
+		// Pins whose job is clear from their name have been given a description where they had none (done once, since 1.15.0)
+		[JsonProperty(DefaultValueHandling = DefaultValueHandling.Ignore)]
+		public bool PinNotesFilled;
+
 		// Wire colours: 0 = as chosen on the pins, 1 = by job (data, address, control, clock)
 		[JsonProperty(DefaultValueHandling = DefaultValueHandling.Ignore)]
 		public int Prefs_WireColours;
