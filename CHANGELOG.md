@@ -2,7 +2,7 @@
 
 Everything that's different from the original [Digital Logic Sim](https://github.com/SebLague/Digital-Logic-Sim) 2.1.6, newest first.
 
-## 1.9.0 (22 December 2026)
+## 1.9.0 (23 December 2026)
 
 Programs in words, new parts to read and show numbers, and a second processor. Everything here is explained in [Writing programs](docs/programs.md), [Parts for programs](docs/parts.md) and [8-Bit MPU 2](docs/8-bit-mpu.md#8-bit-mpu-2), and on the new PROGRAMS page of the help.
 
