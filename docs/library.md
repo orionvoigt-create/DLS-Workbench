@@ -77,6 +77,7 @@ All of them follow the same rules, so that you know what to expect from a chip t
 | Wiring | Splitters, buses, and buffers for sharing a wire |
 | Displays | LEDs, digits and dots |
 | Computer | The [8-Bit MPU](8-bit-mpu.md) and the bigger [8-Bit MPU 2](8-bit-mpu.md#8-bit-mpu-2), each with a board to run programs on |
+| From tables | Majority: Y is on when two or more of A, B and C are. It was made with [CHIP FROM TABLE](extras.md#chip-from-table). |
 
 ### 8-Bit Shifter
 

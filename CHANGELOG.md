@@ -2,6 +2,22 @@
 
 Everything that's different from the original [Digital Logic Sim](https://github.com/SebLague/Digital-Logic-Sim) 2.1.6, newest first.
 
+## 1.11.0 (23 December 2026)
+
+Scroll into your chips, make a chip from a table, and take a chip out of the game as real parts or as Verilog. Everything here is explained in [Extras](docs/extras.md), and on the new EXTRAS page of the help.
+
+### Zoom into chips
+- **Zoom into chips** in Preferences (off until you turn it on). With it on, scrolling in on one of your chips until it fills most of the screen opens it in place, still running, and you can keep going into the chips inside it, down to the NAND gates. Scrolling out goes back out, one chip at a time.
+- You can zoom out four times as far as before, since the inside of a big chip can be much bigger than its body.
+
+### Chip from table
+- **CHIP FROM TABLE** at the bottom of the library: name the chip and its pins, click the outputs (0, 1, or X for "don't care") and press **BUILD**. The chip is made from your own NOT, AND and OR chips (or NAND gates if you don't have them), with as few gates as it can, and goes in the folder FROM TABLES.
+- The table is saved as the chip's answers, so it's checked after every save, and the description says what each output is, like `Y = A·B + C'`.
+
+### Taking a chip out of the game
+- **SHOPPING LIST** under a chip in the library: a page with the 74HC chips and other parts to buy, a drawing of the breadboards and every wire from hole to hole, and the ROM contents for an EEPROM programmer. In the `Shopping Lists` folder.
+- **VERILOG** under a chip in the library: the chip as Verilog-2001, one module for each chip, with gates, D flip-flops and D latches written as what they do, and a test bench that runs it at the game's clock speed. In the `Verilog` folder.
+
 ## 1.10.0 (23 December 2026)
 
 Chips you can hand to someone else, datasheets, versions of a chip, and new looks for the board. Everything here is explained in [Sharing chips](docs/sharing.md) and [Themes and wire colours](docs/looks.md), and on the new SHARING page of the help.

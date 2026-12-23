@@ -104,6 +104,14 @@ From version 1.2.0, the main menu tells you when there's a new version and can i
 
 ![MPU Board 2 in the Blueprint theme](docs/images/theme-blueprint.png)
 
+### Extras
+- **Zoom into chips**: keep scrolling in on a chip and it opens where it is, still running, down to the NAND gates (turn it on in Preferences).
+- **Chip from table**: fill in what should come out, and the chip is built from your own gates.
+- **Shopping list**: the real 74HC chips for a chip, where they go on breadboards and every wire.
+- **Verilog**: the chip as Verilog for an FPGA, with a test bench. [All about the extras](docs/extras.md)
+
+![Scrolling into MPU Board 2](docs/images/zoom-into-chips.png)
+
 ### Safety net
 - **Older saves**: the last 20 saves of every chip are kept.
 - **Recovery** of unsaved work if the game closes unexpectedly.

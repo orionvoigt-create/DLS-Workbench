@@ -3,7 +3,7 @@
   "DLSVersion_LastSaved": "2.1.6",
   "DLSVersion_EarliestCompatible": "2.0.0",
   "CreationTime": "2026-09-13T12:17:56.847-05:00",
-  "LastSaveTime": "2026-12-22T16:31:30.528-06:00",
+  "LastSaveTime": "2026-12-23T03:01:04.420-06:00",
   "Prefs_MainPinNamesDisplayMode": 2,
   "Prefs_MainPinLabelsDisplayMode": 0,
   "Prefs_ChipPinNamesDisplayMode": 2,
@@ -104,7 +104,8 @@
     "10-Input NOR",
     "10-Input XNOR",
     "8-Bit MPU 2",
-    "MPU Board 2"
+    "MPU Board 2",
+    "Majority"
   ],
   "StarredList": [
     {
@@ -286,7 +287,11 @@
         "PULSE",
         "BUZZER",
         "ALWAYS 1",
-        "ALWAYS 0"
+        "ALWAYS 0",
+        "SWITCHES",
+        "DIAL",
+        "NUMBER PAD",
+        "DICE"
       ],
       "IsToggledOpen": false,
       "Name": "In/Out"
@@ -499,7 +504,9 @@
         "Hex to 7-Segment",
         "LED",
         "DOT DISPLAY",
-        "RGB DISPLAY"
+        "RGB DISPLAY",
+        "LED BAR",
+        "TEXT SCREEN"
       ],
       "IsToggledOpen": false,
       "Name": "Displays"
@@ -513,12 +520,28 @@
       ],
       "IsToggledOpen": false,
       "Name": "Computer"
+    },
+    {
+      "Chips": [
+        "Majority"
+      ],
+      "IsToggledOpen": false,
+      "Name": "FROM TABLES"
     }
   ],
   "RecentParts": [
     {
       "Name": "ALWAYS 0",
       "LastUse": 6
+    }
+  ],
+  "OpenChips": [
+    {
+      "Name": "AND",
+      "IsActive": true,
+      "ViewX": -0.93055534,
+      "ViewY": 1.249025,
+      "ViewSize": 5.1946816
     }
   ],
   "BuiltinChipLabels": [
@@ -538,15 +561,6 @@
           "Name": "Y"
         }
       ]
-    }
-  ],
-  "OpenChips": [
-    {
-      "Name": "AND",
-      "IsActive": true,
-      "ViewX": -0.93055534,
-      "ViewY": 1.249025,
-      "ViewSize": 5.1946816
     }
   ]
 }
