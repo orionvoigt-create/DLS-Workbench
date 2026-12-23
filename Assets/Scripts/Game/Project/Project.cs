@@ -1331,6 +1331,7 @@ namespace DLS.Game
 		public void SaveCurrentProjectDescription()
 		{
 			description.OpenChips = GetOpenChips();
+			AppPrefs.CaptureFrom(description); // (settings such as the grid are the same in every project)
 			Saver.SaveProjectDescription(description);
 		}
 

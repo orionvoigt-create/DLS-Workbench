@@ -29,6 +29,7 @@ namespace DLS.Game
 			SavePaths.ImportProjectsFromOriginalGame();
 			SavePaths.EnsureDirectoryExists(SavePaths.ProjectsPath);
 			SaveAndApplyAppSettings(Loader.LoadAppSettings());
+			AppPrefs.OnStartup();
 			Main.audioState = audioState;
 		}
 
@@ -118,6 +119,9 @@ namespace DLS.Game
 		{
 			if (Loader.ProjectExists(projectName)) ActiveProject = LoadProject(projectName);
 			else ActiveProject = CreateProject(projectName);
+
+			// (settings such as the grid and wire values are the same in every project)
+			if (AppPrefs.OnProjectOpened(ref ActiveProject.description)) Saver.SaveProjectDescription(ActiveProject.description);
 
 			if (string.IsNullOrEmpty(startupChipName) && !ActiveAppSettings.DisableResume) ActiveProject.OpenChipsFromLastTime();
 			else ActiveProject.LoadDevChipOrCreateNewIfDoesntExist(startupChipName);
