@@ -435,6 +435,12 @@ namespace DLS.Simulation
 			if (chip.ProgramID == ID) UpdateLatestSources(chip);
 		}
 
+		public void UpdatePinsInside(SimChip chip)
+		{
+			UpdatePinsOfChip(chip);
+			foreach (SimChip subChip in chip.SubChips) UpdatePinsOfChip(subChip);
+		}
+
 		void UpdatePinsOfChip(SimChip chip)
 		{
 			if (chip.ProgramID != ID) return; // (has just been added, or it's in another tab)

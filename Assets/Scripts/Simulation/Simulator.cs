@@ -202,6 +202,12 @@ namespace DLS.Simulation
 			if (!needsNewProgram) program?.UpdateVisiblePins(viewedChip);
 		}
 
+		// Make sure that a part deeper inside (and the parts directly in it) has its current pin states, for panels that show what's in there
+		public static void UpdatePinStatesInside(SimChip chip)
+		{
+			if (!needsNewProgram && chip != null) program?.UpdatePinsInside(chip);
+		}
+
 		// Has to be called when anything that's stored in a chip has been changed by the player
 		public static void NotifyDataChanged() => program?.Wake();
 

@@ -43,6 +43,8 @@ namespace DLS.Graphics
 		}
 
 		static readonly string[] tabNames = { "ROWS", "WORDS", "MEMORY" };
+		static readonly Color ActiveTabTextCol = ColHelper.MakeCol("#3CD168");
+		static readonly Color ActiveTabBackgroundCol = ColHelper.MakeCol("#1D1D1D");
 		static readonly string[] languageNames = { ProgramTarget.LanguageInstructions, ProgramTarget.LanguageSimple };
 		static readonly string[] mpuNames = { "MPU 1", "MPU 2" };
 
@@ -307,6 +309,9 @@ namespace DLS.Graphics
 			return notes.ToArray();
 		}
 
+		// The game only keeps what can be seen up to date, and the MPU's parts are usually inside a part (the MPU on the board)
+		static void RefreshInside() => Simulator.UpdatePinStatesInside(target?.GetHolderSim(project.ViewedChip.SimChip));
+
 		// The row that the MPU is at (from the address going into the ROM), or -1
 		public static int RunningRow
 		{
@@ -314,6 +319,7 @@ namespace DLS.Graphics
 			{
 				SimChip rom = target?.GetRomSim(project.ViewedChip.SimChip);
 				if (rom == null || rom.InputPins.Length == 0) return -1;
+				RefreshInside();
 				return (int)(PinState.GetBitStates(rom.InputPins[0].State) & (RomRows - 1));
 			}
 		}
@@ -405,6 +411,7 @@ namespace DLS.Graphics
 			List<(string, string)> list = new();
 			SimChip holderSim = target.GetHolderSim(project.ViewedChip.SimChip);
 			if (holderSim == null) return list;
+			RefreshInside();
 
 			IEnumerable<(int id, string label, string name)> parts = target.IsDirect
 				? target.Chip.GetSubchips().Select(s => (s.ID, s.Label, s.Description.Name))
@@ -485,15 +492,18 @@ namespace DLS.Graphics
 			top = DrawDisplays(theme, left, top, innerWidth);
 
 			// Tabs
-			Span<bool> active = stackalloc bool[3];
-			active[(int)ActiveTab] = true;
-			ButtonTheme tabTheme = theme.ChipButton;
-			int tabPressed = UI.HorizontalButtonGroup(tabNames, active, tabTheme, new Vector2(left, top - Pad), new Vector2(innerWidth, HeaderHeight - Pad), Pad, 0, Anchor.TopLeft, ignoreInputs: frameIgnoreInputs);
-			if (tabPressed >= 0 && tabPressed != (int)ActiveTab)
+			// (the open tab is a lit label, the others are buttons)
+			Vector2 tabSize = new((innerWidth - Pad * (tabNames.Length - 1)) / tabNames.Length, HeaderHeight - Pad);
+			for (int i = 0; i < tabNames.Length; i++)
 			{
-				UnfocusAll();
-				ActiveTab = (Tab)tabPressed;
-				listKind = ListKind.None;
+				Vector2 tabTopLeft = new(left + (tabSize.x + Pad) * i, top - Pad);
+				if (i == (int)ActiveTab) MenuHelper.DrawCentredTextWithBackground(tabNames[i], tabTopLeft, tabSize, Anchor.TopLeft, ActiveTabTextCol, ActiveTabBackgroundCol, true);
+				else if (UI.Button(tabNames[i], theme.ChipButton, tabTopLeft, tabSize, true, false, false, Anchor.TopLeft, ignoreInputs: frameIgnoreInputs))
+				{
+					UnfocusAll();
+					ActiveTab = (Tab)i;
+					listKind = ListKind.None;
+				}
 			}
 
 			top -= HeaderHeight + Pad;
