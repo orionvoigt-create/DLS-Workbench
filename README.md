@@ -58,7 +58,7 @@ From version 1.2.0, the main menu tells you when there's a new version and can i
 - **Several open chips, with a tab for each.** The tab bar is always there, with MENU at its left and **+** for a new chip. The game starts where you left off.
 - **Move around by dragging with the right mouse button.** On a touchpad, two fingers move the view and a pinch zooms, and zooming glides smoothly. The view follows when you drag something to the edge.
 - **Touchscreens work**: one finger moves the view or a part, a tap clicks, press and hold for the right-click menu, two fingers pinch to zoom.
-- **Look inside a running chip and hold its inputs** on or off, to try it out. Right-click menus work there too.
+- **Open a chip from the board on its own page**, starting from what it's doing, to try it out (VIEW) or change it (EDIT). Before a save that changes the chips it's used in, a notice says what and where. **VIEW** still looks inside a running chip as part of the board.
 - **Copy and paste between chips, turn and mirror parts, line them up, and tidy their wires.**
 - **Connect eight pins with one drag**, or with one thick wire. Wires, splitters and buses can have any number of bits up to 32.
 - **Make a chip out of the parts you've selected**, unpack a chip into its parts, or change it while looking inside.

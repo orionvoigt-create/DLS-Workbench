@@ -17,7 +17,7 @@ Since version 1.7.0, everything that used to be on the bar at the bottom is in a
 - **Tabs:** one for each bar of starred chips, and **All** for the whole library. **B** goes to the next bar.
 - **Folders** open and close right there, with the folders inside them indented. A name too long for the panel ends in …, and shows in full when you point at it.
 - **Click** a chip to place it, or **drag** it to where you want it. Point at a chip to see its pinout next to the panel.
-- **Right-click** a chip for OPEN, PINOUT and STAR.
+- **Right-click** a chip for OPEN IN TAB, PINOUT and STAR.
 - Chips that can't be used right now are greyed out. Point at one to see why, for example because it contains the chip that you're editing.
 - Drag the **edge** of the panel to make it wider. **«** hides it, and **»** brings it back.
 

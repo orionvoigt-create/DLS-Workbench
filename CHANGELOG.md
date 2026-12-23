@@ -2,6 +2,26 @@
 
 Everything that's different from the original [Digital Logic Sim](https://github.com/SebLague/Digital-Logic-Sim) 2.1.6, newest first.
 
+## 1.14.0 (23 December 2026)
+
+The third of four releases of fixes and polish: a chip on the board can be opened on a page of its own, to try it out or change it, and VIEW goes back to only looking. Explained in [Building and changing circuits](docs/editing.md#opening-a-chip).
+
+### Opening a chip
+- **Right-click a chip: Open** gives it a page of its own, without the tabs, starting from what it's doing on the board right then: its inputs and what it remembers. Then it runs by itself, and the board waits until you come back.
+- **A bar at the top** in place of the tabs shows where you are (*Board › Chip › Chip inside*), with **VIEW | EDIT** and **BACK** at the right. The simulation bar stays.
+- **VIEW** (where it starts): switch its inputs, press its buttons, but nothing can be changed, so the parts panel and gates bar are hidden. **Escape** goes back.
+- **EDIT**: change it as usual. **SAVE** appears after the first change and saves it under the same name, so that every copy gets the change (**Ctrl+S** too, and SAVE CHIP in the menu). There's no "save as" on a page.
+- **Before a save that changes the chips it's used in** (a pin removed, renamed, with another number of bits, or a new one; saved answers that would stop matching) a notice says what changes and where. **CONTINUE** or **CANCEL**.
+- Going back to VIEW, BACK, or quitting with unsaved changes asks first. EDIT says if the chip has other unsaved changes in a tab.
+- **Open** works again for chips inside an opened chip, as deep as you like; BACK goes up one level.
+- **OPEN IN TAB** is the old Open: the chip gets a tab and starts from nothing. That's what OPEN is called now in the library, the parts panel and the starred bar, where a chip has nothing to start from.
+
+### Looking inside a chip
+- **VIEW** (and Zoom into chips) only looks now: what's inside runs as part of the board, with **Back** at the top and *Looking inside: …*. Its Edit button and holding its inputs are gone, since Open does both better.
+
+### Help
+- New in Help > TOOLS: OPENING A CHIP. LARGE CHIPS moved to EXTRAS.
+
 ## 1.13.0 (23 December 2026)
 
 The second of four releases of fixes and polish: moving around with a touchpad or a touchscreen, a bar with the seven simple gates, and a tidier top of the screen and parts panel. Explained in [Building and changing circuits](docs/editing.md) and [The library](docs/library.md).

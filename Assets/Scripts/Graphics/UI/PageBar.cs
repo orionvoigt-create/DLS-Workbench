@@ -36,7 +36,8 @@ namespace DLS.Graphics
 		// Names from the board to the chip that's open now
 		public static string FullPath(Project project) => string.Join(Separator, new[] { TabBar.GetName(project, project.BoardTab) }.Concat(project.Pages.Select(p => p.RootChip.ChipName)));
 
-		public static void Draw(Project project, float topBarHeight)
+		// escapeTaken: Escape was for the bar of a chip being looked inside, drawn before this one in the same frame
+		public static void Draw(Project project, float topBarHeight, bool escapeTaken = false)
 		{
 			UI.DrawPanel(UI.TopLeft + Vector2.down * topBarHeight, new Vector2(UI.Width, Height), barCol, Anchor.TopLeft);
 			bool ignoreInputs = (ContextMenu.HasFocus() || project.controller.IsCreatingSelectionBox || InputHelper.IsMouseHeld(MouseButton.Left)) && !InputHelper.IsMouseDownThisFrame(MouseButton.Left);
@@ -83,7 +84,7 @@ namespace DLS.Graphics
 			UI.DrawText(path.Substring(split), ActiveUITheme.FontBold, fontSize, textPos, Anchor.TextCentreLeft, editing ? editingCol : Color.white);
 
 			// ---- Input (Escape is BACK in VIEW; while editing, it cancels things instead) ----
-			bool escape = !editing && !project.IsLookingInside && KeyboardShortcuts.CancelShortcutTriggered && UIDrawer.ActiveMenu == UIDrawer.MenuType.None && !ContextMenu.IsOpen;
+			bool escape = !editing && !escapeTaken && !project.IsLookingInside && KeyboardShortcuts.CancelShortcutTriggered && UIDrawer.ActiveMenu == UIDrawer.MenuType.None && !ContextMenu.IsOpen;
 			if (backPressed || escape) project.GoBackFromPage();
 			else if (savePressed) project.SaveOpenedChip();
 			else if (editPressed && !editing) project.SetPageEditing(true);

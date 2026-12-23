@@ -167,11 +167,12 @@ namespace DLS.Graphics
 				if (SpeedBarUI.IsVisible(project)) SpeedBarUI.DrawBar(project);
 				else if (project.simPaused) SimPausedUI.DrawPausedBanner();
 
-				if (project.IsLookingInside) ViewedChipsBar.DrawViewedChipsBanner(project, GetTopBarHeight(project) - DrawSettings.InfoBarHeight);
+				bool wasLookingInside = project.IsLookingInside; // (then Escape belongs to the bar inside, even once it has gone back out)
+				if (wasLookingInside) ViewedChipsBar.DrawViewedChipsBanner(project, GetTopBarHeight(project) - DrawSettings.InfoBarHeight);
 				Minimap.Draw(project, GetTopBarHeight(project));
 				WireJobKey.Draw(project);
 				if (TabBar.IsVisible(project)) TabBar.DrawBar(project, GetStatusBarHeight(project)); // (last, since this may change what's being viewed)
-				else if (project.IsOnPage) PageBar.Draw(project, GetStatusBarHeight(project));
+				else if (project.IsOnPage) PageBar.Draw(project, GetStatusBarHeight(project), escapeTaken: wasLookingInside);
 				SelectionBarUI.DrawBar(project);
 				UpdatePopup.NotifyIfAvailable();
 				Toast.Draw(EditArea.GetBounds(project), SelectionBarUI.GetOccupiedHeight(project));
