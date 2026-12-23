@@ -18,18 +18,10 @@ namespace DLS.Graphics
 
 		static MenuScreen activeMenuScreen = MenuScreen.Main;
 		static PopupKind activePopup = PopupKind.None;
-		static AppSettings EditedAppSettings;
 
 		static readonly UIHandle ID_ProjectNameInput = new("MainMenu_ProjectNameInputField");
-		static readonly UIHandle ID_DisplayResolutionWheel = new("MainMenu_DisplayResolutionWheel");
-		static readonly UIHandle ID_FullscreenWheel = new("MainMenu_FullscreenWheel");
 		static readonly UIHandle ID_ProjectsScrollView = new("MainMenu_ProjectsScrollView");
 
-		static readonly string[] SettingsWheelFullScreenOptions = { "OFF", "MAXIMIZED", "BORDERLESS", "EXCLUSIVE" };
-		static readonly FullScreenMode[] FullScreenModes = { FullScreenMode.Windowed, FullScreenMode.MaximizedWindow, FullScreenMode.FullScreenWindow, FullScreenMode.ExclusiveFullScreen };
-		static readonly string[] SettingsWheelVSyncOptions = { "DISABLED", "ENABLED" };
-		static readonly string[] SettingsWheelUpdateOptions = { "ON START", "NEVER" };
-		static readonly string[] SettingsWheelResumeOptions = { "ON", "OFF" };
 
 		static readonly Func<string, bool> projectNameValidator = ProjectNameValidator;
 		static readonly UI.ScrollViewDrawContentFunc loadProjectScrollViewDrawer = DrawAllProjectsInScrollView;
@@ -39,7 +31,7 @@ namespace DLS.Graphics
 		{
 			FormatButtonString("New Project"),
 			FormatButtonString("Open Project"),
-			FormatButtonString("Settings"),
+			FormatButtonString("Preferences"),
 			FormatButtonString("Help"),
 			FormatButtonString("Quit")
 		};
@@ -53,18 +45,6 @@ namespace DLS.Graphics
 			FormatButtonString("Open")
 		};
 
-		static readonly Vector2Int[] Resolutions =
-		{
-			new(960, 540),
-			new(1280, 720),
-			new(1920, 1080),
-			new(2560, 1440)
-		};
-
-		static readonly string[] ResolutionNames = Resolutions.Select(r => ResolutionToString(r)).ToArray();
-		static readonly string[] FullScreenResName = Resolutions.Select(r => ResolutionToString(Main.FullScreenResolution)).ToArray();
-		static readonly string[] settingsButtonGroupNames = { "EXIT", "APPLY" };
-		static readonly bool[] settingsButtonGroupStates = new bool[settingsButtonGroupNames.Length];
 
 		static readonly bool[] openProjectButtonStates = new bool[openProjectButtonNames.Length];
 
@@ -86,7 +66,9 @@ namespace DLS.Graphics
 		{
 			Simulator.UpdateInPausedState();
 			
-			if (KeyboardShortcuts.CancelShortcutTriggered && activePopup == PopupKind.None)
+			// (Preferences and the menus opened from it handle Escape themselves: it cancels their changes)
+			bool screenHandlesEscape = activeMenuScreen is MenuScreen.Preferences or MenuScreen.Shortcuts or MenuScreen.CustomTheme;
+			if (KeyboardShortcuts.CancelShortcutTriggered && activePopup == PopupKind.None && !screenHandlesEscape)
 			{
 				BackToMain();
 			}
@@ -98,9 +80,14 @@ namespace DLS.Graphics
 			const float shaddowOffset = -0.33f;
 			Color shadowCol = ColHelper.MakeCol255(87, 94, 230);
 
-			UI.DrawText(title, FontType.Born2bSporty, titleFontSize, UI.Centre + Vector2.up * (titleHeight + shaddowOffset), Anchor.CentreTop, shadowCol);
-			UI.DrawText(title, FontType.Born2bSporty, titleFontSize, UI.Centre + Vector2.up * titleHeight, Anchor.CentreTop, Color.white);
-			UI.DrawText("WORKBENCH", FontType.Born2bSporty, titleFontSize * 0.4f, UI.Centre + Vector2.up * (titleHeight - 11.5f), Anchor.CentreTop, shadowCol); // (the name of this mod)
+			// (the title is left out behind the bigger menus, which cover where it goes)
+			if (activeMenuScreen is MenuScreen.Main or MenuScreen.LoadProject)
+			{
+				UI.DrawText(title, FontType.Born2bSporty, titleFontSize, UI.Centre + Vector2.up * (titleHeight + shaddowOffset), Anchor.CentreTop, shadowCol);
+				UI.DrawText(title, FontType.Born2bSporty, titleFontSize, UI.Centre + Vector2.up * titleHeight, Anchor.CentreTop, Color.white);
+				UI.DrawText("WORKBENCH", FontType.Born2bSporty, titleFontSize * 0.4f, UI.Centre + Vector2.up * (titleHeight - 11.5f), Anchor.CentreTop, shadowCol); // (the name of this mod)
+			}
+
 			DrawVersionInfo();
 
 			switch (activeMenuScreen)
@@ -111,8 +98,28 @@ namespace DLS.Graphics
 				case MenuScreen.LoadProject:
 					DrawLoadProjectScreen();
 					break;
-				case MenuScreen.Settings:
-					DrawSettingsScreen();
+				case MenuScreen.Preferences:
+				{
+					PreferencesMenu.Result result = PreferencesMenu.DrawMenu(null);
+					if (result == PreferencesMenu.Result.Closed) BackToMain();
+					else if (result == PreferencesMenu.Result.OpenShortcuts)
+					{
+						activeMenuScreen = MenuScreen.Shortcuts;
+						ShortcutsMenu.OnMenuOpened();
+					}
+					else if (result == PreferencesMenu.Result.OpenCustomTheme)
+					{
+						activeMenuScreen = MenuScreen.CustomTheme;
+						CustomThemeMenu.OnMenuOpened();
+					}
+
+					break;
+				}
+				case MenuScreen.Shortcuts:
+					if (ShortcutsMenu.DrawMenu()) OpenPreferences();
+					break;
+				case MenuScreen.CustomTheme:
+					if (CustomThemeMenu.DrawMenu()) OpenPreferences();
 					break;
 				case MenuScreen.Help:
 					if (HelpMenu.DrawContents()) BackToMain();
@@ -166,11 +173,11 @@ namespace DLS.Graphics
 				selectedProjectIndex = -1;
 				activeMenuScreen = MenuScreen.LoadProject;
 			}
-			else if (buttonIndex == 2 || KeyboardShortcuts.MainMenu_SettingsShortcutTriggered) // Settings
+			else if (buttonIndex == 2) OpenPreferences();
+			else if (KeyboardShortcuts.MainMenu_SettingsShortcutTriggered)
 			{
-				EditedAppSettings = Main.ActiveAppSettings;
-				activeMenuScreen = MenuScreen.Settings;
-				OnSettingsMenuOpened();
+				PreferencesMenu.OpenAtPage(PreferencesMenu.Page.Window);
+				OpenPreferences();
 			}
 			else if (buttonIndex == 3 || KeyboardShortcuts.HelpShortcutTriggered)
 			{
@@ -292,96 +299,10 @@ namespace DLS.Graphics
 		}
 
 
-		static void OnSettingsMenuOpened()
+		static void OpenPreferences()
 		{
-			// Automatically select whichever resolution option is closest to current window size
-			WheelSelectorState resolutionWheelState = UI.GetWheelSelectorState(ID_DisplayResolutionWheel);
-			int closestMatchError = int.MaxValue;
-			for (int i = 0; i < Resolutions.Length; i++)
-			{
-				int matchError = Mathf.Min(Mathf.Abs(Screen.width - Resolutions[i].x), Mathf.Abs(Screen.height - Resolutions[i].y));
-				if (matchError < closestMatchError)
-				{
-					closestMatchError = matchError;
-					resolutionWheelState.index = i;
-				}
-			}
-
-			// Automatically set curr fullscreen mode
-			WheelSelectorState fullscreenWheelState = UI.GetWheelSelectorState(ID_FullscreenWheel);
-			for (int i = 0; i < FullScreenModes.Length; i++)
-			{
-				if (Screen.fullScreenMode == FullScreenModes[i])
-				{
-					fullscreenWheelState.index = i;
-					break;
-				}
-			}
-		}
-
-		static void DrawSettingsScreen()
-		{
-			DrawSettings.UIThemeDLS theme = DrawSettings.ActiveUITheme;
-
-			float regionWidth = 36;
-			float labelOriginLeft = UI.Centre.x - regionWidth / 2;
-			float elementOriginRight = UI.Centre.x + regionWidth / 2;
-			Vector2 wheelSize = new(16, 2.5f);
-			Vector2 pos = new(labelOriginLeft, UI.Centre.y + 6);
-			using (UI.BeginBoundsScope(true))
-			{
-				Draw.ID backgroundPanelID = UI.ReservePanel();
-
-				// -- Resolution --
-				bool resEnabled = EditedAppSettings.fullscreenMode == FullScreenMode.Windowed;
-				UI.DrawText("Resolution", theme.FontRegular, theme.FontSizeRegular, pos, Anchor.CentreLeft, Color.white);
-				string[] resNames = resEnabled ? ResolutionNames : FullScreenResName;
-				int resIndex = UI.WheelSelector(ID_DisplayResolutionWheel, resNames, new Vector2(elementOriginRight, pos.y), wheelSize, theme.OptionsWheel, Anchor.CentreRight, enabled: resEnabled);
-				EditedAppSettings.ResolutionX = Resolutions[resIndex].x;
-				EditedAppSettings.ResolutionY = Resolutions[resIndex].y;
-
-				// -- Full screen --
-				pos += Vector2.down * 4;
-				UI.DrawText("Fullscreen", theme.FontRegular, theme.FontSizeRegular, pos, Anchor.CentreLeft, Color.white);
-				int fullScreenSettingIndex = UI.WheelSelector(ID_FullscreenWheel, SettingsWheelFullScreenOptions, new Vector2(elementOriginRight, pos.y), wheelSize, theme.OptionsWheel, Anchor.CentreRight);
-				EditedAppSettings.fullscreenMode = FullScreenModes[fullScreenSettingIndex];
-				pos += Vector2.down * 4;
-
-				// -- Vsync --
-				UI.DrawText("VSync", theme.FontRegular, theme.FontSizeRegular, pos, Anchor.CentreLeft, Color.white);
-				int vsyncSetting = UI.WheelSelector(EditedAppSettings.VSyncEnabled ? 1 : 0, SettingsWheelVSyncOptions, new Vector2(elementOriginRight, pos.y), wheelSize, theme.OptionsWheel, Anchor.CentreRight);
-				EditedAppSettings.VSyncEnabled = vsyncSetting == 1;
-
-				// -- Updates --
-				pos += Vector2.down * 4;
-				UI.DrawText("Check for updates", theme.FontRegular, theme.FontSizeRegular, pos, Anchor.CentreLeft, Color.white);
-				int updateSetting = UI.WheelSelector(EditedAppSettings.DisableUpdateCheck ? 1 : 0, SettingsWheelUpdateOptions, new Vector2(elementOriginRight, pos.y), wheelSize, theme.OptionsWheel, Anchor.CentreRight);
-				EditedAppSettings.DisableUpdateCheck = updateSetting == 1;
-
-				// -- Resume --
-				pos += Vector2.down * 4;
-				UI.DrawText("Open where I left off", theme.FontRegular, theme.FontSizeRegular, pos, Anchor.CentreLeft, Color.white);
-				int resumeSetting = UI.WheelSelector(EditedAppSettings.DisableResume ? 1 : 0, SettingsWheelResumeOptions, new Vector2(elementOriginRight, pos.y), wheelSize, theme.OptionsWheel, Anchor.CentreRight);
-				EditedAppSettings.DisableResume = resumeSetting == 1;
-
-				// Background panel
-				UI.ModifyPanel(backgroundPanelID, UI.GetCurrentBoundsScope().Centre, UI.GetCurrentBoundsScope().Size + Vector2.one * 3, ColHelper.MakeCol255(37, 37, 43));
-			}
-
-			Vector2 buttonPos = UI.PrevBounds.BottomLeft + Vector2.down * DrawSettings.VerticalButtonSpacing;
-			settingsButtonGroupStates[0] = true;
-			settingsButtonGroupStates[1] = true;
-
-			int buttonIndex = UI.HorizontalButtonGroup(settingsButtonGroupNames, settingsButtonGroupStates, theme.MainMenuButtonTheme, buttonPos, UI.PrevBounds.Width, UILayoutHelper.DefaultSpacing, 0, Anchor.TopLeft);
-
-			if (buttonIndex == 0)
-			{
-				BackToMain();
-			}
-			else if (buttonIndex == 1)
-			{
-				Main.SaveAndApplyAppSettings(EditedAppSettings);
-			}
+			activeMenuScreen = MenuScreen.Preferences;
+			PreferencesMenu.OnMenuOpened(null);
 		}
 
 		static void DrawNamePopup()
@@ -516,8 +437,6 @@ namespace DLS.Graphics
 
 		static string CreateVersionString(string status) => $"{Main.ModName} {Main.ModVersion}{status} (mod of Digital Logic Sim {Main.DLSVersion})";
 
-		static string ResolutionToString(Vector2Int r) => $"{r.x} x {r.y}";
-
 		static void Quit()
 		{
 			Application.Quit();
@@ -527,7 +446,9 @@ namespace DLS.Graphics
 		{
 			Main,
 			LoadProject,
-			Settings,
+			Preferences,
+			Shortcuts,
+			CustomTheme,
 			Help
 		}
 

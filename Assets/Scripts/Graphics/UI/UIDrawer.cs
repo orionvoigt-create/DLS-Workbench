@@ -89,7 +89,17 @@ namespace DLS.Graphics
 			else if (menuToDraw == MenuType.ChipReplace) ChipReplaceMenu.DrawMenu();
 			else if (menuToDraw == MenuType.ChipLibrary) ChipLibraryMenu.DrawMenu();
 			else if (menuToDraw == MenuType.ChipCustomization) ChipCustomizationMenu.DrawMenu();
-			else if (menuToDraw == MenuType.Preferences) PreferencesMenu.DrawMenu(project);
+			else if (menuToDraw == MenuType.Preferences)
+			{
+				PreferencesMenu.Result result = PreferencesMenu.DrawMenu(project);
+				if (result == PreferencesMenu.Result.Closed) SetActiveMenu(MenuType.None);
+				else if (result == PreferencesMenu.Result.OpenShortcuts)
+				{
+					ShortcutsMenu.OpenedFromPreferences = true;
+					SetActiveMenu(MenuType.Shortcuts);
+				}
+				else if (result == PreferencesMenu.Result.OpenCustomTheme) SetActiveMenu(MenuType.CustomTheme);
+			}
 			else if (menuToDraw == MenuType.PinRename) PinEditMenu.DrawMenu();
 			else if (menuToDraw == MenuType.RebindKeyChip) RebindKeyChipMenu.DrawMenu();
 			else if (menuToDraw == MenuType.RomEdit) RomEditMenu.DrawMenu();
@@ -103,12 +113,18 @@ namespace DLS.Graphics
 			else if (menuToDraw == MenuType.NoteEdit) NoteEditMenu.DrawMenu();
 			else if (menuToDraw == MenuType.Find) FindPopup.DrawMenu();
 			else if (menuToDraw == MenuType.MakeChip) MakeChipMenu.DrawMenu();
-			else if (menuToDraw == MenuType.Shortcuts) ShortcutsMenu.DrawMenu();
+			else if (menuToDraw == MenuType.Shortcuts)
+			{
+				if (ShortcutsMenu.DrawMenu()) SetActiveMenu(ShortcutsMenu.OpenedFromPreferences ? MenuType.Preferences : MenuType.None);
+			}
 			else if (menuToDraw == MenuType.PartBits) PartBitsMenu.DrawMenu();
 			else if (menuToDraw == MenuType.ClockSpeed) ClockSpeedMenu.DrawMenu();
 			else if (menuToDraw == MenuType.StopWhen) StopWhenMenu.DrawMenu();
 			else if (menuToDraw == MenuType.TruthTable) TruthTableMenu.DrawMenu();
-			else if (menuToDraw == MenuType.CustomTheme) CustomThemeMenu.DrawMenu();
+			else if (menuToDraw == MenuType.CustomTheme)
+			{
+				if (CustomThemeMenu.DrawMenu()) SetActiveMenu(MenuType.Preferences);
+			}
 			else if (menuToDraw == MenuType.TableChip) TableChipMenu.DrawMenu();
 			else if (menuToDraw == MenuType.Update)
 			{
@@ -164,7 +180,7 @@ namespace DLS.Graphics
 				else if (ActiveMenu == MenuType.ChipLibrary) ChipLibraryMenu.OnMenuOpened();
 				else if (ActiveMenu == MenuType.ChipCustomization) ChipCustomizationMenu.OnMenuOpened();
 				else if (ActiveMenu == MenuType.PinRename) PinEditMenu.OnMenuOpened();
-				else if (ActiveMenu == MenuType.Preferences) PreferencesMenu.OnMenuOpened();
+				else if (ActiveMenu == MenuType.Preferences) PreferencesMenu.OnMenuOpened(Project.ActiveProject);
 				else if (ActiveMenu == MenuType.CustomTheme) CustomThemeMenu.OnMenuOpened();
 				else if (ActiveMenu == MenuType.TableChip) TableChipMenu.OnMenuOpened();
 				else if (ActiveMenu == MenuType.MainMenu) MainMenu.OnMenuOpened();

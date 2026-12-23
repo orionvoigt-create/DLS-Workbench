@@ -77,13 +77,17 @@ namespace DLS.Graphics
 		static string message;
 		static bool messageIsWarning;
 
+		// (DONE goes back to Preferences if they opened this menu, otherwise to the board)
+		public static bool OpenedFromPreferences;
+
 		public static void OnMenuOpened()
 		{
 			commandToChange = null;
 			ShowMessage(defaultMessage, false);
 		}
 
-		public static void DrawMenu()
+		// Returns true when the menu is closed
+		public static bool DrawMenu()
 		{
 			UIThemeDLS theme = ActiveUITheme;
 			MenuHelper.DrawBackgroundOverlay();
@@ -133,9 +137,11 @@ namespace DLS.Graphics
 				}
 				else if (button == 1 || (!wasWaiting && (KeyboardShortcuts.CancelShortcutTriggered || KeyboardShortcuts.ConfirmShortcutTriggered)))
 				{
-					UIDrawer.SetActiveMenu(UIDrawer.MenuType.None);
+					return true;
 				}
 			}
+
+			return false;
 		}
 
 		// (in UI space)

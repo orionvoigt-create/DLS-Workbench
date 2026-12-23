@@ -237,7 +237,7 @@ namespace DLS.Game
 			if (dir == Vector2.zero) return;
 
 			flightView = null;
-			MovePosition(dir * (EdgePanSpeed * activeView.OrthoSize * Time.deltaTime));
+			MovePosition(dir * (EdgePanSpeed * AppPrefs.Sens(Main.ActiveAppSettings.EdgePanSpeed) * activeView.OrthoSize * Time.deltaTime));
 		}
 
 		// Zoom with middle mouse scroll, or alt+right-mouse drag
@@ -255,26 +255,27 @@ namespace DLS.Game
 					Vector2 delta = mouseScreenPos - dragZoomMousePrev;
 					dragZoomMousePrev = mouseScreenPos;
 					float zoomDeltaRaw = -delta.magnitude * Mathf.Sign(Mathf.Abs(delta.x) > Mathf.Abs(delta.y) ? delta.x : -delta.y);
-					float zoomDelta = zoomDeltaRaw / Screen.width * zoomSpeed * 5 * zoomPrev;
+					float zoomDelta = zoomDeltaRaw / Screen.width * zoomSpeed * 5 * AppPrefs.Sens(Main.ActiveAppSettings.DragZoomSpeed) * zoomPrev;
 					targetZoom = zoomPrev + zoomDelta;
 				}
 				// Scrolling zooms, or moves the view (depending on the setting, and the opposite while Ctrl is held). Sideways scrolling always moves the view.
 				else if (CanMiddleMouseZoom())
 				{
 					Vector2 scroll = InputHelper.MouseScrollDelta;
+					if (Main.ActiveAppSettings.InvertScroll) scroll.y = -scroll.y;
 					bool scrollMoves = Main.ActiveAppSettings.ScrollMovesView && !InputHelper.CtrlIsHeld;
 					const float scrollMoveSpeed = 0.15f; // (times the zoom level, per notch)
 					Vector2 move = new(scroll.x, scrollMoves ? scroll.y : 0);
 					if (move != Vector2.zero)
 					{
 						flightView = null;
-						MovePosition(move * (zoomPrev * scrollMoveSpeed));
+						MovePosition(move * (zoomPrev * scrollMoveSpeed * AppPrefs.Sens(Main.ActiveAppSettings.ScrollSpeed)));
 						mouseWorldPosAfterPanning = camera.ScreenToWorldPoint(mouseScreenPos);
 					}
 
 					if (!scrollMoves)
 					{
-						float deltaZoom = -scroll.y * zoomPrev * zoomSpeed * 0.1f;
+						float deltaZoom = -scroll.y * zoomPrev * zoomSpeed * 0.1f * AppPrefs.Sens(Main.ActiveAppSettings.ZoomSpeed);
 						targetZoom = zoomPrev + deltaZoom;
 						scrollZoomed = scroll.y != 0;
 					}

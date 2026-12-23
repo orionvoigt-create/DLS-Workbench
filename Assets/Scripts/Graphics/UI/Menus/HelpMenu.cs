@@ -312,7 +312,11 @@ namespace DLS.Graphics
 				if (canChangeKeys)
 				{
 					bool changeKeys = UI.Button("CHANGE KEYS", theme.ButtonTheme, buttonPos, new Vector2(buttonWidth, ButtonHeight), true, false, false, Anchor.TopLeft);
-					if (changeKeys) UIDrawer.SetActiveMenu(UIDrawer.MenuType.Shortcuts);
+					if (changeKeys)
+					{
+						ShortcutsMenu.OpenedFromPreferences = false;
+						UIDrawer.SetActiveMenu(UIDrawer.MenuType.Shortcuts);
+					}
 					buttonPos.x += buttonWidth + DefaultButtonSpacing;
 				}
 

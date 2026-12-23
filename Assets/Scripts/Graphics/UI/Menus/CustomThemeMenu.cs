@@ -31,7 +31,8 @@ namespace DLS.Graphics
 			ShowPart(0);
 		}
 
-		public static void DrawMenu()
+		// Returns true when the menu is closed (it goes back to Preferences)
+		public static bool DrawMenu()
 		{
 			DrawSettings.UIThemeDLS theme = DrawSettings.ActiveUITheme;
 			Draw.ID panelID = UI.ReservePanel();
@@ -65,7 +66,7 @@ namespace DLS.Graphics
 				if (result == MenuHelper.CancelConfirmResult.Cancel)
 				{
 					ThemePresets.Apply(original);
-					UIDrawer.SetActiveMenu(UIDrawer.MenuType.Preferences);
+					return true;
 				}
 				else if (result == MenuHelper.CancelConfirmResult.Confirm)
 				{
@@ -77,9 +78,11 @@ namespace DLS.Graphics
 					Main.ActiveAppSettings = settings;
 					Saver.SaveAppSettings(settings);
 					ThemePresets.Apply(settings);
-					UIDrawer.SetActiveMenu(UIDrawer.MenuType.Preferences);
+					return true;
 				}
 			}
+
+			return false;
 		}
 
 		static void ShowPart(int index)
