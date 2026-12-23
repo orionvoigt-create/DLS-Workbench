@@ -258,9 +258,16 @@ namespace DLS.Game
 					}
 				}
 
-				foreach (PinDescription pin in chip.OutputPins)
+				// (an output names its net too, so a 3-state signal leaves the chip as it is: an assign in between would drive z on, or 0 from a tri0 net)
+				for (int i = 0; i < chip.OutputPins.Length; i++)
 				{
-					foreach (int bit in local.Own[pin.ID]) local.NetOf(bit).IsRead = true;
+					int[] bits = local.Own[chip.OutputPins[i].ID];
+					for (int b = 0; b < bits.Length; b++)
+					{
+						Net net = local.NetOf(bits[b]);
+						net.IsRead = true;
+						if (net.Port == null) (net.Port, net.Bit, net.Width) = (ports[chip.InputPins.Length + i], b, bits.Length);
+					}
 				}
 
 				// Ports of the exported chip for the parts set by the player and the displays (named before anything else, so they get the plain names)
@@ -424,7 +431,22 @@ namespace DLS.Game
 				StringBuilder outputs = new();
 				for (int i = 0; i < chip.OutputPins.Length; i++)
 				{
-					outputs.Append($"\tassign {ports[chip.InputPins.Length + i]} = {local.Ref(local.Own[chip.OutputPins[i].ID])};\n");
+					// (only the bits whose net is called by another pin need an assign)
+					string port = ports[chip.InputPins.Length + i];
+					int[] bits = local.Own[chip.OutputPins[i].ID];
+					bool[] own = bits.Select((bit, b) => local.NetOf(bit) is { } net && net.Port == port && net.Bit == b).ToArray();
+					if (!own.Any(o => o))
+					{
+						outputs.Append($"\tassign {port} = {local.Ref(bits)};\n");
+						continue;
+					}
+
+					for (int b = 0; b < bits.Length; b++)
+					{
+						string target = bits.Length == 1 ? port : $"{port}[{b}]";
+						if (!own[b]) outputs.Append($"\tassign {target} = {local.Ref(new[] { bits[b] })};\n");
+						else if (local.NetOf(bits[b]).Drivers == 0) outputs.Append($"\tassign {target} = 1'b{(unwiredIsZero ? '0' : 'x')}; // (no wire)\n");
+					}
 				}
 
 				// Nets
