@@ -25,7 +25,7 @@ Follow the turquoise wires back to where they start, and you've found the cause.
 
 If two outputs on one wire disagree, that's not unknown: it's up to chance which of them wins, so the wire can flicker between 0 and 1.
 
-If you'd like unwired inputs to be off, as in older versions: **Preferences > Unwired inputs > Count as 0**.
+If you'd like unwired inputs to be off, as in older versions: **Preferences > SIMULATION > Unwired inputs > Count as 0**. Each project has its own.
 
 ## RAM
 
@@ -59,4 +59,4 @@ All clocks run at the speed that's shown at the top. To give one its own, right-
 
 Gates in a real circuit are never equally fast, so the game changes their order all the time, and flip-flops start with random values. That's how you notice a circuit that only works by luck.
 
-When you're looking for a fault, it helps if the same thing happens each time: **Preferences > Same result every run > On**.
+When you're looking for a fault, it helps if the same thing happens each time: **Preferences > SIMULATION > Same result every run > On**.

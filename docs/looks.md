@@ -1,6 +1,6 @@
 # Themes and wire colours
 
-Two settings in **Preferences** (Ctrl+P, or the menu at the bottom) since version 1.10.0 change how the board looks. Menus, the colours of your chips, displays and LEDs stay as they are.
+Two settings in **Preferences** (Ctrl+P, or the menu at the bottom) since version 1.10.0 change how the board looks: **Theme** on the LOOK page and **Wire colours** on the WIRES page. Both are the same in every project. Menus, the colours of your chips, displays and LEDs stay as they are.
 
 ## Theme
 **Theme** changes the background, the grid, and the colours of wires and pins. It's for every project.

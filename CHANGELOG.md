@@ -2,6 +2,31 @@
 
 Everything that's different from the original [Digital Logic Sim](https://github.com/SebLague/Digital-Logic-Sim) 2.1.6, newest first.
 
+## 1.12.0 (23 December 2026)
+
+The first of four releases of fixes and polish. Preferences are rebuilt into pages, open from the main menu too, and mostly apply to every project; VERSIONS lets you change to any version from 1.7.0 on; and saves are ready for going back and forth between versions. Everything here is explained in [Preferences](docs/preferences.md) and [Versions](docs/versions.md).
+
+### Preferences
+- **Pages**: LOOK, WIRES, EDITING, MOVING AROUND, SIMULATION, WINDOW, UPDATES and KEYBOARD. Every setting, and every page, says what it does when the mouse is over it, and the top right says whether it's for every project, this project, or the game.
+- **The same in every project**: looks, wires, editing and movement settings (the grid, snapping, straight wires, wire colours, pin labels, the minimap, the parts panel and others) are now kept for the game, not for each project. The first project you open in 1.12.0 gives them their starting values. **SIMULATION** (paused, unwired inputs, same result every run, steps per half clock tick) stays with each project, because it changes what the chips do.
+- **Speeds**: zoom speed, scroll move speed, drag-zoom speed and edge-pan speed, from 25% to 300%, and **Invert scrolling**.
+- **From the main menu**: PREFERENCES replaces SETTINGS, with every page (SIMULATION needs a project). **Ctrl+S** there opens the WINDOW page, as before.
+- **CANCEL** puts everything back, including the theme. **CHANGE KEYS** and **EDIT CUSTOM THEME** come back to the preferences when you're done.
+
+### Versions
+- **VERSIONS** in the main menu, and in Preferences > UPDATES: every version from 1.7.0 on, newest first, labelled INSTALLED, LATEST, NEWER or OLDER, with its date, what it's about, its notes and known problems (in yellow, from `versions.json` in this repository).
+- **INSTALL** changes to the version you choose, also to an older one. Before going back, your projects are **backed up** to a new folder beside them, after a warning that says where. An older version is never offered as an update afterwards.
+
+### Saves
+- **Data from newer versions is kept.** From now on, when this or a later version saves a chip or project, anything in it that the version doesn't know about is kept as it is, instead of being left out. Going back to an older version and saving no longer loses what a newer version added.
+
+### Main menu
+- New buttons: NEW PROJECT, OPEN PROJECT, PREFERENCES, VERSIONS, HELP, QUIT.
+- **OPEN PROJECT** now shows the project list on its own, on a grey background, instead of over the menu.
+
+### Fixes
+- Long words, such as folder paths, now wrap in menus instead of running off the side.
+
 ## 1.11.0 (23 December 2026)
 
 Scroll into your chips, make a chip from a table, and take a chip out of the game as real parts or as Verilog. Everything here is explained in [Extras](docs/extras.md), and on the new EXTRAS page of the help.

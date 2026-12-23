@@ -1,6 +1,6 @@
 # Building and changing circuits
 
-Everything here can be undone with **Ctrl+Z**. All of the keys can be changed under **MENU > PREFS > KEYBOARD SHORTCUTS**.
+Everything here can be undone with **Ctrl+Z**. All of the keys can be changed under **Preferences > KEYBOARD > CHANGE KEYS**.
 
 ## Several chips at once
 
@@ -12,7 +12,7 @@ Every chip that you open from the library gets its own **tab** at the top. A dot
 - **Ctrl+W**, the cross, or a click with the middle mouse button closes a tab. You're asked first if there's anything to save.
 - Only the chip that you're looking at is running.
 
-The next time you start the game, it opens the same project with the same tabs, at the same spot. If you'd rather start in the main menu, switch off **Open where I left off** in the settings there.
+The next time you start the game, it opens the same project with the same tabs, at the same spot. If you'd rather start in the main menu, switch off **Open where I left off** in **Preferences > WINDOW**.
 
 ## Parts
 
@@ -51,7 +51,8 @@ Select more than one part for these buttons:
 
 - **Drag with the right mouse button** to move the view. A right-click without moving still opens the menu.
 - The **middle mouse button**, or **Alt** and the left button, move it too.
-- **Scrolling** zooms. With a touchpad, choose **Scrolling: Moves** in the preferences: then two fingers move the view, and a pinch or **Ctrl**+scroll zooms. Scrolling sideways always moves sideways.
+- **Scrolling** zooms. With a touchpad, choose **Scrolling: Moves** in **Preferences > MOVING AROUND**: then two fingers move the view, and a pinch or **Ctrl**+scroll zooms. Scrolling sideways always moves sideways.
+- The same page has a **speed** for zooming, scrolling, drag-zooming and following the edge, and **Invert scrolling**. [All the preferences](preferences.md)
 - When you drag a wire, parts or a selection box to the **edge of the screen**, the view follows.
 
 ## Looking inside a chip

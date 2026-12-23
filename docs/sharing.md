@@ -46,7 +46,7 @@ The page has:
 
 Built-in parts have DATASHEET too, with the pinout and the pins (and a truth table for NAND). The page has no scripts and no links to the internet, so it's safe to send to anyone.
 
-## Versions
+## Versions of a chip
 Say your MPU and several boards use `4-Bit Counter`, and you want to change how it works without breaking them while you try.
 
 1. Pick `4-Bit Counter` in the library and press **NEW VERSION**. You get `4-Bit Counter v2`, a copy in the same folder, open on the board. Everything that used `4-Bit Counter` still does.

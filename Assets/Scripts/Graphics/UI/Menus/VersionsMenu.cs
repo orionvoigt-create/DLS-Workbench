@@ -162,22 +162,26 @@ namespace DLS.Graphics
 			// Its notes, as much as there's room for (RELEASE PAGE has them all)
 			float buttonsTop = topLeft.y - BodyHeight + ButtonHeight + (message != null ? lineHeight * 2 : 0);
 			int linesLeft = Mathf.FloorToInt((pos.y - buttonsTop - 0.5f) / lineHeight);
+			List<string> noteLines = new();
 			foreach (string rawParagraph in release.Summary.Split('\n'))
 			{
-				if (linesLeft <= 0) break;
 				// (the title is already shown above)
 				string paragraph = release.Title.Length > 0 && rawParagraph.StartsWith(release.Title, StringComparison.Ordinal) ? rawParagraph.Substring(release.Title.Length).Trim() : rawParagraph;
-				if (paragraph.Length == 0) continue;
-				List<string> lines = PreferencesMenu.WrapText(paragraph, DetailsWidth, theme.FontSizeRegular, theme.FontRegular);
-				int shown = Mathf.Min(lines.Count, linesLeft);
-				for (int i = 0; i < shown; i++)
-				{
-					string line = i == shown - 1 && shown < lines.Count ? lines[i] + " ..." : lines[i];
-					UI.DrawText(line, theme.FontRegular, theme.FontSizeRegular, pos + Vector2.down * (lineHeight * (i + 0.5f)), Anchor.TextCentreLeft, dimCol);
-				}
+				if (paragraph.Length > 0) noteLines.AddRange(PreferencesMenu.WrapText(paragraph, DetailsWidth, theme.FontSizeRegular, theme.FontRegular));
+			}
 
-				pos.y -= lineHeight * shown;
-				linesLeft -= shown;
+			if (linesLeft > 0 && noteLines.Count > linesLeft)
+			{
+				// Cut: the last line that fits ends with "...", and still fits
+				noteLines.RemoveRange(linesLeft, noteLines.Count - linesLeft);
+				string last = noteLines[linesLeft - 1];
+				while (last.Length > 0 && UI.CalculateTextSize(last + " ...", theme.FontSizeRegular, theme.FontRegular).x > DetailsWidth) last = last.Substring(0, last.Length - 1);
+				noteLines[linesLeft - 1] = last.TrimEnd() + " ...";
+			}
+
+			for (int i = 0; i < Mathf.Min(noteLines.Count, Mathf.Max(0, linesLeft)); i++)
+			{
+				UI.DrawText(noteLines[i], theme.FontRegular, theme.FontSizeRegular, pos + Vector2.down * (lineHeight * (i + 0.5f)), Anchor.TextCentreLeft, dimCol);
 			}
 
 			if (message != null) PreferencesMenu.DrawWrapped(message, new Vector2(topLeft.x, buttonsTop), DetailsWidth, problemCol, 2);
@@ -269,7 +273,7 @@ namespace DLS.Graphics
 		static (string, Color) Label(GameUpdater.ReleaseInfo release, GameUpdater.ReleaseInfo latest)
 		{
 			int comparison = release.Version.ToInt().CompareTo(Main.ModVersion.ToInt());
-			if (comparison == 0) return (release == latest ? "INSTALLED, LATEST" : "INSTALLED", headerCol);
+			if (comparison == 0) return ("INSTALLED", headerCol); // (that it's also the latest is said on the right: there's no room for both here)
 			if (release == latest) return ("LATEST", latestCol);
 			return comparison > 0 ? ("NEWER", Color.white) : ("OLDER", dimCol);
 		}

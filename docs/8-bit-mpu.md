@@ -92,7 +92,7 @@ A ready-made circuit around the MPU: 16 more bytes of RAM, an output display, an
 
 The program that's in the ROM adds INPUT to a total, over and over, and shows the total on the display. Change INPUT while it runs to count in other steps. To go through it by hand, leave RUN off and turn STEP on and off.
 
-To make it faster, drag the speed at the top to the right. The MPU needs about 100 steps for half a clock tick, so you can also lower **Steps per half clock tick** to that in the preferences.
+To make it faster, drag the speed at the top to the right. The MPU needs about 100 steps for half a clock tick, so you can also lower **Steps per half clock tick** to that in **Preferences > SIMULATION**.
 
 | Address | What's there |
 |---|---|

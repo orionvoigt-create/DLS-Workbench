@@ -3,7 +3,7 @@
 Since version 1.11.0 you can scroll down into a chip and through the chips inside it, make a chip by filling in a table, and take a chip out of the game: as a shopping list of real 74HC chips with a plan for wiring them on breadboards, or as Verilog for an FPGA. Everything here is also on the EXTRAS page of the help (F1).
 
 ## Zoom into chips
-Turn it on in **Preferences**: **Zoom into chips: On**. It's off until you turn it on, so that zooming in on a big chip to wire its pins doesn't open it by surprise.
+Turn it on in **Preferences > EDITING**: **Zoom into chips: On**. It's off until you turn it on, so that zooming in on a big chip to wire its pins doesn't open it by surprise.
 
 With it on, keep scrolling in on one of your chips. When it fills most of the screen, it opens where it is: its inside takes the place of its body, still running, and you can keep scrolling in on a chip inside that. MPU Board 2 opens into the 8-Bit MPU 2, which opens into the 8-Bit ALU, then the 1-Bit ALU, the 1-Bit Adder, and the XOR, down to its NAND gates. Built-in parts like NAND are the end.
 
@@ -83,7 +83,7 @@ How your chip is written:
 - The game's own parts get small modules, only when they're used: `dls_nand`, `dls_tristate`, a RAM of the right size, a ROM with its contents, `dls_pulse` and `dls_dice` (with its own random numbers, not the game's).
 - Every **CLOCK** becomes one input, `clk`, of the whole chip, passed down to the chips that need it.
 - In the chip you export, SWITCHES, the DIAL, the NUMBER PAD, BUTTON and KEY become inputs, and LEDs, the LED BAR, the TEXT SCREEN and the other displays become outputs, named after their labels. Inside other chips, they keep the value they were saved with, and displays are left out.
-- An input with no wire is `x` (unknown), as in the game, or 0 if the project counts unwired inputs as 0 (in Preferences).
+- An input with no wire is `x` (unknown), as in the game, or 0 if the project counts unwired inputs as 0 (in **Preferences > SIMULATION**).
 
 Here is Majority, from the table above (the AND and 3-Input OR modules come before it in the file):
 

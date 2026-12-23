@@ -15,7 +15,7 @@ Get the latest version from the [Releases page](../../releases/latest):
 
 Windows may warn that the game is from an unknown publisher, because it isn't signed. Choose **More info**, then **Run anyway**.
 
-From version 1.2.0, the main menu tells you when there's a new version and can install it for you. The check only asks GitHub for the latest version number, and can be switched off in Settings. (The release also has `Digital-Logic-Sim-Pinout-Windows.zip`, which is the same game with the old file names, so that version 1.6.0 can update itself.)
+From version 1.2.0, the main menu tells you when there's a new version and can install it for you. The check only asks GitHub for the latest version number, and can be switched off in **Preferences > UPDATES**. **VERSIONS** in the main menu installs any version from 1.7.0 on, also an older one, after backing up your projects. [How it works](docs/versions.md) (The release also has `Digital-Logic-Sim-Pinout-Windows.zip`, which is the same game with the old file names, so that version 1.6.0 can update itself.)
 
 **Your saves are separate from the original game's.** The first time you run this version, it copies your projects from the Pinout mod if you had it, and otherwise from the original game. The old folders are only read, never changed. Chips you make in one version afterwards don't show up in the other.
 
@@ -99,21 +99,27 @@ From version 1.2.0, the main menu tells you when there's a new version and can i
 ### Sharing and looks
 - **Share a chip as one file**, with every chip inside it. Drop the file on the game to add it: your own chips are never changed. [How sharing works](docs/sharing.md)
 - **Datasheets**: a page to print for any chip, with its pinout, pins, truth table and what's inside.
-- **Versions**: try out `NAME v2` while your other chips keep the first one, then SWITCH ALL.
+- **Chip versions**: try out `NAME v2` while your other chips keep the first one, then SWITCH ALL.
 - **Themes**: Light, Blueprint, Green Screen or your own colours, and **wire colours by job** (data, address, clock, control). [Themes and wire colours](docs/looks.md)
 
 ![MPU Board 2 in the Blueprint theme](docs/images/theme-blueprint.png)
 
 ### Extras
-- **Zoom into chips**: keep scrolling in on a chip and it opens where it is, still running, down to the NAND gates (turn it on in Preferences).
+- **Zoom into chips**: keep scrolling in on a chip and it opens where it is, still running, down to the NAND gates (turn it on in Preferences > EDITING).
 - **Chip from table**: fill in what should come out, and the chip is built from your own gates.
 - **Shopping list**: the real 74HC chips for a chip, where they go on breadboards and every wire.
 - **Verilog**: the chip as Verilog for an FPGA, with a test bench. [All about the extras](docs/extras.md)
 
 ![Scrolling into MPU Board 2](docs/images/zoom-into-chips.png)
 
+### Preferences
+- **Pages**: LOOK, WIRES, EDITING, MOVING AROUND, SIMULATION, WINDOW, UPDATES and KEYBOARD, each setting explained under the mouse. Open them from the main menu too.
+- **The same in every project**, except SIMULATION, which belongs to each project because it changes what its chips do.
+- **Speeds** for zooming, scrolling, drag-zooming and following the edge, and **Invert scrolling**. [Every setting](docs/preferences.md)
+
 ### Safety net
 - **Older saves**: the last 20 saves of every chip are kept.
+- **Newer saves in older versions**: from 1.12.0 on, a chip keeps what an older version doesn't know about, and going back to an older version backs up your projects first.
 - **Recovery** of unsaved work if the game closes unexpectedly.
 - **Undo for everything**, including names, colours and the contents of a ROM.
 

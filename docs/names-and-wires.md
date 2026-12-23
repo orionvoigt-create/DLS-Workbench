@@ -22,7 +22,7 @@ A new input or output also takes the name of the first pin you connect it to. On
 - **Hover** over a wire to see its name, its value, who is sending, and who is listening.
 - **Bridges**: where two wires cross without being connected, one of them has a small bridge. A dot means that they are connected.
 
-All of these can be switched off in the preferences (Ctrl+P).
+All of these can be switched off in **Preferences > WIRES** (Ctrl+P).
 
 ## Pins you don't need
 
