@@ -18,6 +18,9 @@ namespace DLS.SaveSystem
 		public static readonly string DeletedProjectsPath = Path.Combine(AllData, "Deleted Projects");
 		public static readonly string AppSettingsPath = Path.Combine(AllData, "AppSettings.json");
 
+		// Shared chip files (one folder for all projects, so that a chip shared from one project can be added to another)
+		public static readonly string SharedChipsPath = Path.Combine(AllData, "Shared Chips");
+
 		// This is a modified version of the game, with its own save folder next to the original's
 		static readonly string ProjectsPath_OriginalGame = Path.Combine(dataPath_Build, "..", "Digital-Logic-Sim", "Projects");
 
@@ -48,6 +51,7 @@ namespace DLS.SaveSystem
 		public static string GetProjectPath(string projectName) => Path.Combine(ProjectsPath, projectName);
 		public static string GetDeletedProjectPath(string projectName) => Path.Combine(DeletedProjectsPath, projectName);
 		public static string GetChipsPath(string projectName) => Path.Combine(GetProjectPath(projectName), "Chips");
+		public static string GetDatasheetsPath(string projectName) => Path.Combine(GetProjectPath(projectName), "Datasheets");
 		public static string GetDeletedChipsPath(string projectName) => Path.Combine(GetProjectPath(projectName), "Deleted Chips");
 		public static string GetOlderSavesPath(string projectName, string chipName) => Path.Combine(GetProjectPath(projectName), "Backups", chipName);
 		public static string GetUnsavedWorkPath(string projectName) => Path.Combine(GetProjectPath(projectName), "Unsaved Work.json");

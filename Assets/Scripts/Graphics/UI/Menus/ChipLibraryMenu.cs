@@ -43,20 +43,25 @@ namespace DLS.Graphics
 		static readonly UIHandle ID_NameInput = new("ChipLibrary_NameField");
 		static readonly UIHandle ID_PinNameInput = new("ChipLibrary_PinNameField");
 		static readonly UIHandle ID_NotesInput = new("ChipLibrary_NotesField");
+		static readonly UIHandle ID_SharedScrollbar = new("ChipLibrary_SharedScrollbar");
 
 		static readonly string[] tabNames = { "FOLDERS", "STARRED", "CHECK" };
 		static readonly string[] buttonNames_chip = { "USE", "OPEN", "STAR" };
 		static readonly string[] buttonNames_chipFile = { "OLDER SAVES", "TRUTH TABLE", "DELETE" };
+		static readonly string[] buttonNames_chipShare = { "SHARE", "DATASHEET", "NEW VERSION" };
+		static readonly string[] buttonNames_chipShareVersion = { "SHARE", "DATASHEET", "NEW VERSION", "SWITCH ALL" };
+		static readonly string[] buttonNames_shared = { "BACK", "ADD", "SHOW FOLDER" };
 		static readonly string[] buttonNames_folder = { "NEW SUBFOLDER", "RENAME" };
 		static readonly string[] buttonNames_folderStar = { "STAR", "DELETE" };
 		static readonly string[] buttonNames_bars = { "NEW BAR", "RENAME BAR", "DELETE BAR" };
-		static readonly string[] buttonNames_main = { "NEW FOLDER", "EXIT LIBRARY" };
-		static readonly bool[] interactableStates = new bool[3];
+		static readonly string[] buttonNames_main = { "NEW FOLDER", "ADD SHARED CHIP", "EXIT LIBRARY" };
+		static readonly bool[] interactableStates = new bool[4];
 
 		static readonly UI.ScrollViewDrawElementFunc drawFolderRow = DrawFolderRow;
 		static readonly UI.ScrollViewDrawElementFunc drawStarredRow = DrawStarredRow;
 		static readonly UI.ScrollViewDrawElementFunc drawIssueRow = DrawIssueRow;
 		static readonly UI.ScrollViewDrawElementFunc drawPinRow = DrawPinRow;
+		static readonly UI.ScrollViewDrawElementFunc drawSharedRow = DrawSharedRow;
 		static readonly Func<string, bool> validateFolderNameInput = name => name.Length <= MaxFolderNameLength;
 		static readonly Func<string, bool> validateBarNameInput = name => name.Length <= MaxBarNameLength;
 		static readonly Func<string, bool> validateChipNotesInput = text => text.Length <= MaxChipNotesLength;
@@ -116,6 +121,11 @@ namespace DLS.Graphics
 		static bool focusNotesInput;
 		static ChipDescription chipWithUnsavedChanges;
 
+		// Files in the Shared Chips folder (for ADD SHARED CHIP)
+		static string[] sharedFiles = Array.Empty<string>();
+		static ShareFile[] sharedContents = Array.Empty<ShareFile>();
+		static int selectedSharedIndex = -1;
+
 		static Project project => Project.ActiveProject;
 		static List<ChipCollection> folders => project.description.ChipCollections;
 		static List<StarredItem> starredList => project.description.StarredList;
@@ -123,6 +133,9 @@ namespace DLS.Graphics
 		static ButtonTheme ChipTheme(bool selected) => selected ? ActiveUITheme.ChipLibraryChipToggleOn : ActiveUITheme.ChipLibraryChipToggleOff;
 
 		static bool IsTyping => UI.GetInputFieldState(ID_NotesInput).focused || UI.GetInputFieldState(ID_PinNameInput).focused;
+
+		// Typing, naming a folder or about to delete something (a dropped chip waits until this is over)
+		public static bool IsBusy => UIDrawer.ActiveMenu == UIDrawer.MenuType.ChipLibrary && (IsTyping || mode is not (Mode.Browse or Mode.SharedChips));
 
 		static string SelectedChipName
 		{
@@ -483,6 +496,9 @@ namespace DLS.Graphics
 				case Mode.ConfirmDeleteBar:
 					DrawConfirmDeletePage(content);
 					break;
+				case Mode.SharedChips:
+					DrawSharedChipsPage(content);
+					break;
 				default:
 				{
 					int buttonIndex = DrawButtons(buttonNames_main, content.BottomLeft, content.Width, Anchor.BottomLeft);
@@ -495,7 +511,8 @@ namespace DLS.Graphics
 					else DrawStartPage(content);
 
 					if (buttonIndex == 0) StartNaming(Mode.CreateFolder, string.Empty);
-					else if (buttonIndex == 1) ExitLibrary();
+					else if (buttonIndex == 1) OpenSharedChips();
+					else if (buttonIndex == 2) ExitLibrary();
 					break;
 				}
 			}
@@ -520,15 +537,17 @@ namespace DLS.Graphics
 			bool isBuiltin = project.chipLibrary.IsBuiltinChip(chipName);
 			ChipCollection folder = tab == Tab.Folders ? selectedFolder : CollectionHelper.FindCollectionWithChip(folders, chipName);
 			string location = folder == null ? string.Empty : CollectionHelper.GetPath(folders, folder);
+			bool chipFound = project.chipLibrary.TryGetChipDescription(chipName, out ChipDescription chip);
+			if (chipFound && ChipVersions.IsVersion(chip)) location = $"Version {chip.Version} of {chip.VersionOf}";
 			Vector2 topLeft = DrawTitle(chipName, isBuiltin ? location + " (built-in)" : location, content);
 
-			if (project.chipLibrary.TryGetChipDescription(chipName, out ChipDescription chip))
+			if (chipFound)
 			{
 				SetDisplayedChip(chip);
 
 				// Buttons are placed at the bottom, and the pinout gets all the space that's left over
 				const float notesHeight = 6.6f;
-				float controlsHeight = ButtonHeight * 2 + DefaultButtonSpacing + (isBuiltin ? 0 : ButtonHeight + DefaultButtonSpacing);
+				float controlsHeight = ButtonHeight * 3 + DefaultButtonSpacing * 2 + (isBuiltin ? 0 : ButtonHeight + DefaultButtonSpacing);
 				bool canLabel = CanLabel(chip);
 				float notesSectionHeight = canLabel ? notesHeight + ButtonHeight + SectionSpacing * 2 : 0;
 				Bounds2D pinoutBounds = new(content.Min + Vector2.up * (controlsHeight + SectionSpacing * 1.5f + notesSectionHeight), new Vector2(content.Right, topLeft.y));
@@ -541,7 +560,7 @@ namespace DLS.Graphics
 				MenuHelper.DrawText("This chip could not be found.", topLeft, Anchor.TopLeft, dimTextCol);
 			}
 
-			Vector2 buttonsTopLeft = content.BottomLeft + Vector2.up * (ButtonHeight * 2 + DefaultButtonSpacing);
+			Vector2 buttonsTopLeft = content.BottomLeft + Vector2.up * (ButtonHeight * 3 + DefaultButtonSpacing * 2);
 			DrawChipButtons(chipName, isBuiltin, chip != null, buttonsTopLeft, content.Width);
 			if (!isBuiltin && chip != null) DrawSelfTestStrip(chip, buttonsTopLeft + Vector2.up * (ButtonHeight + DefaultButtonSpacing), content.Width);
 		}
@@ -927,6 +946,13 @@ namespace DLS.Graphics
 			interactableStates[2] = chipExists && !isBuiltin && !IsLookOnly;
 			int fileButtonIndex = DrawButtons(buttonNames_chipFile, topLeft + Vector2.down * (ButtonHeight + DefaultButtonSpacing), width, Anchor.TopLeft, true);
 
+			bool isVersion = chipExists && ChipVersions.IsVersion(project.chipLibrary.GetChipDescription(chipName));
+			interactableStates[0] = chipExists && !isBuiltin;
+			interactableStates[1] = chipExists;
+			interactableStates[2] = chipExists && !isBuiltin && !IsLookOnly;
+			interactableStates[3] = !IsLookOnly;
+			int shareButtonIndex = DrawButtons(isVersion ? buttonNames_chipShareVersion : buttonNames_chipShare, topLeft + Vector2.down * (ButtonHeight + DefaultButtonSpacing) * 2, width, Anchor.TopLeft, true);
+
 			if (buttonIndex == 0) // use
 			{
 				project.controller.StartPlacing(project.chipLibrary.GetChipDescription(chipName));
@@ -955,6 +981,125 @@ namespace DLS.Graphics
 			{
 				(string message, bool warn) = CreateDeleteChipMessage(chipName);
 				StartConfirmingDelete(message, warn ? warningColHigh : warningColMedium, Mode.ConfirmDelete);
+			}
+			else if (shareButtonIndex == 0) // share
+			{
+				ShareChip(chipName);
+			}
+			else if (shareButtonIndex == 1) // datasheet
+			{
+				StopTyping();
+				SaveModifiedChip();
+				string path = Datasheet.Write(project, chipName);
+				Toast.Show($"The datasheet of {chipName} is in the Datasheets folder");
+				FileReveal.OpenFile(path);
+			}
+			else if (shareButtonIndex == 2) // new version
+			{
+				StopTyping();
+				SaveModifiedChip();
+				string versionName = ChipVersions.NewVersion(project, chipName);
+				project.OpenInTab(versionName);
+				ExitLibrary();
+				Toast.Show($"Made {versionName}. Chips that use {ChipVersions.FirstVersionName(project.chipLibrary.GetChipDescription(versionName))} keep it until you press SWITCH ALL");
+			}
+			else if (shareButtonIndex == 3) // switch all
+			{
+				StopTyping();
+				SaveModifiedChip();
+				Toast.Show(ChipVersions.SwitchAll(project, chipName).Message);
+			}
+		}
+
+		// ---- Sharing ----
+
+		static void ShareChip(string chipName)
+		{
+			StopTyping();
+			SaveModifiedChip();
+			string path = ChipShare.Write(project, chipName);
+			int inside = ChipShare.Read(path).Chips.Length - 1;
+			Toast.Show(inside == 0 ? $"Shared {chipName}" : $"Shared {chipName} with {inside} {(inside == 1 ? "chip" : "chips")} inside it");
+			FileReveal.ShowFile(path);
+		}
+
+		static void OpenSharedChips()
+		{
+			StopTyping();
+			SaveModifiedChip();
+			sharedFiles = ChipShare.GetSharedFiles();
+			sharedContents = sharedFiles.Select(ChipShare.TryRead).ToArray();
+			selectedSharedIndex = sharedFiles.Length > 0 ? 0 : -1;
+			UI.GetScrollbarState(ID_SharedScrollbar).scrollY = 0;
+			mode = Mode.SharedChips;
+		}
+
+		static void DrawSharedChipsPage(Bounds2D content)
+		{
+			Vector2 topLeft = DrawTitle("ADD SHARED CHIP", "Shared Chips folder", content);
+
+			string info;
+			if (sharedFiles.Length == 0) info = "There are no shared chips yet. Press SHARE on a chip,\nor put .dlschip files from other players in the folder.";
+			else if (selectedSharedIndex < 0) info = string.Empty;
+			else if (sharedContents[selectedSharedIndex] == null) info = "This file can't be read.";
+			else
+			{
+				ShareFile file = sharedContents[selectedSharedIndex];
+				ChipDescription main = file.Chips.First(c => c.NameMatch(file.Main));
+				int inside = file.Chips.Length - 1;
+				info = $"{file.Main} ({(inside == 0 ? "no chips inside it" : inside + (inside == 1 ? " chip" : " chips") + " inside it")})";
+				if (!string.IsNullOrWhiteSpace(main.Notes)) info += "\n" + MaxLines(UI.LineBreakByCharCount(main.Notes.Trim(), 57).TrimEnd(), 3);
+				info += "\n\nADD puts it in folder " + ChipShare.SharedFolderName + ". Chips you already have are\nnot added again, and yours are never changed.";
+			}
+
+			float infoHeight = UI.CalculateTextSize(info, ActiveUITheme.FontSizeRegular, ActiveUITheme.FontRegular).y;
+			Vector2 listSize = new(content.Width, Mathf.Max(RowHeight, topLeft.y - content.Bottom - ButtonHeight - infoHeight - SectionSpacing * 3));
+			UI.DrawScrollView(ID_SharedScrollbar, topLeft, listSize, RowSpacing, Anchor.TopLeft, ActiveUITheme.ScrollTheme, drawSharedRow, sharedFiles.Length);
+			MenuHelper.DrawText(info, new Vector2(topLeft.x + 0.5f, topLeft.y - listSize.y - SectionSpacing * 1.5f), Anchor.TopLeft, Color.white);
+
+			interactableStates[0] = true;
+			interactableStates[1] = selectedSharedIndex >= 0 && sharedContents[selectedSharedIndex] != null && !IsLookOnly;
+			interactableStates[2] = true;
+			int buttonIndex = DrawButtons(buttonNames_shared, content.BottomLeft, content.Width, Anchor.BottomLeft, true);
+
+			if (buttonIndex == 0) mode = Mode.Browse;
+			else if (buttonIndex == 1)
+			{
+				ShareResult result = ChipShare.Add(project, sharedContents[selectedSharedIndex]);
+				Toast.Show(result.Message);
+				string shown = result.Added.LastOrDefault() ?? result.AlreadyHere.LastOrDefault();
+				mode = Mode.Browse;
+				if (shown != null) ShowChip(shown);
+			}
+			else if (buttonIndex == 2) FileReveal.ShowFolder(SavePaths.SharedChipsPath);
+		}
+
+		static void DrawSharedRow(Vector2 topLeft, float width, int index, bool isLayoutPass)
+		{
+			string name = System.IO.Path.GetFileNameWithoutExtension(sharedFiles[index]);
+			if (UI.Button(name, ChipTheme(index == selectedSharedIndex), topLeft, new Vector2(width, RowHeight), true, false, false, Anchor.TopLeft, true, 1) && !isLayoutPass) selectedSharedIndex = index;
+
+			ShareFile file = sharedContents[index];
+			string count = file == null ? "can't be read" : file.Chips.Length == 1 ? "1 chip" : file.Chips.Length + " chips";
+			MenuHelper.DrawText(count, topLeft + new Vector2(width - 1, -RowHeight / 2), Anchor.TextCentreRight, index == selectedSharedIndex ? new Color(0, 0, 0, 0.6f) : dimTextCol);
+		}
+
+		static string MaxLines(string text, int max)
+		{
+			string[] lines = text.Split('\n');
+			return lines.Length <= max ? text : string.Join("\n", lines.Take(max)) + "...";
+		}
+
+		// Show a chip in the folders (after it has been added)
+		static void ShowChip(string chipName)
+		{
+			foreach (ChipCollection folder in folders)
+			{
+				int chipIndex = folder.Chips.FindIndex(name => ChipDescription.NameMatch(name, chipName));
+				if (chipIndex == -1) continue;
+				tab = Tab.Folders;
+				ShowInFolders(folder, chipIndex);
+				return;
 			}
 		}
 
@@ -1419,7 +1564,8 @@ namespace DLS.Graphics
 			CreateBar,
 			RenameBar,
 			ConfirmDelete,
-			ConfirmDeleteBar
+			ConfirmDeleteBar,
+			SharedChips
 		}
 
 		public readonly struct Row

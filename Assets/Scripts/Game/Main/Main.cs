@@ -44,6 +44,7 @@ namespace DLS.Game
 				WorldDrawer.DrawWorld(ActiveProject);
 			}
 
+			FileDrop.Update();
 			UIDrawer.Draw();
 
 			HandleGlobalInput();

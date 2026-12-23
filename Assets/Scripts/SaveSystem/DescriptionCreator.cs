@@ -29,6 +29,8 @@ namespace DLS.SaveSystem
 			desc.CanvasNotes = chip.GetNotes().Any() ? chip.GetNotes().Select(n => n.CreateDescription()).ToArray() : null;
 			desc.Notes = hasSavedDesc ? descOld.Notes : null;
 			desc.SelfTest = hasSavedDesc ? descOld.SelfTest : null; // (answers stay until the player saves new ones: if the chip now does something else, its test says so)
+			desc.VersionOf = hasSavedDesc ? descOld.VersionOf : null;
+			desc.Version = hasSavedDesc ? descOld.Version : 0;
 			desc.ChipType = ChipType.Custom;
 			return desc;
 		}

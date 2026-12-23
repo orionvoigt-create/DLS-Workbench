@@ -449,6 +449,28 @@ namespace DLS.Game
 			if (activeTab.NeedsNewSimulation) WhileSimulationWaits(activeTab.RebuildSimulation);
 		}
 
+		// Chips that were changed and saved by something other than editing them (SWITCH ALL): show the new versions wherever they're open
+		public void NotifyChipsSavedElsewhere(ICollection<ChipDescription> saved)
+		{
+			foreach (ChipTab tab in tabs)
+			{
+				foreach (DevChipInstance chip in tab.Chips.ToArray())
+				{
+					ChipDescription latest = saved.FirstOrDefault(d => chip.LastSavedDescription?.NameMatch(d.Name) == true);
+					if (latest == null) continue;
+
+					if (chip.CanEdit && chip.HasUnsavedContent) chip.LastSavedDescription = latest;
+					else chip.UpdateTo(latest);
+					tab.NeedsNewSimulation = true;
+				}
+
+				RemoveMissingChips(tab);
+				tab.NeedsNewSimulation |= saved.Any(d => ChipContainsSubChipDirectly(tab.RootChip, d.Name) || ChipContainsSubchipIndirectly(tab.RootChip, d.Name));
+			}
+
+			if (activeTab.NeedsNewSimulation) WhileSimulationWaits(activeTab.RebuildSimulation);
+		}
+
 		// Stop looking inside of chips that aren't there anymore
 		static void RemoveMissingChips(ChipTab tab)
 		{

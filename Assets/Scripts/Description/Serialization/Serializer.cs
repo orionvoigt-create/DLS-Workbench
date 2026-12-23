@@ -20,6 +20,12 @@ namespace DLS.Description
 		public static ChipDescription DeserializeChipDescription(string serializedDescription) => Deserialize<ChipDescription>(serializedDescription);
 		public static ProjectDescription DeserializeProjectDescription(string serializedDescription) => Deserialize<ProjectDescription>(serializedDescription);
 
+		// For files of other kinds (such as shared chips)
+		public static string SerializeObject(object obj) => Serialize(obj);
+
+		// (throws instead of logging the error, for files that may come from anywhere)
+		public static T DeserializeOrThrow<T>(string s) => JsonConvert.DeserializeObject<T>(s, CreateSerializationSettings());
+
 		static JsonSerializerSettings CreateSerializationSettings()
 		{
 			JsonSerializerSettings settings = new();

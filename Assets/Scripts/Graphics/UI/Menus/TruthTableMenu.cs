@@ -173,7 +173,7 @@ namespace DLS.Graphics
 
 		public static string FormatValue(ulong value, int bits) => bits == 1 ? (value & 1).ToString() : value.ToString("X" + Mathf.CeilToInt(bits / 4f));
 
-		static string FormatState(ulong state, int bits)
+		public static string FormatState(ulong state, int bits)
 		{
 			uint mask = PinState.GetBitMask(bits);
 			if ((PinState.GetTristateFlags(state) & mask) != 0) return bits == 1 ? "?" : new string('?', Mathf.CeilToInt(bits / 4f));

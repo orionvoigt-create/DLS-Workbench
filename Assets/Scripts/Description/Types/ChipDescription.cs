@@ -38,6 +38,12 @@ namespace DLS.Description
 		[JsonProperty(NullValueHandling = NullValueHandling.Ignore)]
 		public NoteDescription[] CanvasNotes;
 
+		// A chip made with NEW VERSION: the name of the first version (null for chips that aren't versions), and its number (2 for "X v2")
+		[JsonProperty(NullValueHandling = NullValueHandling.Ignore)]
+		public string VersionOf;
+		[JsonProperty(DefaultValueHandling = DefaultValueHandling.Ignore)]
+		public int Version;
+
 		// What the chip does, in the player's own words (null if nothing has been written)
 		[JsonProperty(NullValueHandling = NullValueHandling.Ignore)]
 		public string Notes;

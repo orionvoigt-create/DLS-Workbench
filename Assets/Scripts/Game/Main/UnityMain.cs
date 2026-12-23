@@ -76,6 +76,7 @@ namespace DLS.Game
 
 			Main.Init(audioState);
 			GameUpdater.OnGameStarted();
+			FileDrop.Install();
 
 			if (!Application.isEditor) Main.OpenLastProjectOrMainMenu();
 			else if (openInMainMenu) Main.LoadMainMenu();
@@ -161,6 +162,7 @@ namespace DLS.Game
 
 		void OnDestroy()
 		{
+			FileDrop.Uninstall();
 			if (Project.ActiveProject != null) Project.ActiveProject.NotifyExit();
 		}
 
