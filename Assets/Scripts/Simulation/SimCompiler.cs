@@ -350,7 +350,7 @@ namespace DLS.Simulation
 			}
 		}
 
-		static bool IsMemoryType(ChipType type) => type is ChipType.Ram or ChipType.dev_Ram_8Bit or ChipType.DisplayRGB or ChipType.DisplayDot or ChipType.Pulse;
+		static bool IsMemoryType(ChipType type) => type is ChipType.Ram or ChipType.dev_Ram_8Bit or ChipType.DisplayRGB or ChipType.DisplayDot or ChipType.Pulse or ChipType.Dice or ChipType.TextScreen;
 		static bool IsPassThroughType(ChipType type) => type is ChipType.Split or ChipType.Merge or ChipType.Bus;
 
 		// ---- 3) Give nodes to all pins ----
@@ -666,6 +666,8 @@ namespace DLS.Simulation
 				case ChipType.DisplayRGB:
 				case ChipType.DisplayDot:
 				case ChipType.Pulse:
+				case ChipType.Dice:
+				case ChipType.TextScreen:
 				{
 					SimDevice device = CreateDevice(chip); // (may add some operations)
 					sections.Add(new SimProgram.Section(numOps, device));
@@ -680,6 +682,7 @@ namespace DLS.Simulation
 				case ChipType.SevenSegmentDisplay:
 				case ChipType.HexDisplay:
 				case ChipType.DisplayLED:
+				case ChipType.LedBar:
 				{
 					displays.Add(chip);
 					break;

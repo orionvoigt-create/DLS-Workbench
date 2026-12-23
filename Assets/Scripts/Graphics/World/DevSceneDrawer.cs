@@ -44,6 +44,7 @@ namespace DLS.Graphics
 		public static void DrawActiveScene()
 		{
 			signalNames = Project.ActiveProject.ViewedChip.SignalNames;
+			PanelParts.BeginFrame();
 			fadeSmallText = true;
 			DrawActiveSceneElements();
 			fadeSmallText = false;
@@ -875,7 +876,7 @@ namespace DLS.Graphics
 			{
 				ChipType.SevenSegmentDisplay => SevenSegmentHeightAspect,
 				ChipType.HexDisplay => HexDisplayHeightAspect,
-				_ => 1
+				_ => PanelParts.Aspect(display.DisplayType)
 			};
 			return Bounds2D.CreateFromCentreAndSize(pos, new Vector2(scale, scale * height));
 		}
@@ -973,6 +974,10 @@ namespace DLS.Graphics
 				}
 
 				bounds = DrawDisplay_LED(posWorld, scaleWorld, col);
+			}
+			else if (PanelParts.IsPanelPart(display.DisplayType))
+			{
+				bounds = PanelParts.Draw(display, posWorld, scaleWorld, rootChip, sim, sidewaysDisplayCentre);
 			}
 
 			display.LastDrawBounds = bounds;

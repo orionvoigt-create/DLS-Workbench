@@ -306,6 +306,7 @@ namespace DLS.Game
 			// Scrolling may instead be used for adjusting spacing when placing multiple elements
 			ChipInteractionController controller = Project.ActiveProject.controller;
 			if (controller.ScrollAdjustsSpacing || (InputHelper.ShiftIsHeld && controller.IsPlacingElements)) return false;
+			if (PanelParts.DialUnderMouse) return false; // (scrolling turns the DIAL)
 			return InputHelper.IsMouseInGameWindow();
 		}
 

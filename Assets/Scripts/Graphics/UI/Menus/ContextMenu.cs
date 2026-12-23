@@ -279,7 +279,7 @@ namespace DLS.Graphics
 							else if (subChip.ChipType is ChipType.Ram) activeContextMenuEntries = entries_builtinRam;
 							else if (ChipTypeHelper.IsBusType(subChip.ChipType)) activeContextMenuEntries = entries_builtinBus;
 							else if (ChipTypeHelper.IsConversionType(subChip.ChipType)) activeContextMenuEntries = entries_builtinConverter;
-							else if (subChip.ChipType == ChipType.DisplayLED) activeContextMenuEntries = entries_builtinLED;
+							else if (subChip.ChipType is ChipType.DisplayLED or ChipType.LedBar) activeContextMenuEntries = entries_builtinLED;
 							else activeContextMenuEntries = entries_builtinSubchip;
 						}
 
@@ -640,7 +640,7 @@ namespace DLS.Graphics
 		{
 			if (!Project.ActiveProject.CanEditViewedChip || UIDrawer.ActiveMenu == UIDrawer.MenuType.ChipCustomization) return false;
 			if (interactionContext is PinInstance pin) return GetPinsToSetColOf(pin).Any();
-			if (interactionContext is SubChipInstance subchip) return subchip.ChipType == ChipType.DisplayLED;
+			if (interactionContext is SubChipInstance subchip) return subchip.ChipType is ChipType.DisplayLED or ChipType.LedBar;
 
 			return false;
 		}

@@ -101,6 +101,23 @@ namespace DLS.Simulation
 				InternalState = new uint[RamSize.NumRows];
 				FillWithRandomData(InternalState, RamSize.BitCount);
 			}
+			else if (ChipType is ChipType.TextScreen)
+			{
+				InternalState = new uint[TextScreen.StateLength];
+			}
+			else if (ChipType is ChipType.Dice)
+			{
+				// The number it shows, and the state of the number generator (which REWIND can turn back)
+				InternalState = new uint[2];
+				InternalState[1] = Simulator.Settings.SameEveryRun ? 0x2545F491u : (uint)Simulator.CreateRandomSeed() | 1;
+				InternalState[0] = Simulation.SimDevice.NextRandom(ref InternalState[1]) & 255;
+			}
+			else if (ChipTypeHelper.IsPanelPartType(ChipType))
+			{
+				// The number that the player has set (saved with the part)
+				InternalState = new uint[1];
+				if (internalState is { Length: > 0 }) InternalState[0] = internalState[0] & 255;
+			}
 			else if (ChipType is ChipType.Clock)
 			{
 				// Its own speed (see ClockSpeed), and how far along it is

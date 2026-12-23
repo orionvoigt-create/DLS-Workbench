@@ -24,6 +24,12 @@ namespace DLS.Description
 			{ ChipType.SevenSegmentDisplay, "7-SEGMENT" },
 			{ ChipType.HexDisplay, "HEX DISPLAY" },
 			{ ChipType.DisplayLED, "LED" },
+			{ ChipType.LedBar, "LED BAR" },
+			{ ChipType.TextScreen, "TEXT SCREEN" },
+			{ ChipType.Dice, "DICE" },
+			{ ChipType.Switches, "SWITCHES" },
+			{ ChipType.Dial, "DIAL" },
+			{ ChipType.NumberPad, "NUMBER PAD" },
 
 			{ ChipType.Buzzer, "BUZZER" },
 
@@ -50,6 +56,9 @@ namespace DLS.Description
 		public static bool IsConstantType(ChipType type) => type is ChipType.Constant_1 or ChipType.Constant_0;
 
 		public static bool IsRomType(ChipType type) => type == ChipType.Rom_256x16;
+
+		// Parts that the player sets with the mouse where they're placed (SWITCHES, DIAL, NUMBER PAD)
+		public static bool IsPanelPartType(ChipType type) => type is ChipType.Switches or ChipType.Dial or ChipType.NumberPad;
 
 		// Input/output pins are represented as chips for convenience, but aren't really chips
 		public static bool IsPinType(ChipType type) => type is ChipType.Pin or ChipType.Button;

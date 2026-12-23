@@ -41,10 +41,12 @@ namespace DLS.Simulation
 
 		// ---- Parts that do something by themselves ----
 
-		public static bool IsSource(ChipType type) => type is ChipType.Clock or ChipType.Key;
+		public static bool IsSource(ChipType type) => type is ChipType.Clock or ChipType.Key || ChipTypeHelper.IsPanelPartType(type);
 
 		public bool UpdateSource(byte[] signals, int frame)
 		{
+			if (ChipTypeHelper.IsPanelPartType(Type)) return Write(signals, 0, Chip.InternalState[0] & 255, true);
+
 			bool isHigh = Type == ChipType.Key ? SimKeyboardHelper.KeyIsHeld((char)Chip.InternalState[0]) : HasOwnSpeed ? AdvanceClock() : IsSharedClockHigh(frame);
 			return SetSignal(signals, outputs[0][0], isHigh ? PinState.LogicHigh : PinState.LogicLow);
 		}
@@ -80,6 +82,8 @@ namespace DLS.Simulation
 			ChipType.dev_Ram_8Bit => 4,
 			ChipType.DisplayRGB => 7,
 			ChipType.DisplayDot => 5,
+			ChipType.Dice => 0,
+			ChipType.TextScreen => 3,
 			_ => -1
 		};
 
@@ -94,6 +98,8 @@ namespace DLS.Simulation
 				case ChipType.DisplayRGB: return UpdateDisplay(signals, 4, 5, 6);
 				case ChipType.DisplayDot: return UpdateDisplay(signals, 2, 3, 4);
 				case ChipType.Pulse: return UpdatePulse(signals);
+				case ChipType.Dice: return UpdateDice(signals);
+				case ChipType.TextScreen: return UpdateTextScreen(signals);
 				default: return false;
 			}
 		}
@@ -198,6 +204,80 @@ namespace DLS.Simulation
 			bool hasChanged = false;
 			for (int i = 0; i < outputs.Length; i++) hasChanged |= Write(signals, i, memory[address] >> (i * 4), true);
 			return hasChanged;
+		}
+
+		// A new number each time the clock turns on. The generator's state is kept (and logged), so going back gives the same numbers again.
+		bool UpdateDice(byte[] signals)
+		{
+			uint[] state = Chip.InternalState;
+			if (IsRisingEdge(signals, 0))
+			{
+				uint seed = state[1];
+				uint value = NextRandom(ref seed) & 255;
+				Keep(state, 1, seed);
+				Keep(state, 0, value);
+			}
+
+			return Write(signals, 0, state[0], true);
+		}
+
+		public static uint NextRandom(ref uint seed)
+		{
+			// xorshift32
+			seed ^= seed << 13;
+			seed ^= seed >> 17;
+			seed ^= seed << 5;
+			return seed >> 8;
+		}
+
+		// Pins: CHAR (8 bits), WRITE, CLEAR, CLK
+		bool UpdateTextScreen(byte[] signals)
+		{
+			if (!IsRisingEdge(signals, 3)) return false;
+			uint[] cells = Chip.InternalState;
+
+			if (IsHigh(signals, 2)) ClearScreen(cells);
+			else if (IsHigh(signals, 1) && TryRead(signals, 0, out uint c))
+			{
+				int cursor = (int)cells[TextScreen.CursorIndex];
+				if (c == TextScreen.ClearScreen) ClearScreen(cells);
+				else if (c == TextScreen.NewLine) MoveCursor(cells, (cursor / TextScreen.Columns + 1) * TextScreen.Columns);
+				else if (c == TextScreen.Backspace)
+				{
+					if (cursor > 0)
+					{
+						Keep(cells, cursor - 1, 0);
+						Keep(cells, TextScreen.CursorIndex, (uint)(cursor - 1));
+					}
+				}
+				else if (c >= 32)
+				{
+					Keep(cells, cursor, c);
+					MoveCursor(cells, cursor + 1);
+				}
+			}
+
+			return false;
+
+			static void ClearScreen(uint[] cells)
+			{
+				ClearKept(cells, 0, TextScreen.NumCells);
+				Keep(cells, TextScreen.CursorIndex, 0);
+			}
+
+			// Past the last line, everything moves up a line
+			static void MoveCursor(uint[] cells, int cursor)
+			{
+				if (cursor >= TextScreen.NumCells)
+				{
+					if (SimHistory.Recording) SimHistory.LogRange(cells, 0, TextScreen.NumCells);
+					Array.Copy(cells, TextScreen.Columns, cells, 0, TextScreen.NumCells - TextScreen.Columns);
+					Array.Clear(cells, TextScreen.NumCells - TextScreen.Columns, TextScreen.Columns);
+					cursor -= TextScreen.Columns;
+				}
+
+				Keep(cells, TextScreen.CursorIndex, (uint)cursor);
+			}
 		}
 
 		bool UpdatePulse(byte[] signals)

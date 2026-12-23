@@ -26,11 +26,15 @@ namespace DLS.Game
 				CreateAdjustablePin(GetPinName(customChipNames)),
 				CreateButton(),
 				CreateInputKeyChip(),
+				CreatePanelPart(ChipType.Switches),
+				CreatePanelPart(ChipType.Dial),
+				CreatePanelPart(ChipType.NumberPad),
 				// ---- Basic Chips ----
 				CreateNand(),
 				CreateTristateBuffer(),
 				CreateClock(),
 				CreatePulse(),
+				CreateDice(),
 				CreateConstant(ChipType.Constant_1),
 				CreateConstant(ChipType.Constant_0),
 				// ---- Memory ----
@@ -50,6 +54,8 @@ namespace DLS.Game
 				CreateDisplayRGB(),
 				CreateDisplayDot(),
 				CreateDisplayLED(),
+				CreateLedBar(),
+				CreateTextScreen(),
 				// ---- Bus ----
 				CreateVariablePart(VariablePart.Bus(1)),
 				CreateVariablePart(VariablePart.Bus(4)),
@@ -441,6 +447,57 @@ namespace DLS.Game
 			};
 
 			return CreateBuiltinChipDescription(ChipType.DisplayLED, size, col, inputPins, null, displays, NameDisplayLocation.Hidden, PinLabelMode.OnChip, false);
+		}
+
+		// ---- Parts added in 1.9.0 (they draw themselves as a display, so that they can also be shown on a chip they're inside of) ----
+
+		// SWITCHES, DIAL and NUMBER PAD: one 8-bit output, set with the mouse
+		static ChipDescription CreatePanelPart(ChipType type)
+		{
+			PinDescription[] outputPins = { CreatePinDescription("OUT", 0, PinBitCount.Bit8) };
+			Vector2 face = Graphics.PanelParts.FaceSize(type);
+			float height = Mathf.Max(SubChipInstance.MinChipHeightForPins(null, outputPins), GridHelper.SnapToGrid(face.y + GridSize * 2));
+			Vector2 size = SizeWithPinNames(face.x + GridSize, height, null, outputPins);
+			DisplayDescription[] displays = { new() { Position = Vector2.zero, Scale = face.x, SubChipID = -1 } };
+			return CreateBuiltinChipDescription(type, size, new Color(0.12f, 0.12f, 0.12f), null, outputPins, displays, NameDisplayLocation.Hidden, PinLabelMode.OnChip);
+		}
+
+		static ChipDescription CreateLedBar()
+		{
+			PinDescription[] inputPins = { CreatePinDescription("IN", 0, PinBitCount.Bit8) };
+			const float width = GridSize * 16;
+			float height = SubChipInstance.MinChipHeightForPins(inputPins, null);
+			Vector2 size = SizeWithPinNames(width + GridSize, height, inputPins, null);
+			DisplayDescription[] displays = { new() { Position = Vector2.zero, Scale = width, SubChipID = -1 } };
+			return CreateBuiltinChipDescription(ChipType.LedBar, size, new Color(0.1f, 0.1f, 0.1f), inputPins, null, displays, NameDisplayLocation.Hidden, PinLabelMode.OnChip);
+		}
+
+		static ChipDescription CreateDice()
+		{
+			PinDescription[] inputPins = { CreatePinDescription("CLK", 0) };
+			PinDescription[] outputPins = { CreatePinDescription("OUT", 1, PinBitCount.Bit8) };
+			float height = Mathf.Max(SubChipInstance.MinChipHeightForPins(inputPins, outputPins), GridSize * 6);
+			const float face = GridSize * 4;
+			Vector2 size = SizeWithPinNames(face + GridSize, height, inputPins, outputPins);
+			DisplayDescription[] displays = { new() { Position = Vector2.zero, Scale = face, SubChipID = -1 } };
+			return CreateBuiltinChipDescription(ChipType.Dice, size, new Color(0.55f, 0.1f, 0.1f), inputPins, outputPins, displays, NameDisplayLocation.Hidden, PinLabelMode.OnChip);
+		}
+
+		static ChipDescription CreateTextScreen()
+		{
+			PinDescription[] inputPins =
+			{
+				CreatePinDescription("CHAR", 0, PinBitCount.Bit8),
+				CreatePinDescription("WRITE", 1),
+				CreatePinDescription("CLEAR", 2),
+				CreatePinDescription("CLK", 3)
+			};
+			float width = Simulation.TextScreen.Columns * Graphics.PanelParts.ScreenCellWidth;
+			float screenHeight = width * Graphics.PanelParts.ScreenAspect;
+			float height = Mathf.Max(SubChipInstance.MinChipHeightForPins(inputPins, null), GridHelper.SnapToGrid(screenHeight + GridSize * 2));
+			Vector2 size = SizeWithPinNames(width + GridSize, height, inputPins, null);
+			DisplayDescription[] displays = { new() { Position = Vector2.zero, Scale = width, SubChipID = -1 } };
+			return CreateBuiltinChipDescription(ChipType.TextScreen, size, new Color(0.1f, 0.1f, 0.1f), inputPins, null, displays, NameDisplayLocation.Hidden, PinLabelMode.OnChip);
 		}
 
 		static ChipDescription CreateBuiltinChipDescription(ChipType type, Vector2 size, Color col, PinDescription[] inputs, PinDescription[] outputs, DisplayDescription[] displays = null, NameDisplayLocation nameLoc = NameDisplayLocation.Centre, PinLabelMode pinLabels = PinLabelMode.Popup, bool canEnlarge = true, string name = null)

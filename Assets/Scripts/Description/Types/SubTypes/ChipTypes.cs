@@ -40,6 +40,14 @@ namespace DLS.Description
 
 		// ---- Constants ----
 		Constant_1,
-		Constant_0
+		Constant_0,
+
+		// ---- Added in DLS Workbench 1.9.0 (new types go at the end, since the numbers are saved) ----
+		Switches, // 8 switches, one 8-bit output
+		Dial, // turned with the mouse, one 8-bit output
+		NumberPad, // keys 0 to 9 and C, one 8-bit output
+		LedBar, // 8 LEDs, one 8-bit input
+		Dice, // a random 8-bit number each time the clock turns on
+		TextScreen // 20 lines of 40 letters
 	}
 }

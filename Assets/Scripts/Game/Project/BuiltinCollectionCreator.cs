@@ -25,6 +25,7 @@ namespace DLS.Game
 				CreateChipCollection("BASIC",
 					ChipType.Nand,
 					ChipType.Clock,
+					ChipType.Dice,
 					ChipType.Pulse,
 					ChipType.Key,
 					ChipType.TriStateBuffer,
@@ -33,7 +34,10 @@ namespace DLS.Game
 				),
 				CreateChipCollection("IN/OUT",
 					ChipType.Pin,
-					ChipType.Button
+					ChipType.Button,
+					ChipType.Switches,
+					ChipType.Dial,
+					ChipType.NumberPad
 				),
 				CreateChipCollection("MERGE/SPLIT",
 					VariablePart.Merge(1, 4),
@@ -53,7 +57,9 @@ namespace DLS.Game
 					ChipType.HexDisplay,
 					ChipType.DisplayDot,
 					ChipType.DisplayRGB,
-					ChipType.DisplayLED
+					ChipType.DisplayLED,
+					ChipType.LedBar,
+					ChipType.TextScreen
 				),
 				new ChipCollection("MEMORY", ChipTypeHelper.GetName(ChipType.Rom_256x16), DefaultRamName)
 			};
@@ -66,6 +72,9 @@ namespace DLS.Game
 			AddMissing(ChipTypeHelper.GetName(ChipType.Nand), ChipTypeHelper.GetName(ChipType.Constant_1), ChipTypeHelper.GetName(ChipType.Constant_0));
 			AddMissing(ChipTypeHelper.GetName(ChipType.Rom_256x16), DefaultRamName);
 			AddMissing(ChipTypeHelper.GetName(ChipType.SevenSegmentDisplay), ChipTypeHelper.GetName(ChipType.HexDisplay));
+			AddMissing(ChipTypeHelper.GetName(ChipType.Button), ChipTypeHelper.GetName(ChipType.Switches), ChipTypeHelper.GetName(ChipType.Dial), ChipTypeHelper.GetName(ChipType.NumberPad));
+			AddMissing(ChipTypeHelper.GetName(ChipType.Clock), ChipTypeHelper.GetName(ChipType.Dice));
+			AddMissing(ChipTypeHelper.GetName(ChipType.DisplayLED), ChipTypeHelper.GetName(ChipType.LedBar), ChipTypeHelper.GetName(ChipType.TextScreen));
 
 			void AddMissing(string similarPart, params string[] newParts)
 			{
