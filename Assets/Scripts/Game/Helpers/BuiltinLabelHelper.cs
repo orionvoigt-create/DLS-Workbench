@@ -44,7 +44,7 @@ namespace DLS.Game
 				if (index == -1) return;
 
 				pins[index].Name = label.Name;
-				pins[index].Notes = label.Notes;
+				pins[index].Notes = label.Notes ?? pins[index].Notes; // (no description of the player's own: the built-in one stays)
 			}
 		}
 
@@ -55,7 +55,7 @@ namespace DLS.Game
 
 			ChipDescription original = CreateOriginal(chip);
 			BuiltinChipLabels.PinLabel[] changedPins = chip.InputPins.Concat(chip.OutputPins)
-				.Where((pin, i) => pin.Name != PinLayoutHelper.GetPin(original, i).Name || pin.Notes != null)
+				.Where((pin, i) => pin.Name != PinLayoutHelper.GetPin(original, i).Name || pin.Notes != PinLayoutHelper.GetPin(original, i).Notes)
 				.Select(pin => new BuiltinChipLabels.PinLabel { PinID = pin.ID, Name = pin.Name, Notes = pin.Notes })
 				.ToArray();
 
