@@ -18,6 +18,7 @@ namespace DLS.Graphics
 	{
 		public const string Title = "SIGNAL RECORDER";
 		public const string CloseText = "CLOSE";
+		public const string GoBackText = "GO BACK TO HERE";
 		public const float DefaultHeight = 12;
 		public const float MinHeight = 6;
 		public const float MaxHeight = 30;
@@ -104,6 +105,7 @@ namespace DLS.Graphics
 				return;
 			}
 
+			DrawRewind(project, new Vector2(headerLeft.x + UI.CalculateTextSize(Title, theme.FontSizeRegular, theme.FontBold).x + 1.5f, headerLeft.y), ignoreInputs);
 			DrawStopConditions(project, new Vector2(PanelBounds.Right - Pad - 5, height - HeaderHeight / 2), ignoreInputs);
 			HandleResizing(ignoreInputs);
 
@@ -252,6 +254,25 @@ namespace DLS.Graphics
 		}
 
 		// The cursor stays at the same sample while new ones come in
+		// With REWIND on: go back to the moment that's been clicked on (as long as it's still kept), or else say how much is kept
+		static void DrawRewind(Project project, Vector2 centreLeft, bool ignoreInputs)
+		{
+			if (!SimHistory.Enabled) return;
+			UIThemeDLS theme = ActiveUITheme;
+			int ago = CursorAgoNow;
+
+			if (ago > 0 && ago <= SimHistory.StepsKept)
+			{
+				Vector2 size = new(UI.CalculateTextSize(GoBackText, theme.ChipButton.fontSize, theme.ChipButton.font).x + 1.5f, HeaderHeight - Pad * 2);
+				if (UI.Button(GoBackText, theme.ChipButton, centreLeft, size, true, false, false, Anchor.CentreLeft, ignoreInputs: ignoreInputs)) SpeedBarUI.StepBack(project, ago);
+			}
+			else
+			{
+				string text = $"REWIND: {SimHistory.StepsKept.ToString("N0", System.Globalization.CultureInfo.InvariantCulture)} steps kept";
+				UI.DrawText(text, theme.FontRegular, theme.FontSizeRegular * 0.8f, centreLeft, Anchor.TextCentreLeft, ColHelper.MakeCol(0.45f));
+			}
+		}
+
 		static int CursorAgoNow => cursorSampleNumber < 0 ? -1 : (int)(SimWatch.SampleCount - 1 - cursorSampleNumber);
 
 		static void DrawBit(int row, Bounds2D area)

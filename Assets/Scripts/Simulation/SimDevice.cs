@@ -15,6 +15,16 @@ namespace DLS.Simulation
 		bool wasClockHigh;
 		double cyclePosition; // of a clock with its own speed, from 0 to 1 (it's high in the first half)
 
+		internal int LastLoggedStep = -1; // (for REWIND)
+		internal (bool wasClockHigh, double cyclePosition) GetState() => (wasClockHigh, cyclePosition);
+
+		internal void SetState(bool wasHigh, double position)
+		{
+			wasClockHigh = wasHigh;
+			cyclePosition = position;
+			if (HasOwnSpeed) Chip.InternalState[1] = (uint)(cyclePosition * uint.MaxValue);
+		}
+
 		internal int[][] InputNodes => inputs;
 		internal int[][] OutputNodes => outputs;
 
@@ -53,6 +63,7 @@ namespace DLS.Simulation
 			const double tolerance = 1e-9; // (for rounding errors)
 			bool isHigh = cyclePosition < 0.5 - tolerance;
 
+			SimHistory.LogDevice(this);
 			cyclePosition += Math.Min(0.5, OwnSpeed / Math.Max(1, Simulator.StepsPerSecond));
 			if (cyclePosition >= 1 - tolerance) cyclePosition = Math.Max(0, cyclePosition - 1);
 
@@ -109,11 +120,16 @@ namespace DLS.Simulation
 				{
 					bool isDataKnown = TryReadPins(signals, 0, size.BitCount, out uint data, out uint unknownBits);
 					if (!isWriteKnown) unknownBits = PinState.GetBitMask(size.BitCount);
-					Chip.InternalState[address] = data;
+					Keep(Chip.InternalState, (int)address, data);
 					if (Chip.UnknownMemory != null || !isDataKnown || !isWriteKnown)
 					{
-						Chip.UnknownMemory ??= new uint[size.NumRows];
-						Chip.UnknownMemory[address] = unknownBits;
+						if (Chip.UnknownMemory == null)
+						{
+							if (SimHistory.Recording) SimHistory.LogUnknownMemory(Chip);
+							Chip.UnknownMemory = new uint[size.NumRows];
+						}
+
+						Keep(Chip.UnknownMemory, (int)address, unknownBits);
 					}
 				}
 			}
@@ -139,11 +155,11 @@ namespace DLS.Simulation
 
 			if (IsRisingEdge(signals, 4))
 			{
-				if (IsHigh(signals, 3)) Array.Clear(memory, 0, memory.Length);
+				if (IsHigh(signals, 3)) ClearKept(memory, 0, memory.Length);
 				else if (IsHigh(signals, 2) && isAddressKnown)
 				{
 					TryRead(signals, 1, out uint data);
-					memory[address] = data;
+					Keep(memory, (int)address, data);
 				}
 			}
 
@@ -159,7 +175,7 @@ namespace DLS.Simulation
 
 			if (IsRisingEdge(signals, refreshPin + 1))
 			{
-				if (IsHigh(signals, resetPin)) Array.Clear(memory, numPixels, numPixels);
+				if (IsHigh(signals, resetPin)) ClearKept(memory, numPixels, numPixels);
 				else if (IsHigh(signals, writePin))
 				{
 					uint pixel = 0;
@@ -169,10 +185,14 @@ namespace DLS.Simulation
 						pixel = (pixel << 4) | value;
 					}
 
-					memory[address + numPixels] = pixel;
+					Keep(memory, (int)address + numPixels, pixel);
 				}
 
-				if (IsHigh(signals, refreshPin)) Array.Copy(memory, numPixels, memory, 0, numPixels);
+				if (IsHigh(signals, refreshPin))
+				{
+					if (SimHistory.Recording) SimHistory.LogRange(memory, 0, numPixels);
+					Array.Copy(memory, numPixels, memory, 0, numPixels);
+				}
 			}
 
 			bool hasChanged = false;
@@ -187,11 +207,11 @@ namespace DLS.Simulation
 			int input = signals[inputs[0][0]];
 			bool isInputHigh = input == PinState.LogicHigh;
 
-			if (state[stepsRemainingIndex] == 0 && isInputHigh && state[inputOldIndex] == 0) state[stepsRemainingIndex] = state[durationIndex];
-			state[inputOldIndex] = isInputHigh ? 1u : 0;
+			if (state[stepsRemainingIndex] == 0 && isInputHigh && state[inputOldIndex] == 0) Keep(state, stepsRemainingIndex, state[durationIndex]);
+			Keep(state, inputOldIndex, isInputHigh ? 1u : 0);
 
 			bool isOn = state[stepsRemainingIndex] > 0;
-			if (isOn) state[stepsRemainingIndex]--;
+			if (isOn) Keep(state, stepsRemainingIndex, state[stepsRemainingIndex] - 1);
 
 			int output = isOn ? PinState.LogicHigh : input > PinState.LogicHigh ? input : PinState.LogicLow;
 			return SetSignal(signals, outputs[0][0], output) | isOn;
@@ -206,12 +226,27 @@ namespace DLS.Simulation
 
 		// ---- Helpers ----
 
+		// Change something that the part keeps (so that REWIND can undo it)
+		static void Keep(uint[] memory, int index, uint value)
+		{
+			if (memory[index] == value) return;
+			if (SimHistory.Recording) SimHistory.LogValue(memory, index);
+			memory[index] = value;
+		}
+
+		static void ClearKept(uint[] memory, int start, int count)
+		{
+			if (SimHistory.Recording) SimHistory.LogRange(memory, start, count);
+			Array.Clear(memory, start, count);
+		}
+
 		bool IsHigh(byte[] signals, int pinIndex) => signals[inputs[pinIndex][0]] == PinState.LogicHigh;
 
 		bool IsRisingEdge(byte[] signals, int clockPinIndex)
 		{
 			bool isClockHigh = IsHigh(signals, clockPinIndex);
 			bool isRisingEdge = isClockHigh && !wasClockHigh;
+			if (isClockHigh != wasClockHigh) SimHistory.LogDevice(this);
 			wasClockHigh = isClockHigh;
 			return isRisingEdge;
 		}

@@ -17,9 +17,13 @@ namespace DLS.Graphics
 	{
 		public const float Height = 3;
 		const float FaultsButtonWidth = 9.5f;
+		const float RewindButtonWidth = 7;
+		const float BackButtonWidth = 2.5f;
+		public const string RewindText = "REWIND";
+		public const string BackText = "<";
 		const float pad = 0.3f;
 		const float buttonSpacing = 0.25f;
-		const float sliderWidth = 12;
+		const float sliderWidth = 11;
 		const float statusWidth = 14; // (room at the right for PAUSED and the step count)
 		const string shortcutTextCol = "<color=#777777ff>";
 
@@ -68,10 +72,24 @@ namespace DLS.Graphics
 
 			Vector2 speedTextPos = new(sliderBounds.Max.x + 1.5f, centreY);
 			DrawText(displayedSpeedText, speedTextPos, Anchor.TextCentreLeft, Color.white);
-			DrawText(project.ClockSpeedText, speedTextPos + Vector2.right * 15f, Anchor.TextCentreLeft, new Color(1, 1, 1, 0.45f), "CLOCK ");
+
+			// (the tools at the right come first, and the clock's speed has to fit before them: without "CLOCK" in front of it if needed)
+			float toolsLeft = UI.Width - statusWidth - FaultsButtonWidth - RewindButtonWidth - buttonSpacing - (SimHistory.Enabled ? BackButtonWidth + buttonSpacing : 0);
+			Vector2 clockTextPos = speedTextPos + Vector2.right * 14f;
+			string clockText = project.ClockSpeedText;
+			float clockTextWidth = UI.CalculateTextSize("CLOCK " + clockText, theme.FontSizeRegular, theme.FontRegular).x;
+			DrawText(clockText, clockTextPos, Anchor.TextCentreLeft, new Color(1, 1, 1, 0.45f), clockTextPos.x + clockTextWidth < toolsLeft - 0.5f ? "CLOCK " : null);
 
 			// ---- Tools at the right ----
-			x = UI.Width - statusWidth - FaultsButtonWidth;
+			x = toolsLeft;
+			if (SimHistory.Enabled)
+			{
+				bool canGoBack = SimHistory.StepsKept > 0;
+				if (UI.Button(BackText, theme.ChipButton, new Vector2(x, centreY), new Vector2(BackButtonWidth, Height - pad * 2), canGoBack, false, false, Anchor.CentreLeft, ignoreInputs: ignoreInputs)) StepBack(project, 1);
+				x += BackButtonWidth + buttonSpacing;
+			}
+
+			if (DrawButton(RewindText, RewindButtonWidth, SimHistory.Enabled ? theme.MenuButtonTheme : theme.ChipButton)) SimHistory.SetEnabled(!SimHistory.Enabled);
 			int faultCount = FaultsPanel.IsOn ? FaultsPanel.CurrentFaults.Count : 0;
 			string faultsText = faultCount > 0 ? $"{FaultsPanel.ButtonText} {faultCount}" : FaultsPanel.ButtonText;
 			if (DrawButton(faultsText, FaultsButtonWidth, FaultsPanel.IsOn ? theme.MenuButtonTheme : theme.ChipButton)) FaultsPanel.Toggle(project);
@@ -110,6 +128,13 @@ namespace DLS.Graphics
 				x += width + buttonSpacing;
 				return pressed;
 			}
+		}
+
+		// Go back by some steps, with REWIND (which pauses the simulation first, so that it stays there)
+		public static void StepBack(Project project, int steps)
+		{
+			if (!project.simPaused) project.TogglePaused();
+			SimHistory.StepBack(steps);
 		}
 
 		static void UpdateButtonTexts()

@@ -203,6 +203,21 @@ namespace DLS.Simulation
 		}
 
 		// Set the signal of a pin that's controlled by the player
+		// (for REWIND)
+		internal ulong[] InputStates => inputStates;
+
+		internal void SwapInputStates(ulong[] states)
+		{
+			for (int i = 0; i < states.Length && i < inputStates.Length; i++) (inputStates[i], states[i]) = (states[i], inputStates[i]);
+		}
+
+		public bool TryGetInputState(int pinID, out ulong state)
+		{
+			bool found = inputIndices.TryGetValue(pinID, out int index);
+			state = found ? inputStates[index] : 0;
+			return found;
+		}
+
 		public void SetInput(int pinID, ulong state)
 		{
 			if (!inputIndices.TryGetValue(pinID, out int index) || inputStates[index] == state) return;

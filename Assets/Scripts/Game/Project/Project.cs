@@ -1129,6 +1129,13 @@ namespace DLS.Game
 
 				wasPaused = isPaused;
 
+				// REWIND: going back to an earlier step (which pauses)
+				if (SimHistory.HasPending || SimHistory.PauseRequested)
+				{
+					Simulator.ApplyPendingRewind();
+					isPaused = wasPaused = simPaused;
+				}
+
 				// If sim is paused, sleep a bit and then check again
 				// Also handle advancing a single step or clock tick
 				if (isPaused && pendingSteps <= 0 && pendingClockTicks <= 0)

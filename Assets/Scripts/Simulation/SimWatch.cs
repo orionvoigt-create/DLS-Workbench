@@ -105,6 +105,15 @@ namespace DLS.Simulation
 		}
 
 		// Value of a row a number of steps ago (0 is the latest one). Anything from before the row was added counts as not driven.
+		// Forget the latest steps (when the simulation goes back to an earlier moment, with REWIND)
+		public static void DropLast(int steps)
+		{
+			steps = Math.Min(steps, StoredCount);
+			if (steps <= 0) return;
+			sampleCount -= steps;
+			writeIndex = ((writeIndex - steps) % HistoryLength + HistoryLength) % HistoryLength;
+		}
+
 		public static ulong GetSample(int row, int stepsAgo)
 		{
 			Row[] r = rows;

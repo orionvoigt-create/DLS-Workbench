@@ -50,6 +50,8 @@ namespace DLS.Simulation
 				needsNewProgram = false;
 			}
 
+			lastInputPins = inputPins;
+			SimHistory.BeginStep(program, simulationFrame);
 			simulationFrame++;
 
 			// Get player-controlled input states and copy values to the sim
@@ -61,6 +63,7 @@ namespace DLS.Simulation
 			}
 
 			program.Step(simulationFrame, audioState);
+			SimHistory.EndStep(program);
 			UpdateAudioState();
 			AfterStep();
 		}
@@ -153,6 +156,39 @@ namespace DLS.Simulation
 
 		// Make sure that all pins have their current state
 		// Note: this should only be called from the sim thread (or while it's waiting)
+		// REWIND: go back (or forward) to where the player asked, and pause there. Done by the simulation's thread (and by tests)
+		static DevPinInstance[] lastInputPins;
+
+		public static void ApplyPendingRewind()
+		{
+			if (!SimHistory.HasPending && !SimHistory.PauseRequested) return;
+			Project project = Project.ActiveProject;
+			if (SimHistory.PauseRequested)
+			{
+				SimHistory.PauseRequested = false;
+				if (project != null) project.description.Prefs_SimPaused = true;
+			}
+
+			SimProgram current = program;
+			if (current == null || needsNewProgram) return;
+			int moved = SimHistory.ApplyPending(current, ref simulationFrame);
+			if (moved == 0) return;
+
+			// The player's inputs are put back as they were then too
+			if (lastInputPins != null)
+			{
+				foreach (DevPinInstance input in lastInputPins)
+				{
+					if (!current.TryGetInputState(input.ID, out ulong state)) continue;
+					input.Pin.PlayerInputState = state;
+					if (!input.IsTwoWay) input.Pin.State = state;
+				}
+			}
+
+			if (project != null) project.simPausedSingleStepCounter -= moved;
+			current.UpdateAllPins();
+		}
+
 		public static void UpdatePinStates()
 		{
 			if (!needsNewProgram) program?.UpdateAllPins();
