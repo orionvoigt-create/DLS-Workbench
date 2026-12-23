@@ -2,6 +2,30 @@
 
 Everything that's different from the original [Digital Logic Sim](https://github.com/SebLague/Digital-Logic-Sim) 2.1.6, newest first.
 
+## 1.10.0 (23 December 2026)
+
+Chips you can hand to someone else, datasheets, versions of a chip, and new looks for the board. Everything here is explained in [Sharing chips](docs/sharing.md) and [Themes and wire colours](docs/looks.md), and on the new SHARING page of the help.
+
+### Sharing
+- **SHARE** in the library writes one `.dlschip` file with the chip and every chip of yours inside it, in the `Shared Chips` folder, and shows it in Explorer.
+- **Drop the file on the game window** to add it to the project that's open, or use **ADD SHARED CHIP** at the bottom of the library to pick one from the folder.
+- Your own chips are never changed: a different chip with the same name is added as `NAME (shared)`, and chips you already have are used as they are. Added chips go in a folder called SHARED.
+- Files that aren't shared chips, or need a newer version of the game, are refused with a note saying why.
+
+### Datasheets
+- **DATASHEET** in the library writes a page to print for any chip, and opens it in the browser: the pinout, the pins, the truth table (or why there isn't one), and the parts inside, down to the NAND gates.
+
+### Versions
+- **NEW VERSION** copies a chip as `NAME v2`, so you can change it while the chips that use it keep using the first one.
+- **SWITCH ALL** on a version puts it in the place of the older versions in every chip, with the wires kept. Chips that use a pin the new version doesn't have are left as they are and listed. What each switched chip was before is in its OLDER SAVES.
+
+### Looks
+- **Theme** in Preferences: Dark (as before), Light, Blueprint, Green Screen, or Custom, with **EDIT CUSTOM THEME** to choose the background, the grid and the wire colour.
+- **Wire colours: By Job** colours wires by what they carry: data green, addresses blue, clocks yellow and control red, with a key in the corner.
+
+### Fixes
+- In 1.9.0, a chip with one of the new parts on it (SWITCHES, DIAL, NUMBER PAD, LED BAR, DICE or TEXT SCREEN), like MPU Board 2, stopped the screen from being drawn properly while it was open. The game build had left out a piece of code that these parts need.
+
 ## 1.9.0 (23 December 2026)
 
 Programs in words, new parts to read and show numbers, and a second processor. Everything here is explained in [Writing programs](docs/programs.md), [Parts for programs](docs/parts.md) and [8-Bit MPU 2](docs/8-bit-mpu.md#8-bit-mpu-2), and on the new PROGRAMS page of the help.

@@ -78,7 +78,7 @@ namespace DLS.Graphics
 		public static Bounds2D Draw(DisplayInstance display, Vector2 centre, float scale, SubChipInstance rootChip, SimChip sim, Vector2? turnCentre)
 		{
 			ChipType type = display.DisplayType;
-			Layout layout = layouts.GetOrCreateValue(display);
+			Layout layout = layouts.GetValue(display, _ => new Layout()); // (not GetOrCreateValue: that makes it by reflection, and the build leaves out constructors that are only used that way)
 			layout.Centre = centre;
 			layout.Scale = scale;
 			layout.TurnCentre = TurnsWithChip(type) ? turnCentre : null;

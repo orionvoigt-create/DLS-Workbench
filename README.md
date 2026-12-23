@@ -96,6 +96,14 @@ From version 1.2.0, the main menu tells you when there's a new version and can i
 
 ![Writing a program for MPU Board 2](docs/images/programs-window.png)
 
+### Sharing and looks
+- **Share a chip as one file**, with every chip inside it. Drop the file on the game to add it: your own chips are never changed. [How sharing works](docs/sharing.md)
+- **Datasheets**: a page to print for any chip, with its pinout, pins, truth table and what's inside.
+- **Versions**: try out `NAME v2` while your other chips keep the first one, then SWITCH ALL.
+- **Themes**: Light, Blueprint, Green Screen or your own colours, and **wire colours by job** (data, address, clock, control). [Themes and wire colours](docs/looks.md)
+
+![MPU Board 2 in the Blueprint theme](docs/images/theme-blueprint.png)
+
 ### Safety net
 - **Older saves**: the last 20 saves of every chip are kept.
 - **Recovery** of unsaved work if the game closes unexpectedly.

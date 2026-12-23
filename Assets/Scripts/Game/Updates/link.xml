@@ -3,4 +3,7 @@
 	<assembly fullname="System" preserve="all"/>
 	<assembly fullname="System.Configuration" preserve="all"/>
 	<assembly fullname="System.Net.Http" preserve="all"/>
+	<!-- The game's own code is kept whole: some of it is only made by reflection (like saved files that are read back) -->
+	<assembly fullname="DLS" preserve="all"/>
+	<assembly fullname="DLS.Description" preserve="all"/>
 </linker>
