@@ -30,7 +30,8 @@ namespace DLS.Graphics
 		const float EdgeGrabWidth = 0.6f;
 		const string HideText = "\u00ab"; // «
 		const string ShowText = "\u00bb"; // »
-		public const string HiddenMenuText = "\u2261"; // ≡ (menu button while the panel is hidden)
+		public const string HiddenMenuText = "\u2261"; // ≡ (the menu button while the panel was hidden, before 1.13.0: the menu is in the tab bar now)
+		public const string LibraryButtonText = "LIBRARY";
 
 		static readonly UIHandle ID_Search = new("PartsPanel_Search");
 		static readonly UIHandle ID_Scroll = new("PartsPanel_Scroll");
@@ -107,16 +108,13 @@ namespace DLS.Graphics
 			{
 				Vector2 buttonSize = new(HiddenWidth - Pad, HeaderHeight);
 				if (UI.Button(ShowText, theme.ChipButton, new Vector2(HiddenWidth / 2, top - Pad), buttonSize, true, false, false, Anchor.CentreTop, ignoreInputs: ignoreInputs)) SetHidden(project, false);
-				if (UI.Button(HiddenMenuText, theme.MenuButtonTheme, UI.PrevBounds.CentreBottom + Vector2.down * Pad, buttonSize, !inOtherMenu, false, false, Anchor.CentreTop, ignoreInputs: ignoreInputs)) BottomBarUI.ToggleMenu();
-				BottomBarUI.MenuTopLeft = UI.PrevBounds.TopRight + Vector2.right * Pad;
 				return;
 			}
 
-			// ---- Menu button, and button for hiding the panel ----
-			Vector2 menuPos = new(Pad, top - Pad);
-			if (UI.Button("MENU", theme.MenuButtonTheme, menuPos, new Vector2(1.5f, HeaderHeight), !inOtherMenu, true, false, Anchor.TopLeft, ignoreInputs: ignoreInputs)) BottomBarUI.ToggleMenu();
-			BottomBarUI.MenuTopLeft = UI.PrevBounds.BottomLeft + Vector2.down * Pad;
+			// ---- The library (above the search), and the button for hiding the panel ----
 			if (UI.Button(HideText, theme.ChipButton, new Vector2(width - Pad, top - Pad), new Vector2(HeaderHeight, HeaderHeight), true, false, false, Anchor.TopRight, ignoreInputs: ignoreInputs)) SetHidden(project, true);
+			Vector2 librarySize = new(UI.PrevBounds.Left - Pad * 2, HeaderHeight);
+			if (UI.Button(LibraryButtonText, theme.ChipButton, new Vector2(Pad, top - Pad), librarySize, project.CanEditViewedChip && !inOtherMenu, false, false, Anchor.TopLeft, ignoreInputs: ignoreInputs)) BottomBarUI.OpenLibraryMenu();
 
 			// ---- Search ----
 			Vector2 searchTopLeft = new(Pad, top - Pad * 2 - HeaderHeight);

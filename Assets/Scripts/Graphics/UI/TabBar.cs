@@ -14,13 +14,17 @@ namespace DLS.Graphics
 	public static class TabBar
 	{
 		public const float Height = 2.8f;
-		public const string NewChipButtonText = "+ New chip";
+		public const string MenuButtonText = "MENU";
+		public const string NewChipButtonText = "+";
+		const float NewChipButtonWidth = 3;
+		const float NewChipGap = 0.8f; // (between the last tab and the + button, so that it doesn't look like another tab)
+		const float MenuIconWidth = 1.5f;
 		const float closeButtonWidth = 2.4f;
 		const float spacing = 0.2f;
 		const float textPad = 1;
 		const float markRadius = 0.4f;
 		const float markWidth = 1.15f;
-		const string ellipsis = "...";
+		const string ellipsis = "\u2026"; // … (one letter wide, so more of the name fits)
 
 		static readonly Color barCol = ColHelper.MakeCol(0.07f);
 		static readonly Color tabCol = ColHelper.MakeCol(0.15f);
@@ -37,27 +41,29 @@ namespace DLS.Graphics
 		// Always shown, so that it's clear which chip is being edited
 		public static bool IsVisible(Project project) => true;
 
-		const string NewChipButtonTextShort = "+";
-
-		// The button only says "new chip" if there's room for it without having to shorten any of the names
-		static string newChipButtonText = NewChipButtonText;
-		static float NewTabButtonWidth => newChipButtonText == NewChipButtonText ? UI.CalculateTextSize(NewChipButtonText, ActiveUITheme.FontSizeRegular, ActiveUITheme.FontRegular).x + 2 : 3;
+		public static Bounds2D MenuButtonBounds { get; private set; }
+		public static Bounds2D NewChipButtonBounds { get; private set; }
 
 		public static void DrawBar(Project project, float topBarHeight)
 		{
 			UI.DrawPanel(UI.TopLeft + Vector2.down * topBarHeight, new Vector2(UI.Width, Height), barCol, Anchor.TopLeft);
+			bool ignoreInputs = ContextMenu.HasFocus() || project.controller.IsCreatingSelectionBox || InputHelper.IsMouseHeld(MouseButton.Left);
 
 			int numTabs = project.Tabs.Count;
 			Array.Resize(ref tabBounds, numTabs);
 			Array.Resize(ref displayedNames, numTabs);
 			for (int i = 0; i < numTabs; i++) displayedNames[i].SetName(GetName(project, project.Tabs[i]));
 
-			newChipButtonText = NewChipButtonText;
-			if (displayedNames.Sum(n => n.TabWidth) + spacing * (numTabs + 2) + NewTabButtonWidth > UI.Width) newChipButtonText = NewChipButtonTextShort;
-
-			float maxTabWidth = CalculateMaxTabWidth(UI.Width - NewTabButtonWidth - spacing * (numTabs + 2));
+			// ---- The menu, at the left end: always there (only its icon when the names of the tabs wouldn't fit next to the word) ----
+			float tabsWidth = displayedNames.Sum(n => n.TabWidth) + spacing * (numTabs + 1) + NewChipGap + NewChipButtonWidth;
+			bool compactMenu = spacing * 4 + MenuButtonWidth(false) + tabsWidth > UI.Width;
 			Vector2 topLeft = new(spacing, UI.Height - topBarHeight - spacing);
-			bool ignoreInputs = ContextMenu.HasFocus() || project.controller.IsCreatingSelectionBox || InputHelper.IsMouseHeld(MouseButton.Left);
+			DrawMenuButton(topLeft, compactMenu, ignoreInputs);
+			topLeft.x = MenuButtonBounds.Right + spacing * 3;
+
+			// ---- Tabs ----
+
+			float maxTabWidth = CalculateMaxTabWidth(UI.Width - topLeft.x - NewChipGap - NewChipButtonWidth - spacing * (numTabs + 1));
 			ChipTab tabToOpen = null;
 			ChipTab tabToClose = null;
 
@@ -99,13 +105,40 @@ namespace DLS.Graphics
 				else if (leftMouseDown) tabToOpen = tab;
 			}
 
-			bool newTabButtonPressed = UI.Button(newChipButtonText, ActiveUITheme.ChipButton, topLeft, new Vector2(NewTabButtonWidth - spacing, Height - spacing), true, false, false, Anchor.TopLeft, ignoreInputs: ignoreInputs && !InputHelper.IsMouseDownThisFrame(MouseButton.Left));
+			topLeft.x += NewChipGap - spacing;
+			bool newTabButtonPressed = UI.Button(NewChipButtonText, ActiveUITheme.ChipButton, topLeft, new Vector2(NewChipButtonWidth, Height - spacing), true, false, false, Anchor.TopLeft, ignoreInputs: ignoreInputs && !InputHelper.IsMouseDownThisFrame(MouseButton.Left));
+			NewChipButtonBounds = UI.PrevBounds;
 
 			if (newTabButtonPressed) project.OpenBlankChipInTab();
 			else if (tabToOpen != null) project.ActivateTab(tabToOpen);
 			else if (tabToClose != null) CloseTab(project, tabToClose);
 
 			bool IsMouseOver(Bounds2D bounds) => UI.MouseInsideBounds(bounds) && !ContextMenu.HasFocus() && (!ignoreInputs || InputHelper.IsMouseDownThisFrame(MouseButton.Left));
+		}
+
+		// A clear button with three lines and MENU (the menu opens under it)
+		static float MenuButtonWidth(bool compact)
+		{
+			ButtonTheme theme = ActiveUITheme.MenuButtonTheme;
+			return compact ? textPad * 2 + MenuIconWidth - 0.45f : textPad + MenuIconWidth + UI.CalculateTextSize(MenuButtonText, theme.fontSize, theme.font).x + textPad;
+		}
+
+		static void DrawMenuButton(Vector2 topLeft, bool compact, bool ignoreInputs)
+		{
+			ButtonTheme theme = ActiveUITheme.MenuButtonTheme;
+			Vector2 size = new(MenuButtonWidth(compact), Height - spacing);
+			if (UI.Button(compact ? "" : MenuButtonText, theme, topLeft, size, true, false, false, Anchor.TopLeft, true, textPad + MenuIconWidth, ignoreInputs && !InputHelper.IsMouseDownThisFrame(MouseButton.Left))) BottomBarUI.ToggleMenu();
+			MenuButtonBounds = UI.PrevBounds;
+			BottomBarUI.MenuTopLeft = MenuButtonBounds.BottomLeft + Vector2.down * spacing;
+
+			// (three lines, like the menus of most programs)
+			Color iconCol = theme.textCols.normal;
+			float left = MenuButtonBounds.Left + textPad, right = left + MenuIconWidth - 0.45f;
+			for (int i = -1; i <= 1; i++)
+			{
+				float y = MenuButtonBounds.Centre.y + i * 0.42f;
+				UI.DrawLine(new Vector2(left, y), new Vector2(right, y), 0.16f, iconCol);
+			}
 		}
 
 		// Close the given tab, but ask what to do with unsaved changes first

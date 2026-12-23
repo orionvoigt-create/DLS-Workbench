@@ -25,7 +25,6 @@ namespace DLS.Graphics
 			("NEW CHIP", Command.NewChip),
 			("SAVE CHIP", Command.Save),
 			("FIND CHIP", Command.FindChip),
-			("LIBRARY", Command.Library),
 			("PREFS", Command.Preferences),
 			("HELP", Command.Help),
 			("QUIT", Command.MainMenu)
@@ -37,15 +36,14 @@ namespace DLS.Graphics
 		const int NewChipButtonIndex = 0;
 		const int SaveChipButtonIndex = 1;
 		const int FindChipButtonIndex = 2;
-		const int LibraryButtonIndex = 3;
-		const int OptionsButtonIndex = 4;
-		const int HelpButtonIndex = 5;
-		const int QuitButtonIndex = 6;
+		const int OptionsButtonIndex = 3;
+		const int HelpButtonIndex = 4;
+		const int QuitButtonIndex = 5;
 
 		// ---- State ----
 		static int toggleMenuFrame;
 
-		// Where the menu opens (set by the parts panel, which has the button for it)
+		// Where the menu opens (set by the tab bar, which has the button for it)
 		public static Vector2 MenuTopLeft;
 
 		static bool MenuButtonsAndShortcutsEnabled => Project.ActiveProject.CanEditViewedChip;
@@ -125,7 +123,6 @@ namespace DLS.Graphics
 				if (i == NewChipButtonIndex) CreateNewChip();
 				else if (i == SaveChipButtonIndex) OpenSaveMenu();
 				else if (i == FindChipButtonIndex) OpenSearchMenu();
-				else if (i == LibraryButtonIndex) OpenLibraryMenu();
 				else if (i == OptionsButtonIndex) OpenPreferencesMenu();
 				else if (i == HelpButtonIndex) UIDrawer.SetActiveMenu(UIDrawer.MenuType.Help);
 				else if (i == QuitButtonIndex) ExitToMainMenu();
@@ -164,7 +161,7 @@ namespace DLS.Graphics
 
 		static void OpenSaveMenu() => UIDrawer.SetActiveMenu(UIDrawer.MenuType.ChipSave);
 		static void OpenSearchMenu() => UIDrawer.SetActiveMenu(UIDrawer.MenuType.Search);
-		static void OpenLibraryMenu() => UIDrawer.SetActiveMenu(UIDrawer.MenuType.ChipLibrary);
+		public static void OpenLibraryMenu() => UIDrawer.SetActiveMenu(UIDrawer.MenuType.ChipLibrary);
 		static void OpenPreferencesMenu() => UIDrawer.SetActiveMenu(UIDrawer.MenuType.Preferences);
 
 		static void CreateNewChip() => Project.ActiveProject.OpenBlankChipInTab();
