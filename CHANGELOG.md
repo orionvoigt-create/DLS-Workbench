@@ -2,6 +2,37 @@
 
 Everything that's different from the original [Digital Logic Sim](https://github.com/SebLague/Digital-Logic-Sim) 2.1.6, newest first.
 
+## 1.13.0 (23 December 2026)
+
+The second of four releases of fixes and polish: moving around with a touchpad or a touchscreen, a bar with the seven simple gates, and a tidier top of the screen and parts panel. Explained in [Building and changing circuits](docs/editing.md) and [The library](docs/library.md).
+
+### Moving around
+- **Scrolling: AUTOMATIC** is the new choice for what scrolling does, and the one you start with: on a **touchpad**, two fingers move the view in every direction and a pinch zooms; a **mouse wheel** still zooms. **ZOOMS** and **MOVES** make scrolling always do that, as before. **Ctrl+scroll** always zooms. Your choice from 1.12.0 is kept.
+- **Smooth movement**: zooming and moving by scrolling glide there in about a tenth of a second, instead of jumping. Preferences > MOVING AROUND turns it off.
+- **Invert scrolling** now turns around both directions of moving, also sideways.
+
+### Touchscreens
+- **One finger** on empty space moves the view; on a part, it moves the part. A **tap** is a click.
+- **Press and hold** (a ring fills up) opens the right-click menu. Hold on empty space and then drag, without lifting, for a selection box.
+- **Two fingers** pinch to zoom and move the view together. Over a menu or the parts panel, they scroll it.
+
+### The gates bar
+- **A bar along the bottom of the board with NAND, AND, OR, XOR, NOR, XNOR and NOT**, from the left. Click one, then click on the board (hold Shift to place more). It can't be changed, and it has no multi-input gates.
+- Each button places **your own chip** for that gate: the one with that name if it works like that gate, or else the one with the shortest name that does. Point at a button to see which chip it is. A gate you haven't made yet is grey, and says how to get it.
+- **▼** folds it to a small GATES tab, and **Preferences > EDITING > Gates bar** hides it.
+- **The seven gates are now only in the Gates folder** (and a bar called Gates), not in other folders such as MPU. This happens once, the first time you open a project with 1.13.0, after a copy of the project is made in "Backup before the gates tidy" next to the Projects folder. If there's no Gates folder, one is made. The example chips' MPU bar no longer has AND, OR and NOT.
+
+### The top of the screen and the parts panel
+- **MENU** is now at the left of the tabs, with a ☰ icon, instead of at the top of the parts panel. With many tabs it shrinks to just the icon.
+- **+** (instead of "+ New chip") starts a new chip, with a small gap after the last tab.
+- **LIBRARY** is at the top of the parts panel, above the search, instead of in the menu.
+- **A magnifying glass** at the right of every search box: in the parts panel, in Find a chip, and in Find in this chip. Click it to start typing.
+- **Long folder names** in the parts panel end in … instead of running over the edge, and the whole name shows when you point at one.
+- Shortened tab names end in … too.
+
+### Fixes
+- Long messages at the bottom of the screen are now broken into lines, and stay a little longer.
+
 ## 1.12.0 (23 December 2026)
 
 The first of four releases of fixes and polish. Preferences are rebuilt into pages, open from the main menu too, and mostly apply to every project; VERSIONS lets you change to any version from 1.7.0 on; and saves are ready for going back and forth between versions. Everything here is explained in [Preferences](docs/preferences.md) and [Versions](docs/versions.md).

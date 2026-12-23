@@ -40,7 +40,8 @@ From version 1.2.0, the main menu tells you when there's a new version and can i
 - **A name for every bit**: inputs and outputs with several bits show the names of the pins they're connected to, and you can name bits yourself. [More about this](docs/names-and-wires.md)
 
 ### Library
-- **Parts panel on the left**, instead of the bar at the bottom: a search box, a tab for each bar of starred chips and one for the whole library, folders that open in place, and the pinout of the chip under the mouse. Drag a chip out of it or click it.
+- **Parts panel on the left**, instead of the bar at the bottom: LIBRARY, a search box, a tab for each bar of starred chips and one for the whole library, folders that open in place, and the pinout of the chip under the mouse. Drag a chip out of it or click it.
+- **A gates bar** at the bottom of the board with NAND, AND, OR, XOR, NOR, XNOR and NOT, from your own chips, ready to place.
 - **Folders inside folders.**
 - **A datasheet page for every chip**, with its pinout, a numbered pin list, a description and notes for each pin.
 - **SAVE IN**: choose the folder for a chip when you save it.
@@ -54,8 +55,9 @@ From version 1.2.0, the main menu tells you when there's a new version and can i
 ![The library, showing the pinout of a 4-bit counter](docs/images/library.png)
 
 ### Building circuits
-- **Several open chips, with a tab for each.** The tab bar is always there, with a **+ New chip** button. The game starts where you left off.
-- **Move around by dragging with the right mouse button.** With a touchpad, scrolling can move the view instead of zooming. The view follows when you drag something to the edge.
+- **Several open chips, with a tab for each.** The tab bar is always there, with MENU at its left and **+** for a new chip. The game starts where you left off.
+- **Move around by dragging with the right mouse button.** On a touchpad, two fingers move the view and a pinch zooms, and zooming glides smoothly. The view follows when you drag something to the edge.
+- **Touchscreens work**: one finger moves the view or a part, a tap clicks, press and hold for the right-click menu, two fingers pinch to zoom.
 - **Look inside a running chip and hold its inputs** on or off, to try it out. Right-click menus work there too.
 - **Copy and paste between chips, turn and mirror parts, line them up, and tidy their wires.**
 - **Connect eight pins with one drag**, or with one thick wire. Wires, splitters and buses can have any number of bits up to 32.

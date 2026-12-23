@@ -1,6 +1,6 @@
 # Preferences
 
-Open them with **Ctrl+P**, from the menu at the bottom of a project, or with **PREFERENCES** in the main menu. Since version 1.12.0 they're split into pages, listed on the left. Move the mouse over a setting, or a page, to see what it does under the list.
+Open them with **Ctrl+P**, from **MENU** at the top left of a project, or with **PREFERENCES** in the main menu. Since version 1.12.0 they're split into pages, listed on the left. Move the mouse over a setting, or a page, to see what it does under the list.
 
 **CONFIRM** keeps the changes, **CANCEL** puts everything back as it was when you opened them, and **Escape** is the same as CANCEL. They open at the page you used last.
 
@@ -45,6 +45,7 @@ From the main menu there's no project open, so SIMULATION only says so.
 |---|---|---|
 | Snap to grid | Hold Ctrl, If Grid Shown, Always | Parts and wire corners land on the grid. |
 | Zoom into chips | Off, On | Keep scrolling in on a chip and it opens where it is, still running. [More](extras.md#zoom-into-chips) |
+| Gates bar | Show, Hide | The bar at the bottom of the board with NAND, AND, OR, XOR, NOR, XNOR and NOT. Its ▼ folds it to a small GATES tab. [More](editing.md#the-gates-bar) |
 
 ## MOVING AROUND
 
@@ -52,12 +53,13 @@ Drag with the right or middle mouse button (or **Alt** and the left one) to move
 
 | Setting | What it does |
 |---|---|
-| Scrolling | What the mouse wheel does: **Zooms**, or **Moves** the view (good with a touchpad). Hold Ctrl to do the other one. |
+| Scrolling | **Automatic** (the default): a touchpad moves the view in every direction, and a mouse wheel zooms. **Zooms** or **Moves**: scrolling always does that. Ctrl+scroll (a pinch on a touchpad) always zooms, and scrolling sideways always moves. |
+| Smooth movement | **On**: zooming and moving by scrolling glide there in about a tenth of a second. **Off**: the view jumps there at once. |
 | Zoom speed | How far one notch of the wheel zooms. |
-| Scroll move speed | How far one notch moves the view, when scrolling moves it, and when you scroll sideways. |
+| Scroll move speed | How far scrolling moves the view: one notch of the mouse wheel, or a swipe on a touchpad. |
 | Drag-zoom speed | How fast dragging with Alt and the right mouse button zooms. |
 | Edge-pan speed | How fast the view follows when you drag a wire or part to the edge of the screen. |
-| Invert scrolling | Turns the wheel's direction around, for zooming and for moving. |
+| Invert scrolling | Turns the wheel's direction around, for zooming and for moving (up and down, and sideways). |
 
 ## SIMULATION (each project has its own)
 

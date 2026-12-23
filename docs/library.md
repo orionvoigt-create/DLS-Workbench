@@ -4,7 +4,7 @@
 
 ![The library, with folders for each kind of chip](images/library-folders.png)
 
-Open the library with **MENU > LIBRARY** or **Ctrl+L**. **Drag** a chip or a folder to move it: up, down, or into another folder. A line shows where it will go. Folders can have more folders inside them.
+Open the library with **LIBRARY** at the top of the parts panel, or **Ctrl+L**. **Drag** a chip or a folder to move it: up, down, or into another folder. A line shows where it will go. Folders can have more folders inside them.
 
 ## The parts panel
 
@@ -12,14 +12,16 @@ Open the library with **MENU > LIBRARY** or **Ctrl+L**. **Drag** a chip or a fol
 
 Since version 1.7.0, everything that used to be on the bar at the bottom is in a panel on the left:
 
-- **MENU** at the top: the same menu as before.
-- **Search:** type part of a name to list every chip that has it. **Enter** places the first one.
+- **LIBRARY** at the top opens the library. (Since 1.13.0, **MENU** is at the top left of the screen, at the left of the tabs, and stays there when the panel is hidden.)
+- **Search:** type part of a name to list every chip that has it. **Enter** places the first one. The magnifying glass at its right starts the search too.
 - **Tabs:** one for each bar of starred chips, and **All** for the whole library. **B** goes to the next bar.
-- **Folders** open and close right there, with the folders inside them indented.
+- **Folders** open and close right there, with the folders inside them indented. A name too long for the panel ends in …, and shows in full when you point at it.
 - **Click** a chip to place it, or **drag** it to where you want it. Point at a chip to see its pinout next to the panel.
 - **Right-click** a chip for OPEN, PINOUT and STAR.
 - Chips that can't be used right now are greyed out. Point at one to see why, for example because it contains the chip that you're editing.
-- Drag the **edge** of the panel to make it wider. **«** hides it, and **»** brings it back. **≡** is the menu while it's hidden.
+- Drag the **edge** of the panel to make it wider. **«** hides it, and **»** brings it back.
+
+The seven simple gates are also in the **gates bar** at the bottom of the board. [More about it](editing.md#the-gates-bar)
 
 ![Searching for chips in the parts panel](images/search.png)
 

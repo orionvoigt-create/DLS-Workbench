@@ -6,7 +6,7 @@ Everything here can be undone with **Ctrl+Z**. All of the keys can be changed un
 
 ![Three open chips with a tab for each](images/tabs.png)
 
-Every chip that you open from the library gets its own **tab** at the top. A dot means that it has unsaved changes. The tab bar is always there, so you can always see which chip you're editing, and **+ New chip** at its end starts an empty one.
+Every chip that you open from the library gets its own **tab** at the top. A dot means that it has unsaved changes. The tab bar is always there, so you can always see which chip you're editing. **MENU** is at its left, and **+** at its end starts an empty chip. With many tabs, their names end in … and MENU shrinks to its ☰ icon.
 
 - **Ctrl+Tab** goes to the next one, and **Ctrl+Shift+Tab** to the one before.
 - **Ctrl+W**, the cross, or a click with the middle mouse button closes a tab. You're asked first if there's anything to save.
@@ -51,9 +51,43 @@ Select more than one part for these buttons:
 
 - **Drag with the right mouse button** to move the view. A right-click without moving still opens the menu.
 - The **middle mouse button**, or **Alt** and the left button, move it too.
-- **Scrolling** zooms. With a touchpad, choose **Scrolling: Moves** in **Preferences > MOVING AROUND**: then two fingers move the view, and a pinch or **Ctrl**+scroll zooms. Scrolling sideways always moves sideways.
+- **A mouse wheel** zooms, towards the mouse.
+- **On a touchpad**, two fingers move the view in every direction, and a pinch zooms. This is **Scrolling: Automatic** in **Preferences > MOVING AROUND**, the choice you start with: it tells a touchpad from a wheel by the small, smooth steps a touchpad makes. **Zooms** or **Moves** make scrolling always do that instead. **Ctrl**+scroll always zooms, and scrolling sideways always moves sideways.
+- **Smooth movement**: zooming and moving by scrolling glide there in about a tenth of a second. Turn it off on the same page if you'd rather the view jumps.
 - The same page has a **speed** for zooming, scrolling, drag-zooming and following the edge, and **Invert scrolling**. [All the preferences](preferences.md)
 - When you drag a wire, parts or a selection box to the **edge of the screen**, the view follows.
+
+## Touchscreens
+
+Everything works with your fingers too, on a laptop or tablet with a touchscreen:
+
+| Do this | And this happens |
+|---|---|
+| Tap | A click: place a part, start or end a wire, switch an input, press a button. |
+| Drag one finger on empty space | Moves the view. |
+| Drag one finger on a part | Moves the part, like dragging it with the mouse. |
+| Press and hold | A ring fills up, then the right-click menu opens. |
+| Press and hold on empty space, then drag | A selection box. |
+| Two fingers | Pinch to zoom, and move them together to move the view. Over a menu or the parts panel, they scroll it. |
+
+After a tap, nothing stays highlighted under where your finger was. If you use a mouse and a touchscreen together, the mouse takes over again as soon as it moves.
+
+## The gates bar
+
+![The gates bar at the bottom of the board](images/gates-bar.png)
+
+Along the bottom of the board is a bar with the seven simple gates: **NAND, AND, OR, XOR, NOR, XNOR and NOT**. Click one, then click on the board to place it. Hold **Shift** to place more than one.
+
+- Each button places **your own chip** for that gate. That's the chip with the gate's name, if it works like that gate. If it doesn't, or there's no chip with that name, it's the chip with the shortest name that does (with two inputs, or one for NOT). Point at a button to see which chip it is, if its name is different.
+- A gate that you haven't made yet is **grey**. Point at it to see how to get it: make a chip that works like it, and it shows up by itself. In a new project, only NAND is there.
+- **▼** folds the bar to a small **GATES ▲** tab at the bottom left, which brings it back. **Preferences > EDITING > Gates bar** hides it altogether.
+- The bar can't be changed, and has no gates with more than two inputs. Those are in the **Gates** folder, with all the others.
+
+### Gates only in the Gates folder
+
+Since there's a bar for them, the seven gates are kept only in the **Gates** folder (and folders inside it), and on a bar called **Gates**. The first time you open a project with 1.13.0 or newer, they're taken out of every other folder and bar, such as MPU. Before that, a copy of the project is made in a folder called "Backup before the gates tidy" and the date, next to the Projects folder, and a message tells you where. If the project has no Gates folder, one is made with them.
+
+This happens only once for each project: you can put a gate back anywhere you like afterwards, and it stays there. Nothing is deleted: the chips themselves stay in your library.
 
 ## Looking inside a chip
 
