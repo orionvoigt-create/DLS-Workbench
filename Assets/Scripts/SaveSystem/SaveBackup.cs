@@ -19,6 +19,21 @@ namespace DLS.SaveSystem
 			return folder;
 		}
 
+		// Copies one project's folder into a new folder beside the projects folder (inside it, a folder with the project's name). Returns the new folder.
+		public static string BackUpProject(string projectName, string reason)
+		{
+			string parent = Path.GetDirectoryName(SavePaths.ProjectsPath);
+			string name = $"{reason} {DateTime.Now:yyyy-MM-dd HH-mm}";
+			string folder = Path.Combine(parent, name);
+			for (int i = 2; Directory.Exists(folder); i++) folder = Path.Combine(parent, $"{name} ({i})");
+
+			string target = Path.Combine(folder, projectName);
+			Directory.CreateDirectory(target);
+			string source = SavePaths.GetProjectPath(projectName);
+			if (Directory.Exists(source)) CopyFolder(source, target);
+			return folder;
+		}
+
 		// Where the next backup would go (for telling the player before it's made)
 		public static string BackupParentFolder => Path.GetDirectoryName(SavePaths.ProjectsPath);
 

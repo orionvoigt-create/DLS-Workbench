@@ -53,6 +53,10 @@ namespace DLS.Description
 		[JsonProperty(DefaultValueHandling = DefaultValueHandling.Ignore)]
 		public bool Prefs_HideMinimap;
 
+		// The seven simple gates have been taken out of every folder and bar but Gates (done once, since 1.13.0, which has a bar for them)
+		[JsonProperty(DefaultValueHandling = DefaultValueHandling.Ignore)]
+		public bool GatesTidied;
+
 		// Wire colours: 0 = as chosen on the pins, 1 = by job (data, address, control, clock)
 		[JsonProperty(DefaultValueHandling = DefaultValueHandling.Ignore)]
 		public int Prefs_WireColours;

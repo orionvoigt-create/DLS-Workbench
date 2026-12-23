@@ -17,6 +17,7 @@
   "Prefs_HideWireInfo": false,
   "Prefs_PlainWireCrossings": false,
   "Prefs_HideSpeedBar": false,
+  "GatesTidied": true,
   "AllCustomChipNames": [
     "AND",
     "NOT",
@@ -260,18 +261,6 @@
         },
         {
           "Name": "2-Digit Hex Display",
-          "IsCollection": false
-        },
-        {
-          "Name": "AND",
-          "IsCollection": false
-        },
-        {
-          "Name": "OR",
-          "IsCollection": false
-        },
-        {
-          "Name": "NOT",
           "IsCollection": false
         }
       ]

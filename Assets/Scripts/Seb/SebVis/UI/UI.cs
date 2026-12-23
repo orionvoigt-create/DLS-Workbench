@@ -601,6 +601,10 @@ namespace Seb.Vis.UI
 			OnFinishedDrawingUIElement(centre, size);
 		}
 
+		// What's drawn between these two doesn't count as being under the mouse, so clicks go through it (such as a message that goes away by itself)
+		public static int BeginMouseThrough() => mouseOverUIFrameIndex;
+		public static void EndMouseThrough(int mark) => mouseOverUIFrameIndex = mark;
+
 		public static void DrawPanel(Bounds2D bounds, Color col)
 		{
 			DrawPanel(bounds.Centre, bounds.Size, col);

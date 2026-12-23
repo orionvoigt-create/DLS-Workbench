@@ -14,7 +14,7 @@ namespace DLS.Game
 	{
 		public static readonly Version DLSVersion = new(2, 1, 6);
 		public const string ModName = "DLS Workbench"; // (called the Pinout mod until version 1.6.0)
-		public static readonly Version ModVersion = new(1, 12, 0); // version of DLS Workbench
+		public static readonly Version ModVersion = new(1, 13, 0); // version of DLS Workbench
 		public static readonly Version DLSVersion_EarliestCompatible = new(2, 0, 0);
 		public const string LastUpdatedString = "5 May 2025";
 		public static AppSettings ActiveAppSettings;
@@ -122,11 +122,13 @@ namespace DLS.Game
 
 		public static void CreateOrLoadProject(string projectName, string startupChipName = "")
 		{
-			if (Loader.ProjectExists(projectName)) ActiveProject = LoadProject(projectName);
+			bool isNew = !Loader.ProjectExists(projectName);
+			if (!isNew) ActiveProject = LoadProject(projectName);
 			else ActiveProject = CreateProject(projectName);
 
 			// (settings such as the grid and wire values are the same in every project)
 			if (AppPrefs.OnProjectOpened(ref ActiveProject.description)) Saver.SaveProjectDescription(ActiveProject.description);
+			GateTidy.TidyOnOpen(ActiveProject, isNew);
 
 			if (string.IsNullOrEmpty(startupChipName) && !ActiveAppSettings.DisableResume) ActiveProject.OpenChipsFromLastTime();
 			else ActiveProject.LoadDevChipOrCreateNewIfDoesntExist(startupChipName);
