@@ -28,7 +28,7 @@ The fourth of five releases of fixes and polish: datasheets laid out like a real
 - For built-in parts, only DATASHEET can be used in EXPORT. While only looking at a chip (VIEW), the library can't place, test, copy or delete chips; names and descriptions can still be changed.
 
 ### Nothing cut off
-- Every menu was checked at 1280×720, 1600×900, 1920×1080 and 1920×1200. The only text that didn't fit, the help's PROGRAMS tab, now fits: the tab names shrink together when needed.
+- Every menu was checked at 1280×720, 1600×900, 1920×1080 and 1920×1200, for text that spills out of its box and for button names that touch its edges. The help's PROGRAMS tab didn't fit, and ADD SHARED CHIP and CHIP FROM TABLE touched their edges: tab names and a row of buttons now shrink together when one of them needs it.
 - Help lines for pin descriptions, the chip page and EXPORT.
 
 ## 1.14.0 (23 December 2026)
