@@ -1,5 +1,6 @@
 using DLS.Game;
 using Seb.Vis.UI;
+using UnityEngine;
 
 namespace DLS.Graphics
 {
@@ -57,10 +58,24 @@ namespace DLS.Graphics
 				else
 				{
 					DrawProjectMenus(Project.ActiveProject);
+					DrawTouchHoldRing();
 				}
 			}
 
 			InteractionState.MouseIsOverUI = UI.IsMouseOverUIThisFrame;
+		}
+
+		// A ring that fills up while a finger is held still on the board: when it's full, lifting the finger opens the menu
+		static void DrawTouchHoldRing()
+		{
+			TouchInputSource touch = TouchInputSource.Active;
+			if (touch == null || touch.HoldProgress < 0.3f) return;
+
+			// (drawn straight onto the screen, not as part of the menus: the board under the finger must still count as the board)
+			float radius = (UI.UIToScreenSpace(Vector2.right * 2.4f) - UI.UIToScreenSpace(Vector2.zero)).x;
+			float t = (touch.HoldProgress - 0.3f) / 0.7f;
+			Seb.Vis.Draw.Point(touch.HoldPos, radius, new Color(1, 1, 1, 0.12f));
+			Seb.Vis.Draw.Point(touch.HoldPos, radius * t, new Color(1, 1, 1, touch.HoldProgress >= 1 ? 0.45f : 0.25f));
 		}
 
 		static void DrawAppMenus()

@@ -5,6 +5,7 @@ using System.Linq;
 using DLS.Description;
 using DLS.Graphics;
 using DLS.SaveSystem;
+using Seb.Helpers;
 using UnityEngine;
 
 namespace DLS.Game
@@ -26,6 +27,9 @@ namespace DLS.Game
 
 		public static void Init(AudioState audioState)
 		{
+			// Fingers on a touchscreen are turned into mouse buttons by the game itself (see TouchInputSource), not by Unity
+			Input.simulateMouseWithTouches = false;
+			if (InputHelper.InputSource is not TouchInputSource) InputHelper.InputSource = new TouchInputSource(InputHelper.InputSource);
 			SavePaths.ImportProjectsFromOriginalGame();
 			SavePaths.EnsureDirectoryExists(SavePaths.ProjectsPath);
 			SaveAndApplyAppSettings(Loader.LoadAppSettings());
@@ -35,6 +39,7 @@ namespace DLS.Game
 
 		public static void Update()
 		{
+			TouchInputSource.Active?.Update();
 			if (UIDrawer.ActiveMenu != UIDrawer.MenuType.MainMenu)
 			{
 				CameraController.Update();

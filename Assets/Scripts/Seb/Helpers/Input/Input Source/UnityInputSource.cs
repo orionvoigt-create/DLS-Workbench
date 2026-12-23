@@ -14,5 +14,22 @@ namespace Seb.Helpers.InputHandling
 		public string InputString => Input.inputString;
 		public Vector2 MouseScrollDelta => Input.mouseScrollDelta;
 		public bool IsMouseDownThisFrame(MouseButton button) => Input.GetMouseButtonDown((int)button);
+
+		public TouchPoint[] Touches
+		{
+			get
+			{
+				int count = Input.touchCount;
+				if (count == 0) return System.Array.Empty<TouchPoint>();
+				TouchPoint[] touches = new TouchPoint[count];
+				for (int i = 0; i < count; i++)
+				{
+					Touch touch = Input.GetTouch(i);
+					touches[i] = new TouchPoint { Id = touch.fingerId, Position = touch.position, Ended = touch.phase is TouchPhase.Ended or TouchPhase.Canceled };
+				}
+
+				return touches;
+			}
+		}
 	}
 }

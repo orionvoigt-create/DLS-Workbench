@@ -106,6 +106,7 @@ namespace DLS.Game
 				Vector2 mouseWorldPos = camera.ScreenToWorldPoint(mouseScreenPos);
 
 				UpdateFlight();
+				HandlePinch();
 				HandleRightButton(mouseScreenPos);
 				HandlePanInput(mouseScreenPos, mouseWorldPos);
 				HandleZoomInput(mouseScreenPos);
@@ -254,6 +255,29 @@ namespace DLS.Game
 
 			flightView = null;
 			MovePosition(dir * (EdgePanSpeed * AppPrefs.Sens(Main.ActiveAppSettings.EdgePanSpeed) * activeView.OrthoSize * Time.deltaTime));
+		}
+
+		// Two fingers on a touchscreen: further apart zooms in, about the point between them, and moving them together moves the view
+		static void HandlePinch()
+		{
+			TouchInputSource touch = TouchInputSource.Active;
+			if (touch == null || !touch.IsPinching || !CanMove) return;
+			if (touch.PinchScale == 1 && touch.PinchMove == Vector2.zero) return;
+
+			flightView = null;
+			DropPendingMovement();
+			ContextMenu.CloseContextMenu();
+
+			Vector2 centre = touch.PinchCentre;
+			Vector2 worldBefore = camera.ScreenToWorldPoint(centre - touch.PinchMove);
+			float zoomBefore = activeView.OrthoSize;
+			float zoomWanted = zoomBefore / touch.PinchScale;
+			SetZoom(zoomWanted);
+			Vector2 worldAfter = camera.ScreenToWorldPoint(centre);
+			MovePosition(worldBefore - worldAfter);
+
+			// (like scrolling, a pinch may open the chip between the fingers, or leave the one that's open)
+			if (touch.PinchScale != 1) ChipZoom.AfterZoom(camera.ScreenToWorldPoint(centre), zoomBefore, zoomWanted);
 		}
 
 		// Zoom with middle mouse scroll, or alt+right-mouse drag
