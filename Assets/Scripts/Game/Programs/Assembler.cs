@@ -216,9 +216,10 @@ namespace DLS.Game
 			return (line.Substring(0, start), comment);
 		}
 
+		// (labels that start with a dot aren't shown: the simple language makes those)
 		static string MakeNote(List<string> labels, string comment)
 		{
-			string labelText = string.Join(": ", labels);
+			string labelText = string.Join(": ", labels.Where(l => !l.StartsWith(".")));
 			if (labelText.Length == 0) return comment;
 			return comment.Length == 0 ? labelText : labelText + ": " + comment;
 		}
