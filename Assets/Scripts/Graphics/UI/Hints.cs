@@ -119,7 +119,7 @@ namespace DLS.Graphics
 				UIDrawer.MenuType.ChipSave or UIDrawer.MenuType.ChipSaveIn => new[] { "saving" },
 				UIDrawer.MenuType.ChipCustomization => new[] { "customize" },
 				UIDrawer.MenuType.TableChip => new[] { "chip-from-table" },
-				UIDrawer.MenuType.MainMenu when !MainMenu.IsHelpShown => new[] { "projects", "game-versions" },
+				UIDrawer.MenuType.MainMenu when !MainMenu.IsHelpShown => new[] { "main-menu", "projects", "game-versions" },
 				_ => Array.Empty<string>() // (the help explains itself, and the preferences explain each setting already)
 			};
 		}
@@ -156,6 +156,10 @@ namespace DLS.Graphics
 			return null;
 		}
 
+		static (string text, float fontSize) boxFor;
+		static List<string> boxLines;
+		static float boxTextWidth;
+
 		// Under the button, or above it if there's no room, and always on the screen
 		static void DrawBox(string text, Bounds2D button)
 		{
@@ -163,8 +167,15 @@ namespace DLS.Graphics
 			float fontSize = theme.FontSizeRegular;
 			float lineHeight = fontSize * 1.35f;
 			float pad = 0.8f;
-			List<string> lines = PreferencesMenu.WrapText(text, MaxWidth, fontSize, theme.FontRegular);
-			float textWidth = lines.Max(l => UI.CalculateTextSize(l, fontSize, theme.FontRegular).x);
+			if (boxFor != (text, fontSize)) // (measured again only when the hint or the theme changes)
+			{
+				boxLines = PreferencesMenu.WrapText(text, MaxWidth, fontSize, theme.FontRegular);
+				boxTextWidth = boxLines.Max(l => UI.CalculateTextSize(l, fontSize, theme.FontRegular).x);
+				boxFor = (text, fontSize);
+			}
+
+			List<string> lines = boxLines;
+			float textWidth = boxTextWidth;
 			Vector2 size = new(textWidth + pad * 2, lines.Count * lineHeight + pad * 2);
 
 			float gap = 0.5f;

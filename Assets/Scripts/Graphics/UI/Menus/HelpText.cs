@@ -125,6 +125,23 @@ A project is a set of chips that you build together, with its own library and pr
 - Chips from elsewhere :: To use chips from another project, SHARE them there and ADD SHARED CHIP here.
 > share, saves, first-chip
 
+@ main-menu | Getting started | The main menu | main menu start screen quit title open project
+What's there when the game starts, and after QUIT in a project.
+- NEW PROJECT :: A new project. Give it a name; it starts with NAND and the other built-in parts.
+- OPEN PROJECT :: Your projects, to open one.
+- PREFERENCES :: The preferences. SIMULATION belongs to each project, so it can only be changed in a project.
+- VERSIONS :: Every version from 1.7.0 on, with what's in it, and INSTALL to change to it.
+- HELP :: This help. Key: {Help}.
+- QUIT :: Closes the game.
+- Tip :: Under the buttons, a different one each time. PREFERENCES, HELP turns them off.
+# OPEN PROJECT
+- OPEN :: Opens the project you picked.
+- DUPLICATE :: A copy of it, under a new name.
+- RENAME :: Gives it another name.
+- DELETE :: Deletes it, after asking.
+- BACK :: Back to the main menu.
+> projects, game-versions, tips
+
 @ tips | Getting started | Tips | tips tricks hints ideas
 One of these is shown under the buttons of the main menu, a different one each time.
 

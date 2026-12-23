@@ -114,8 +114,17 @@ From version 1.2.0, the main menu tells you when there's a new version and can i
 
 ![Scrolling into MPU Board 2](docs/images/zoom-into-chips.png)
 
+### Help
+- **Help in the game** (**F1**): a topic for every feature, in groups, with a search, and your own keys in the text. [How the help works](docs/help.md)
+- **Ten guides** on how to go about building things: clocks and edges, a register, a counter, a shared bus, an ALU, memory, a display, a program in ROM, finding a fault, and planning a bigger chip.
+- **Hints**: rest the mouse on a button for a moment to see what it does.
+- **? buttons** at the top right of menus open the help at the topic for that menu, and a **tip** in the main menu.
+- **On GitHub**, the same text: [Features A to Z](docs/features.md) and [Guides](docs/guides.md).
+
+![The help in the game](docs/images/help.png)
+
 ### Preferences
-- **Pages**: LOOK, WIRES, EDITING, MOVING AROUND, SIMULATION, WINDOW, UPDATES and KEYBOARD, each setting explained under the mouse. Open them from the main menu too.
+- **Pages**: LOOK, WIRES, EDITING, MOVING AROUND, SIMULATION, WINDOW, UPDATES, KEYBOARD and HELP, each setting explained under the mouse. Open them from the main menu too.
 - **The same in every project**, except SIMULATION, which belongs to each project because it changes what its chips do.
 - **Speeds** for zooming, scrolling, drag-zooming and following the edge, and **Invert scrolling**. [Every setting](docs/preferences.md)
 

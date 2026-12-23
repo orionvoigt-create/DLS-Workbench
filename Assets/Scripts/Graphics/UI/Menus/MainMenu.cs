@@ -190,14 +190,24 @@ namespace DLS.Graphics
 			tipIndex = tipIndex < 0 ? (int)(System.DateTime.Now.Ticks / 10_000_000 % count) : (tipIndex + 1) % count;
 		}
 
+		static List<string> tipLines;
+		static (int index, int keys, float fontSize) tipLinesFor = (-1, -1, 0);
+
 		static void DrawTip(DrawSettings.UIThemeDLS theme)
 		{
-			IReadOnlyList<string> tips = HelpTopics.Tips;
-			if (Main.ActiveAppSettings.HelpTipsOff || tips.Count == 0 || GameUpdater.LastUpdateMessage != null) return;
-			if (tipIndex < 0 || tipIndex >= tips.Count) NextTip();
+			if (Main.ActiveAppSettings.HelpTipsOff || GameUpdater.LastUpdateMessage != null) return;
 
 			float fontSize = theme.FontSizeRegular;
-			List<string> lines = PreferencesMenu.WrapText("Tip: " + tips[tipIndex], 80, fontSize, theme.FontRegular);
+			if (tipLinesFor != (tipIndex, CommandKeys.Version, fontSize)) // (made again only when the tip, the keys in it, or the theme change)
+			{
+				IReadOnlyList<string> tips = HelpTopics.Tips;
+				if (tips.Count == 0) return;
+				if (tipIndex < 0 || tipIndex >= tips.Count) NextTip();
+				tipLines = PreferencesMenu.WrapText("Tip: " + tips[tipIndex], 80, fontSize, theme.FontRegular);
+				tipLinesFor = (tipIndex, CommandKeys.Version, fontSize);
+			}
+
+			List<string> lines = tipLines;
 			float lineHeight = fontSize * 1.35f;
 			float y = 9.2f;
 			foreach (string line in lines.Take(2))

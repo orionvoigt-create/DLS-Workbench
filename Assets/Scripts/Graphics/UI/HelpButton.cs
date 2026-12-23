@@ -28,8 +28,11 @@ namespace DLS.Graphics
 			if (TurnedOff) return 0;
 
 			bool pressed = UI.Button(Text, theme, topRight, new Vector2(size, size), true, false, false, Anchor.TopRight, ignoreInputs: ignoreInputs);
-			HelpTopics.Topic topic = HelpTopics.Find(topicId);
-			Hints.ThisOne(topic == null ? "Opens the help." : $"Opens the help at {topic.Title}.");
+			if (UI.MouseInsideBounds(UI.PrevBounds)) // (its hint says which topic)
+			{
+				HelpTopics.Topic topic = HelpTopics.Find(topicId);
+				Hints.ThisOne(topic == null ? "Opens the help." : $"Opens the help at {topic.Title}.");
+			}
 			DrawnTopic = topicId;
 			DrawnBounds = UI.PrevBounds;
 			drawnFrame = Time.frameCount;

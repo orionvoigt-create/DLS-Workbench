@@ -95,9 +95,9 @@ namespace DLS.Graphics
 			all = Build();
 		}
 
-		// The paragraphs of the Tips topic, for the main menu
+		// The paragraphs of the Tips topic, for the main menu (after the first, which says what they are)
 		public const string TipsTopicId = "tips";
-		public static IReadOnlyList<string> Tips => Find(TipsTopicId)?.Blocks.Where(b => b.Kind == BlockKind.Text).Select(b => b.Text).ToList() ?? new List<string>();
+		public static IReadOnlyList<string> Tips => Find(TipsTopicId)?.Blocks.Where(b => b.Kind == BlockKind.Text).Skip(1).Select(b => b.Text).ToList() ?? new List<string>();
 
 		public static Topic Find(string id) => id == null ? null : All.FirstOrDefault(t => t.Id == id);
 

@@ -12,7 +12,7 @@ Most settings are about how **you** like to work, so they're the same in every p
 |---|---|
 | **Every project** | LOOK, WIRES, EDITING, MOVING AROUND |
 | **This project** | SIMULATION, because these change what a project's chips do. Another person opening your project gets the same results. |
-| **The game** | WINDOW, UPDATES, KEYBOARD |
+| **The game** | WINDOW, UPDATES, KEYBOARD, HELP |
 
 The first time you open a project in 1.12.0, its settings become the ones for every project. A project made by an older version still keeps its own copy in its file, so that older version can still read it.
 
@@ -91,3 +91,19 @@ These are made when you press **CONFIRM**. **Ctrl+S** in the main menu opens thi
 ## KEYBOARD
 
 A list of the main keys, and **CHANGE KEYS** for every command. Click a key, then press the new one. When you're done, **DONE** goes back to the preferences.
+
+## HELP
+
+New in 1.16.0. What the [help in the game](help.md) shows besides its topics. Everything is on at first.
+
+| Setting | Choices | What it does |
+|---|---|---|
+| Hints | Off, On | Rest the mouse on a button for a moment, and a box says what it does. |
+| ? buttons | Show, Hide | A **?** at the top right of many menus, which opens the help at the topic for that menu. |
+| Guides | Show, Hide | The guides in the help: how to go about building kinds of things, such as a counter or a bus. |
+| Tips | Show, Hide | A tip under the buttons of the main menu, a different one each time. |
+| OPEN THE HELP | | The help, at its start. |
+
+The **?** at the top right of each page of the preferences opens the help at that page's topic. Closing the help goes back to the preferences, with your changes still there to CONFIRM or CANCEL.
+
+![The HELP page of the preferences](images/preferences-help.png)

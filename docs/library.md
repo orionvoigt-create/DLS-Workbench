@@ -36,7 +36,7 @@ Under **STARRED**, you can drag things to change their order.
 
 ## A chip's page
 
-![The page of the 4-Bit Counter in the library: its pinout, pins with descriptions, its description with EDIT, and three rows of buttons](images/library-chip-page.png)
+![The page of the 4-Bit Counter in the library: its pinout, pins with descriptions, its description with EDIT, three rows of buttons, and a ? for the help](images/library-chip-page.png)
 
 Pick a chip in the library to see its page:
 
