@@ -99,7 +99,8 @@ namespace DLS.Graphics
 			float scale = Mathf.Min((MaxWidth - Padding * 2) / content.Width, (MaxHeight - Padding * 2) / content.Height);
 			Vector2 size = Vector2.Max(content.Size * scale + Vector2.one * Padding * 2, Vector2.one * 3);
 			float right = UI.Width - FaultsPanel.GetWidth() - Margin; // (left of the list of faults, if it's open)
-			uiBounds = new Bounds2D(new Vector2(right - size.x, UI.Height - topBarHeight - Margin - size.y), new Vector2(right, UI.Height - topBarHeight - Margin));
+			float top = UI.Height - topBarHeight - Margin - (CompareOverlay.IsShowing(Project.ActiveProject) ? CompareOverlay.BarHeight : 0); // (below the bar for COMPARE, if it's there)
+			uiBounds = new Bounds2D(new Vector2(right - size.x, top - size.y), new Vector2(right, top));
 
 			HandleInput(scale);
 

@@ -20,6 +20,7 @@ namespace DLS.Graphics
 		static readonly UIHandle ID_Scrollbar = new("OlderSaves_Scrollbar");
 		static readonly UI.ScrollViewDrawElementFunc drawRow = DrawRow;
 
+		public const string CompareText = "COMPARE";
 		static string chipName;
 		static OlderSaves.Entry[] entries;
 		static string[] entryNames;
@@ -56,11 +57,12 @@ namespace DLS.Graphics
 				UI.DrawText(selectedInfo, ActiveUITheme.FontRegular, ActiveUITheme.FontSizeRegular, infoTopLeft + new Vector2(1, -1), Anchor.TopLeft, Color.white);
 
 				Vector2 buttonsTopLeft = topLeft + Vector2.down * (listSize.y + DefaultButtonSpacing);
-				int button = MenuHelper.DrawButtonPair("BACK", "OPEN", buttonsTopLeft, totalWidth, false, true, selectedChip != null);
+				int button = MenuHelper.DrawButtonTriplet("BACK", CompareText, "OPEN", buttonsTopLeft, totalWidth, false, true, selectedChip != null, selectedChip != null);
 				MenuHelper.DrawReservedMenuPanel(panelID, UI.GetCurrentBoundsScope());
 
 				if (button == 0 || KeyboardShortcuts.CancelShortcutTriggered) ChipLibraryMenu.OpenAtChip(chipName);
-				else if (button == 1 || (KeyboardShortcuts.ConfirmShortcutTriggered && selectedChip != null))
+				else if (button == 1) CompareOverlay.Start(Project.ActiveProject, selectedChip, chipName, entryNames[selectedIndex]);
+				else if (button == 2 || (KeyboardShortcuts.ConfirmShortcutTriggered && selectedChip != null))
 				{
 					// This replaces what's currently open if the chip already has a tab
 					Project project = Project.ActiveProject;
@@ -104,6 +106,7 @@ namespace DLS.Graphics
 				selectedInfo += Describe("Wires", selectedChip.Wires.Length, current.Wires.Length);
 				selectedInfo += Describe("Pins", selectedChip.InputPins.Length + selectedChip.OutputPins.Length, current.InputPins.Length + current.OutputPins.Length);
 				selectedInfo += "\nOPEN puts this version on the\nscreen. Your newest save stays\nuntil you press SAVE.";
+				selectedInfo += "\n\nCOMPARE shows what has changed\nsince then.";
 			}
 
 			static string Describe(string name, int count, int currentCount) => $"{name + ":",-7}{count,4}" + (count == currentCount ? "" : $"  (now {currentCount})") + "\n";

@@ -76,6 +76,7 @@ namespace DLS.Graphics
 				RecorderPanel.Draw(project, EditArea.GetBounds(project), inOtherMenu);
 				RecorderPanel.UpdateStops(project);
 				FaultsPanel.Draw(project, EditArea.GetBounds(project), inOtherMenu);
+				CompareOverlay.DrawBar(project, EditArea.GetBounds(project), inOtherMenu);
 				BottomBarUI.DrawUI(project);
 				UI.StartNewLayer(); // (menus are drawn on top of the panel, including its text)
 			}
@@ -203,6 +204,7 @@ namespace DLS.Graphics
 			PartsPanel.Reset();
 			RecorderPanel.Reset();
 			FaultsPanel.Reset();
+			CompareOverlay.Stop();
 			ChipSaveMenu.Reset();
 			ChipSaveInMenu.Reset();
 			RomEditMenu.Reset();
