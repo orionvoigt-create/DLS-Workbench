@@ -294,11 +294,15 @@ namespace DLS.Graphics
 				// ---- Page buttons ----
 				Vector2 topLeft = UI.Centre + new Vector2(-totalWidth / 2, contentHeight / 2 + ButtonHeight);
 				float tabWidth = (totalWidth - DefaultButtonSpacing * (pages.Length - 1)) / pages.Length;
+				// Every tab's name fits: if the longest doesn't at the usual size, all of them get the same smaller size
+				float tabFontScale = 1;
+				foreach (Page page in pages) tabFontScale = Mathf.Min(tabFontScale, (tabWidth - 1) / Mathf.Max(0.01f, UI.CalculateTextSize(page.Name, theme.ButtonTheme.fontSize, theme.ButtonTheme.font).x));
 
 				for (int i = 0; i < pages.Length; i++)
 				{
 					Vector2 tabPos = topLeft + Vector2.right * (i * (tabWidth + DefaultButtonSpacing));
 					ButtonTheme tabTheme = i == activePageIndex ? theme.MenuButtonTheme : theme.ButtonTheme;
+					tabTheme.fontSize *= tabFontScale;
 					if (UI.Button(pages[i].Name, tabTheme, tabPos, new Vector2(tabWidth, ButtonHeight), true, false, false, Anchor.TopLeft)) activePageIndex = i;
 				}
 
