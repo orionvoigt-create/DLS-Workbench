@@ -82,6 +82,7 @@ namespace DLS.Graphics
 
 			if (controller.IsCreatingMultipleWires) DrawMultipleWiresPreview();
 			FindHighlight.Draw();
+			FaultsPanel.DrawMarkers(controller.ActiveDevChip);
 
 			// Draw selection box
 			if (controller.IsCreatingSelectionBox)

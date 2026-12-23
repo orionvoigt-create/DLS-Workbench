@@ -98,7 +98,8 @@ namespace DLS.Graphics
 			// ---- Layout ----
 			float scale = Mathf.Min((MaxWidth - Padding * 2) / content.Width, (MaxHeight - Padding * 2) / content.Height);
 			Vector2 size = Vector2.Max(content.Size * scale + Vector2.one * Padding * 2, Vector2.one * 3);
-			uiBounds = new Bounds2D(new Vector2(UI.Width - Margin - size.x, UI.Height - topBarHeight - Margin - size.y), new Vector2(UI.Width - Margin, UI.Height - topBarHeight - Margin));
+			float right = UI.Width - FaultsPanel.GetWidth() - Margin; // (left of the list of faults, if it's open)
+			uiBounds = new Bounds2D(new Vector2(right - size.x, UI.Height - topBarHeight - Margin - size.y), new Vector2(right, UI.Height - topBarHeight - Margin));
 
 			HandleInput(scale);
 

@@ -15,6 +15,9 @@ namespace DLS.Simulation
 		bool wasClockHigh;
 		double cyclePosition; // of a clock with its own speed, from 0 to 1 (it's high in the first half)
 
+		internal int[][] InputNodes => inputs;
+		internal int[][] OutputNodes => outputs;
+
 		public SimDevice(SimChip chip, int[][] inputs, int[][] outputs, SimSettings settings)
 		{
 			Chip = chip;

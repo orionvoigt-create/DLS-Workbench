@@ -16,9 +16,11 @@ namespace DLS.Graphics
 	public static class SpeedBarUI
 	{
 		public const float Height = 3;
+		const float FaultsButtonWidth = 9.5f;
 		const float pad = 0.3f;
 		const float buttonSpacing = 0.25f;
-		const float sliderWidth = 20;
+		const float sliderWidth = 12;
+		const float statusWidth = 14; // (room at the right for PAUSED and the step count)
 		const string shortcutTextCol = "<color=#777777ff>";
 
 		// Speeds that can be chosen with the slider (steps per second)
@@ -66,7 +68,13 @@ namespace DLS.Graphics
 
 			Vector2 speedTextPos = new(sliderBounds.Max.x + 1.5f, centreY);
 			DrawText(displayedSpeedText, speedTextPos, Anchor.TextCentreLeft, Color.white);
-			DrawText(project.ClockSpeedText, speedTextPos + Vector2.right * 16.5f, Anchor.TextCentreLeft, new Color(1, 1, 1, 0.45f), "CLOCK ");
+			DrawText(project.ClockSpeedText, speedTextPos + Vector2.right * 15f, Anchor.TextCentreLeft, new Color(1, 1, 1, 0.45f), "CLOCK ");
+
+			// ---- Tools at the right ----
+			x = UI.Width - statusWidth - FaultsButtonWidth;
+			int faultCount = FaultsPanel.IsOn ? FaultsPanel.CurrentFaults.Count : 0;
+			string faultsText = faultCount > 0 ? $"{FaultsPanel.ButtonText} {faultCount}" : FaultsPanel.ButtonText;
+			if (DrawButton(faultsText, FaultsButtonWidth, FaultsPanel.IsOn ? theme.MenuButtonTheme : theme.ChipButton)) FaultsPanel.Toggle(project);
 
 			// ---- Status ----
 			Vector2 statusPos = new(UI.Width - 0.8f, centreY);

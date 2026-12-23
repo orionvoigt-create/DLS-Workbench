@@ -243,6 +243,94 @@ namespace DLS.Simulation
 
 		int GetNode(SimPin pin, int bit) => pin.BitCount == 1 ? pin.Node : wideNodes[pin.Node + bit];
 
+		// Nodes where signals from several sources come together and disagree (both are sending, one 0 and the other 1)
+		public void AddFightingNodes(HashSet<int> nodes)
+		{
+			foreach (int index in conflictOps)
+			{
+				SimOp op = ops[index];
+				int a = signals[op.A], b = signals[op.B];
+				if (a > PinState.LogicHigh || b > PinState.LogicHigh || a == b) continue;
+				nodes.Add(op.A);
+				nodes.Add(op.B);
+				nodes.Add(op.Out);
+			}
+		}
+
+		// Nodes of each bit of the pin (empty if it isn't part of this program)
+		public int[] NodesOf(SimPin pin)
+		{
+			if (pin == null || pin.Node < 0 || pin.parentChip.ProgramID != ID) return Array.Empty<int>();
+			if (pin.BitCount == 1) return new[] { pin.Node };
+			int[] nodes = new int[pin.BitCount];
+			for (int i = 0; i < nodes.Length; i++) nodes[i] = wideNodes[pin.Node + i];
+			return nodes;
+		}
+
+		// Every node that a change of the given node can lead to (through gates and parts such as memory)
+		public HashSet<int> NodesReachedFrom(int start)
+		{
+			int[][] next = GetNextNodes();
+			HashSet<int> reached = new() { start };
+			Stack<int> todo = new();
+			todo.Push(start);
+			while (todo.Count > 0)
+			{
+				int node = todo.Pop();
+				if (node < 0 || node >= next.Length || next[node] == null) continue;
+				foreach (int n in next[node])
+				{
+					if (reached.Add(n)) todo.Push(n);
+				}
+			}
+
+			return reached;
+		}
+
+		int[][] nextNodes;
+
+		int[][] GetNextNodes()
+		{
+			if (nextNodes != null) return nextNodes;
+			List<int>[] lists = new List<int>[signals.Length];
+			void Link(int from, int to)
+			{
+				if (from < NumFixedNodes || from >= lists.Length) return;
+				(lists[from] ??= new List<int>()).Add(to);
+			}
+
+			foreach (SimOp op in ops)
+			{
+				Link(op.A, op.Out);
+				Link(op.B, op.Out);
+			}
+
+			foreach (Section section in sections)
+			{
+				if (section.Device == null) continue;
+				foreach (int[] input in section.Device.InputNodes)
+				foreach (int from in input)
+				foreach (int[] output in section.Device.OutputNodes)
+				foreach (int to in output)
+					Link(from, to);
+			}
+
+			return nextNodes = lists.Select(l => l?.ToArray()).ToArray();
+		}
+
+		// Whether any bit of the pin is on one of the given nodes
+		public bool IsOnAnyNode(SimPin pin, HashSet<int> nodes)
+		{
+			if (pin == null || pin.Node < 0 || pin.parentChip.ProgramID != ID || nodes.Count == 0) return false;
+			if (pin.BitCount == 1) return nodes.Contains(pin.Node);
+			for (int i = 0; i < pin.BitCount; i++)
+			{
+				if (nodes.Contains(wideNodes[pin.Node + i])) return true;
+			}
+
+			return false;
+		}
+
 		// The same, but for a pin that may not be part of this program (which counts as not driven)
 		public ulong GetStateSafe(SimPin pin)
 		{

@@ -80,9 +80,30 @@ namespace DLS.Simulation
 			StopPath = null;
 		}
 
+		// Pause, for a reason found while stepping (by something other than a stop condition)
+		internal static void RequestStop(string reason, SimPinPath path)
+		{
+			if (StopRequested) return;
+			StopReason = reason;
+			StopPath = path;
+			StopFrame = simulationFrame;
+			StopRequested = true;
+		}
+
+		// Pins (as paths from the chip at the top) where outputs fight over a signal (see FaultFinder)
+		public static Func<SimPinPath, bool> GetFightChecker()
+		{
+			SimProgram p = program;
+			if (p == null) return _ => false;
+			HashSet<int> nodes = new();
+			p.AddFightingNodes(nodes);
+			return path => nodes.Count > 0 && p.IsOnAnyNode(path.Resolve(p.Root), nodes);
+		}
+
 		static void AfterStep()
 		{
 			SimWatch.Record(program, simulationFrame);
+			if (RaceWatch.Enabled || RaceWatch.WatchedCount > 0) RaceWatch.AfterStep(program, simulationFrame);
 			StopCondition[] conditions = StopConditions.Snapshot;
 			if (conditions.Length > 0) CheckStopConditions(conditions);
 		}

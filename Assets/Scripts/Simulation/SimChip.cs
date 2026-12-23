@@ -15,6 +15,7 @@ namespace DLS.Simulation
 		// (can also be used for other arbitrary chip-specific data)
 		public readonly uint[] InternalState = Array.Empty<uint>();
 		public readonly bool IsBuiltin;
+		public readonly ChipDescription Description; // (null for chips that weren't made from a description)
 		public SimPin[] InputPins = Array.Empty<SimPin>();
 		public SimPin[] OutputPins = Array.Empty<SimPin>();
 		public SimChip[] SubChips = Array.Empty<SimChip>();
@@ -48,6 +49,7 @@ namespace DLS.Simulation
 		{
 			SubChips = subChips;
 			ID = id;
+			Description = desc;
 			ChipType = desc.ChipType;
 			IsBuiltin = ChipType != ChipType.Custom;
 
