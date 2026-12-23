@@ -102,7 +102,9 @@
     "9-Input XNOR",
     "10-Input NAND",
     "10-Input NOR",
-    "10-Input XNOR"
+    "10-Input XNOR",
+    "8-Bit MPU 2",
+    "MPU Board 2"
   ],
   "StarredList": [
     {
@@ -505,7 +507,9 @@
     {
       "Chips": [
         "8-Bit MPU",
-        "MPU Board"
+        "MPU Board",
+        "8-Bit MPU 2",
+        "MPU Board 2"
       ],
       "IsToggledOpen": false,
       "Name": "Computer"
